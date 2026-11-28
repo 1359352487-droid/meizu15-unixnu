@@ -1464,6 +1464,42 @@ HFS_SKIP = """\t\t/*
 """
 
 
+# After the vfsconf loop vfsinit() runs a handful of one-line initialisers, and
+# 166 (routefs, the last table entry) returns while 147 (just after vfsinit()) does
+# not -- so the park is in that tail. Two stops bracket the last of them:
+#
+#   167  before nspace_resolver_init()   -> the earlier ones (vnode_authorize_init,
+#                                           dead_mount/mount_lock_init, decmpfs_init)
+#                                           all returned
+#   168  after  nspace_resolver_init()   -> vfsinit() itself is done
+VFSINIT_TAIL_STOPS = [
+    ("\tnspace_resolver_init();\n", 168, "after"),
+    ("\tnspace_resolver_init();\n", 167, "before"),
+]
+
+
+def add_vfsinit_tail_stops(path):
+    """Bracket the tail of vfsinit() with probes 167 and 168."""
+    text = path.read_text(encoding="utf-8")
+    changed = False
+    for anchor, number, where in VFSINIT_TAIL_STOPS:
+        probe = "\tloader_checkpoint(%d);\n" % number
+        if probe in text:
+            print("  already present: checkpoint %d" % number)
+            continue
+        if text.count(anchor) != 1:
+            print("  skipped checkpoint %d (anchor found %d time(s))"
+                  % (number, text.count(anchor)))
+            continue
+        text = (text.replace(anchor, anchor + probe, 1) if where == "after"
+                else text.replace(anchor, probe + anchor, 1))
+        print("  added checkpoint %d %s nspace_resolver_init()" % (number, where))
+        changed = True
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    return changed
+
+
 def skip_hfs_vfsinit(path):
     """Leave hfs out of vfsinit()'s registration loop."""
     text = path.read_text(encoding="utf-8")
@@ -1784,6 +1820,7 @@ def main(argv):
     if vfsinit is not None:
         changed += add_vfsinit_probes(vfsinit)
         changed += skip_hfs_vfsinit(vfsinit)
+        changed += add_vfsinit_tail_stops(vfsinit)
     changed += skip_pe_lockdown_iokit(kstartup)
     changed += keep_loader_log_memory(avm)
     changed += skip_kperf_init_early(kstartup)
