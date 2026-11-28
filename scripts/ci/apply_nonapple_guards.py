@@ -1475,6 +1475,11 @@ HFS_SKIP = """\t\t/*
 VFSINIT_TAIL_STOPS = [
     ("\tnspace_resolver_init();\n", 168, "after"),
     ("\tnspace_resolver_init();\n", 167, "before"),
+    # 167 came back as reason 0, so the park is between the last table entry (166)
+    # and nspace_resolver_init(): vnode_authorize_init, the dead_mount setup, or
+    # decmpfs_init. Two more stops split that stretch.
+    ("\tvnode_authorize_init();\n", 170, "after"),
+    ("\tdecmpfs_init();\n", 169, "before"),
 ]
 
 
@@ -1493,7 +1498,7 @@ def add_vfsinit_tail_stops(path):
             continue
         text = (text.replace(anchor, anchor + probe, 1) if where == "after"
                 else text.replace(anchor, probe + anchor, 1))
-        print("  added checkpoint %d %s nspace_resolver_init()" % (number, where))
+        print("  added checkpoint %d %s %s" % (number, where, anchor.strip()))
         changed = True
     if changed:
         path.write_text(text, encoding="utf-8")
