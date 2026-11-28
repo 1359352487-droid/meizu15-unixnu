@@ -1483,6 +1483,32 @@ VFSINIT_TAIL_STOPS = [
 ]
 
 
+def skip_decmpfs_init(path):
+    """Leave decmpfs out of vfsinit(): it never returns on this board."""
+    text = path.read_text(encoding="utf-8")
+    if "meizu15: decmpfs_init() never returns" in text:
+        print("  decmpfs already skipped in vfsinit()")
+        return False
+    old = "\tdecmpfs_init();\n"
+    if text.count(old) != 1:
+        print("  decmpfs skip: anchor found %d time(s), left alone" % text.count(old))
+        return False
+    new = """\t/*
+\t * meizu15: decmpfs_init() never returns here.
+\t *
+\t * The tail of vfsinit() was bracketed with probes: 167 (before
+\t * nspace_resolver_init) and 147 (after vfsinit) never fire, 170 (after
+\t * vnode_authorize_init) and 169 (before decmpfs_init) both do. So the park is
+\t * squarely in decmpfs_init(), which registers the transparent-compression
+\t * formats -- not something a mockfs root needs.
+\t */
+\t/* decmpfs_init(); */
+"""
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    print("  decmpfs_init() skipped in vfsinit()")
+    return True
+
+
 def add_vfsinit_tail_stops(path):
     """Bracket the tail of vfsinit() with probes 167 and 168."""
     text = path.read_text(encoding="utf-8")
@@ -1826,6 +1852,7 @@ def main(argv):
         changed += add_vfsinit_probes(vfsinit)
         changed += skip_hfs_vfsinit(vfsinit)
         changed += add_vfsinit_tail_stops(vfsinit)
+        changed += skip_decmpfs_init(vfsinit)
     changed += skip_pe_lockdown_iokit(kstartup)
     changed += keep_loader_log_memory(avm)
     changed += skip_kperf_init_early(kstartup)
