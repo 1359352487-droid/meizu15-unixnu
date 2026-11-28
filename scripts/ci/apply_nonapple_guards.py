@@ -1483,6 +1483,42 @@ VFSINIT_TAIL_STOPS = [
 ]
 
 
+# 147 fires (vfsinit() returns) and 149 does not -- and the 149 run did not even come
+# back through the 60 s timeout, which means it parked with interrupts off. Between
+# those two numbers sits bsd_autoconf():
+#
+#     kminit(); pseudo_inits; IOKitBSDInit(); ...
+#
+# IOKitBSDInit is the same Apple family as PE_init_iokit, already skipped. Two stops
+# bracket it so the next flash names it instead of guessing.
+BSD_AUTOCONF_STOPS = [
+    ("\tIOKitBSDInit();\n", 172, "before"),
+    ("\tIOKitBSDInit();\n", 173, "after"),
+]
+
+
+def add_bsd_autoconf_stops(path):
+    """Bracket IOKitBSDInit() inside bsd_autoconf()."""
+    text = path.read_text(encoding="utf-8")
+    changed = False
+    for anchor, number, where in BSD_AUTOCONF_STOPS:
+        probe = "\tloader_checkpoint(%d);\n" % number
+        if probe in text:
+            print("  already present: checkpoint %d" % number)
+            continue
+        if text.count(anchor) != 1:
+            print("  skipped checkpoint %d (anchor found %d time(s))"
+                  % (number, text.count(anchor)))
+            continue
+        text = (text.replace(anchor, anchor + probe, 1) if where == "after"
+                else text.replace(anchor, probe + anchor, 1))
+        print("  added checkpoint %d %s IOKitBSDInit()" % (number, where))
+        changed = True
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    return changed
+
+
 def skip_decmpfs_init(path):
     """Leave decmpfs out of vfsinit(): it never returns on this board."""
     text = path.read_text(encoding="utf-8")
@@ -1853,6 +1889,8 @@ def main(argv):
         changed += skip_hfs_vfsinit(vfsinit)
         changed += add_vfsinit_tail_stops(vfsinit)
         changed += skip_decmpfs_init(vfsinit)
+    if bsd is not None:
+        changed += add_bsd_autoconf_stops(bsd)
     changed += skip_pe_lockdown_iokit(kstartup)
     changed += keep_loader_log_memory(avm)
     changed += skip_kperf_init_early(kstartup)
