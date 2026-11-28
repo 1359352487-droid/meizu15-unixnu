@@ -282,6 +282,59 @@ fastboot getvar all 2>&1 | tee out/getvar.txt
 
 ---
 
+## 5.0 `vfsinit()` 定案：`hfs` 的 `vfs_init()` 不返回（2026-11-28）
+
+`bsd_init()` 的探针 150（入口）、153/154/155/156（前段）都命中，147（`vfsinit()` 之后）不命中，
+156（`IOKitInitializeTime()` 之后）命中 —— 挂起点被夹在 `vfsinit()` 内部。它唯一的"外部调用"
+就是遍历静态表、逐个调用 `vfc_vfsops->vfs_init` 的循环，于是探针按 `160 + i` 编进了循环。
+
+### 表的真实顺序（从内核读出，不是猜的）
+
+`vfsconf` 是 `struct vfstable *`，指向一个 0x60 步长的数组，`maxvfsslots = 9`：
+
+| 探针 | 名字 | 真机结果 |
+|---|---|---|
+| 160 | `devfs` | `reason 2` ✅ |
+| 161 | `bindfs` | `reason 2` ✅ |
+| 162 | `ramfs` | `reason 2` ✅ |
+| **163** | **`hfs`** | **`reason 0`** ❌ 挂在这里 |
+| 164 | `apfs` | 未测（在 hfs 之后，够不到） |
+| 165 | `mockfs` | 未测（同上） |
+| 166 | `routefs` | 未测 |
+| 167/168 | `<unassigned>` | — |
+
+读法（`work/` 下可复用）：`_vfsconf` 符号处存的是**指针**，指向数组首元素；每个元素 0x60 字节，
+`vfc_name` 在偏移 0。
+
+### 处理
+
+`vfsinit()` 里对 `hfs` 跳过 `vfs_init()`（`scripts/ci/apply_nonapple_guards.py` 的
+`skip_hfs_vfsinit`），与 `PE_init_iokit`、`platform_stall_panic_or_spin` 同一处理：只跳过调用，
+表项保留，`mount_hfs()` 会干净失败。P2 用 `mockfs`（`rd=md0`），不受影响。
+
+### 顺带修掉的两个坑（都会浪费整整一轮）
+
+1. **`checkpoint=` 写在两处**：`Request.BootArgs` 和它上方的一行注释。用
+   `replace('checkpoint=161', ..., 1)` / `re.sub(r'checkpoint=\d+', ..., count=1)` 会先命中注释，
+   于是提交信息说 165、屏上仍是 199。现在统一用 `work/set_checkpoint.py`，它只匹配赋值行，
+   并在推送后**回读校验**：
+
+   ```
+   remote currently checkpoint=199 -> pushed -> read back checkpoint=165 -> OK
+   ```
+
+2. **日志通道不可靠**：`log D0BB89A0+48E/800` 里从头到尾只有固件自己写的 `DARWINBOOT: …`，
+   `cp` 行不出现；尾部绘制也只画到固件文本。所以定位一律走"命中式探针"（`reason 2` / `reason 0`），
+   不要指望日志内容。
+
+### 下一步
+
+刷 `out/ci-d6d2f8d9-boot.img`（跳过 hfs，请求 165）：
+
+- `reason 2` + `CP req A5` → 循环跑过 `mockfs`，`vfsinit()` 能收尾 → 接着请求 166（`routefs`），
+  然后把探针移到循环之后与 `vfs_mountroot()` 前后，P2 才算真正开始
+- `reason 0` → `hfs` 的跳过没生效，或 `apfs`/`mockfs` 也有问题，按同样方法逐个跳过
+
 ## 5. 已知未解决问题
 
 ### 5.1 日志在 `cp 70` 之后断裂
