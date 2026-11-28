@@ -1492,8 +1492,13 @@ VFSINIT_TAIL_STOPS = [
 # IOKitBSDInit is the same Apple family as PE_init_iokit, already skipped. Two stops
 # bracket it so the next flash names it instead of guessing.
 BSD_AUTOCONF_STOPS = [
-    ("\tIOKitBSDInit();\n", 172, "before"),
+    # 172 never fired and that run produced no ret line at all -- the park ignores
+    # the 60 s timeout, so interrupts are off and it is before IOKitBSDInit().
     ("\tIOKitBSDInit();\n", 173, "after"),
+    ("\tIOKitBSDInit();\n", 172, "before"),
+    # The entry itself, and the first thing bsd_autoconf() calls.
+    ("void\nbsd_autoconf(void)\n{\n", 174, "after"),
+    ("\tkminit();\n", 175, "after"),
 ]
 
 
