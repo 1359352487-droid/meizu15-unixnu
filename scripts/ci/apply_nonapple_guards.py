@@ -1502,6 +1502,48 @@ BSD_AUTOCONF_STOPS = [
 ]
 
 
+# The full call sequence of bsd_init() after vfsinit(), read out of the image:
+#
+#   147 checkpoint, kprintf, proc_uuid_policy_init, mcache_init, mbinit,
+#   restricted_in_port_init, knote_init, eventhandler_init, aio_init,
+#   pthread_init, pshm_cache_init, psem_cache_init, nwk_wq_init, dlil_init,
+#   socketinit, domaininit, iptap_init, flow_divert_init, skywalk_init,
+#   necp_init, netagent_init, memorystatus_freeze_init, memorystatus_init,
+#   sysctl_mib_init, checkpoint, kprintf, kminit, checkpoint(172),
+#   IOKitBSDInit, dtrace_postinit, loopattach, ... , inittodr,
+#   checkpoint(149), ... VFS_ROOT ..., checkpoint(151), vfs_mountroot
+#
+# and bsd_autoconf() is inlined into that stream, which is why probes 174/175
+# placed inside the function body never fire.
+#
+# 147 fires and 172 does not, so the park is kminit(). It loads kernel modules;
+# a mockfs root does not need any.
+def skip_kminit(path):
+    """Leave kminit() out of bsd_init()."""
+    text = path.read_text(encoding="utf-8")
+    if "meizu15: kminit() never returns" in text:
+        print("  kminit already skipped")
+        return False
+    old = "\tkminit();\n"
+    if text.count(old) != 1:
+        print("  kminit skip: anchor found %d time(s), left alone" % text.count(old))
+        return False
+    new = """\t/*
+\t * meizu15: kminit() never returns here.
+\t *
+\t * Read out of the image: bsd_init() runs ... sysctl_mib_init, checkpoint(147),
+\t * kprintf, kminit, checkpoint(172), IOKitBSDInit, ... The 147 run returns and
+\t * the 172 run does not come back at all (no ret line, so interrupts are off),
+\t * which puts the park squarely in kminit(), the kernel-module loader. A mockfs
+\t * root needs no modules.
+\t */
+\t/* kminit(); */
+"""
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    print("  kminit() skipped in bsd_init()")
+    return True
+
+
 def add_bsd_autoconf_stops(path):
     """Bracket IOKitBSDInit() inside bsd_autoconf()."""
     text = path.read_text(encoding="utf-8")
@@ -1896,6 +1938,7 @@ def main(argv):
         changed += skip_decmpfs_init(vfsinit)
     if bsd is not None:
         changed += add_bsd_autoconf_stops(bsd)
+        changed += skip_kminit(bsd)
     changed += skip_pe_lockdown_iokit(kstartup)
     changed += keep_loader_log_memory(avm)
     changed += skip_kperf_init_early(kstartup)
