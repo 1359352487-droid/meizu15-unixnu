@@ -1424,6 +1424,7 @@ BSD_INIT_STOPS = [
     ("\tvfsinit();\n", 157, "before"),
     # body, after vfsinit()
     ("\tvfsinit();\n", 147, "after"),
+    ("\tsocketinit();\n", 176, "after"),
     ("\tbsd_autoconf();\n", 148, "before"),
     ("\twhile (TRUE) {\n", 149, "before"),
 ]
