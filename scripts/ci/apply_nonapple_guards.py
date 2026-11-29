@@ -1492,11 +1492,10 @@ VFSINIT_TAIL_STOPS = [
 # IOKitBSDInit is the same Apple family as PE_init_iokit, already skipped. Two stops
 # bracket it so the next flash names it instead of guessing.
 BSD_AUTOCONF_STOPS = [
-    # 172 never fired and that run produced no ret line at all -- the park ignores
-    # the 60 s timeout, so interrupts are off and it is before IOKitBSDInit().
+    # Variants that call IOKitBSDInit() as a standalone statement.
     ("\tIOKitBSDInit();\n", 173, "after"),
     ("\tIOKitBSDInit();\n", 172, "before"),
-    # The entry itself, and the first thing bsd_autoconf() calls.
+    # Entry for variants with a void signature, and the first init call.
     ("void\nbsd_autoconf(void)\n{\n", 174, "after"),
     ("\tkminit();\n", 175, "after"),
 ]
@@ -1509,15 +1508,13 @@ BSD_AUTOCONF_STOPS = [
 #   pthread_init, pshm_cache_init, psem_cache_init, nwk_wq_init, dlil_init,
 #   socketinit, domaininit, iptap_init, flow_divert_init, skywalk_init,
 #   necp_init, netagent_init, memorystatus_freeze_init, memorystatus_init,
-#   sysctl_mib_init, checkpoint, kprintf, kminit, checkpoint(172),
-#   IOKitBSDInit, dtrace_postinit, loopattach, ... , inittodr,
+#   sysctl_mib_init, checkpoint(148), kprintf, kminit, checkpoint(175),
+#   pseudo-device initializers, IOKitBSDInit, dtrace_postinit, ... , inittodr,
 #   checkpoint(149), ... VFS_ROOT ..., checkpoint(151), vfs_mountroot
 #
-# and bsd_autoconf() is inlined into that stream, which is why probes 174/175
-# placed inside the function body never fire.
-#
-# 147 fires and 172 does not, so the park is kminit(). It loads kernel modules;
-# a mockfs root does not need any.
+# bsd_autoconf() is inlined into that stream. The pre-skip image calls kminit()
+# immediately before 175; the post-skip image still contains 175. kminit()
+# loads kernel modules, and the mockfs test root does not need any.
 def skip_kminit(path):
     """Leave kminit() out of bsd_init()."""
     text = path.read_text(encoding="utf-8")
@@ -1531,11 +1528,9 @@ def skip_kminit(path):
     new = """\t/*
 \t * meizu15: kminit() never returns here.
 \t *
-\t * Read out of the image: bsd_init() runs ... sysctl_mib_init, checkpoint(147),
-\t * kprintf, kminit, checkpoint(172), IOKitBSDInit, ... The 147 run returns and
-\t * the 172 run does not come back at all (no ret line, so interrupts are off),
-\t * which puts the park squarely in kminit(), the kernel-module loader. A mockfs
-\t * root needs no modules.
+\t * The call map puts kminit() immediately before checkpoint 175.
+\t * Keeping the probe lets us test whether bypassing the module loader
+\t * advances this mockfs bring-up.
 \t */
 \t/* kminit(); */
 """
@@ -1548,6 +1543,21 @@ def add_bsd_autoconf_stops(path):
     """Bracket IOKitBSDInit() inside bsd_autoconf()."""
     text = path.read_text(encoding="utf-8")
     changed = False
+
+    # In XNU 8796.121.2 this is a return expression. Save its value so
+    # checkpoint 173 runs after the call and bsd_autoconf keeps its ABI.
+    return_call = "\treturn IOKitBSDInit();\n"
+    if text.count(return_call) == 1:
+        bracketed_call = (
+            "\tloader_checkpoint(172);\n"
+            "\tkern_return_t iokit_result = IOKitBSDInit();\n"
+            "\tloader_checkpoint(173);\n"
+            "\treturn iokit_result;\n"
+        )
+        text = text.replace(return_call, bracketed_call, 1)
+        print("  added checkpoints 172 and 173 around return IOKitBSDInit()")
+        changed = True
+
     for anchor, number, where in BSD_AUTOCONF_STOPS:
         probe = "\tloader_checkpoint(%d);\n" % number
         if probe in text:
@@ -1559,7 +1569,7 @@ def add_bsd_autoconf_stops(path):
             continue
         text = (text.replace(anchor, anchor + probe, 1) if where == "after"
                 else text.replace(anchor, probe + anchor, 1))
-        print("  added checkpoint %d %s IOKitBSDInit()" % (number, where))
+        print("  added BSD autoconf checkpoint %d" % number)
         changed = True
     if changed:
         path.write_text(text, encoding="utf-8")
