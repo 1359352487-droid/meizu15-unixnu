@@ -1207,11 +1207,10 @@ def add_thread_tail_probes(path):
         path.write_text(text, encoding="utf-8")
     return changed
 
-# kernel_bootstrap_thread(): probe 127 fires (the early_random block) and 128 does not,
-# so PE_init_iokit() is the stop -- the same kind of Apple platform code as PE_init_cpu:
-# headers only in the open tree, no SDM660 equivalent. Skip it.
+# PE_init_iokit() did not return on the Meizu 15. Preserve the CPU topology
+# notification normally sent by the platform expert or interrupt controller.
 PE_IOKIT_OLD = "\tPE_init_iokit();\n\tloader_checkpoint(128);\n"
-PE_IOKIT_NEW = """\t/*
+PE_IOKIT_SKIPPED = """\t/*
 \t * PE_init_iokit() belongs to Apple's closed platform layer (like PE_init_cpu): the
 \t * open tree carries pexpert headers only, and nothing on this SoC provides the
 \t * IOKit platform expert it expects. Probe 127 fires and 128 does not, so it is the
@@ -1219,20 +1218,30 @@ PE_IOKIT_NEW = """\t/*
 \t */
 \tloader_checkpoint(128);
 """
+PE_IOKIT_NEW = """\t/*
+\t * Meizu supplies CPU topology before IOKit. Publish it through the normal
+\t * XNU handshake so mcache_init() and other ml_wait_max_cpus() callers
+\t * can proceed. The startup lock phase has already run here.
+\t */
+\tml_set_max_cpus(machine_info.max_cpus);
+\tloader_checkpoint(128);
+"""
 
 
 def skip_pe_init_iokit(path):
-    """Drop the PE_init_iokit() call that aborts between probes 127 and 128."""
+    """Replace Apple IOKit startup with its CPU-topology notification."""
     text = path.read_text(encoding="utf-8")
     if PE_IOKIT_NEW in text:
-        print("  PE_init_iokit already skipped")
+        print("  Meizu CPU topology notification already present")
         return False
-    if text.count(PE_IOKIT_OLD) != 1:
-        raise SystemExit("%s: expected one PE_init_iokit/128 block, found %d"
-                         % (path, text.count(PE_IOKIT_OLD)))
-    path.write_text(text.replace(PE_IOKIT_OLD, PE_IOKIT_NEW, 1), encoding="utf-8")
-    print("  skipped PE_init_iokit() between 127 and 128")
+    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED)
+    if sum(text.count(anchor) for anchor in anchors) != 1:
+        raise SystemExit("%s: expected one PE_init_iokit/128 block" % path)
+    anchor = next(anchor for anchor in anchors if anchor in text)
+    path.write_text(text.replace(anchor, PE_IOKIT_NEW, 1), encoding="utf-8")
+    print("  replaced PE_init_iokit() with the CPU topology notification")
     return True
+
 
 # osfmk/kern/startup.c, kernel_bootstrap_thread() after the EARLY_BOOT hooks (129).
 # The panel showed "Security policy loaded: Seatbelt sandbox policy" while last cp
