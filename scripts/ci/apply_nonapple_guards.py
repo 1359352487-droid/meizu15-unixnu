@@ -1424,6 +1424,9 @@ BSD_INIT_STOPS = [
     ("\tvfsinit();\n", 157, "before"),
     # body, after vfsinit()
     ("\tvfsinit();\n", 147, "after"),
+    ("\tproc_uuid_policy_init();\n", 180, "after"),
+    ("\tmcache_init();\n", 181, "after"),
+    ("\tmbinit();\n", 182, "before"),
     ("\tmbinit();\n", 177, "after"),
     ("\teventhandler_init();\n", 178, "after"),
     ("\tpsem_cache_init();\n", 179, "after"),
