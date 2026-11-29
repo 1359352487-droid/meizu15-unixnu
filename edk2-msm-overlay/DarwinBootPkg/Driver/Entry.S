@@ -364,6 +364,11 @@ DarwinKernelReturnStubStart:
   mov x19, x0                 // log address
   mov x20, x1                 // log length
   mov x21, x2                 // reason
+  mov x22, x3                 // return code or ESR
+  mov x23, x4                 // ELR for an exception
+  mov x24, x5                 // FAR for an exception
+  mov x25, x6                 // LR for an exception
+  mov x26, x7                 // SP for an exception
   //
   // The fifth row carries the context pointer the stub will store into, not the
   // code the kernel returned.
@@ -516,6 +521,9 @@ DarwinKernelReturnStubStart:
   str x19, [x9, #144]         // log address
   str x20, [x9, #152]         // log length
   str x21, [x9, #168]         // reason
+  stp x22, x23, [x9, #176]     // kernel x3, x4
+  stp x24, x25, [x9, #192]     // kernel x5, x6
+  str x26, [x9, #208]         // kernel x7
   mov x16, #1
   str x16, [x9, #160]         // the kernel returned
   dc civac, x9
