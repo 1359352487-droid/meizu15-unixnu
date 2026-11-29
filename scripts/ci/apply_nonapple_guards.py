@@ -1698,6 +1698,46 @@ def add_vfsinit_probes(path):
     return changed
 
 
+MBUF_INIT_STOPS = (
+    ("\tmicrouptime(&mb_start);\n", 183, "before"),
+    ("\tmbuf_table_init();\n", 184, "after"),
+    ("\tmcl_paddr_base = IOMapperIOVMAlloc(mcl_pages);\n", 185, "before"),
+    ("\tmcl_paddr_base = IOMapperIOVMAlloc(mcl_pages);\n", 186, "after"),
+    ("\tfreelist_init(m_class(MC_CL));\n", 187, "after"),
+    ("\tthread_deallocate(thread);\n", 188, "after"),
+    ("\thigh_sb_max = (nmbclusters << (MCLSHIFT - 4));\n", 189, "before"),
+)
+
+
+def add_mbuf_init_stops(path):
+    """Trace mbinit() through allocation, the I/O mapper and the worker."""
+    text = path.read_text(encoding="utf-8")
+    start = "\nmbinit(void)\n{\n"
+    end = "\n}\n"
+    before, signature, tail = text.partition(start)
+    body, closing, after = tail.partition(end)
+    if not signature or not closing or start in after:
+        raise SystemExit("%s: expected one mbinit() body" % path)
+    original = body
+    for line, number, where in MBUF_INIT_STOPS:
+        probe = "\tloader_checkpoint(%d);\n" % number
+        if probe in body:
+            continue
+        if body.count(line) != 1:
+            raise SystemExit("%s: expected one mbinit() anchor for probe %d" % (path, number))
+        body = body.replace(line, probe + line if where == "before" else line + probe, 1)
+        print("  added mbinit() probe %d" % number)
+    if body == original:
+        return False
+    if "extern void loader_checkpoint(" not in before:
+        include = "#include <sys/mbuf.h>\n"
+        if before.count(include) != 1:
+            raise SystemExit("%s: expected one sys/mbuf.h include" % path)
+        before = before.replace(include, include + "\nextern void loader_checkpoint(uint64_t n);\n", 1)
+    path.write_text(before + signature + body + closing + after, encoding="utf-8")
+    return True
+
+
 def add_bsd_init_stops(path):
     """Probes 147/148/149 through the body of bsd_init()."""
     text = path.read_text(encoding="utf-8")
@@ -1918,6 +1958,7 @@ def main(argv):
     cpu = find(root, "osfmk/arm64/cpu.c")
     mr = find(root, "osfmk/arm64/machine_routines.c")
     kstartup = find(root, "osfmk/kern/startup.c")
+    mbuf = find(root, "bsd/kern/uipc_mbuf.c")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -1955,6 +1996,7 @@ def main(argv):
         changed += add_bsd_init_probes(bsd)
         changed += skip_bsd_init_stall(bsd)
         changed += add_bsd_init_stops(bsd)
+    changed += add_mbuf_init_stops(mbuf)
     try:
         vfsinit = find(root, "bsd/vfs/vfs_init.c")
     except SystemExit:
