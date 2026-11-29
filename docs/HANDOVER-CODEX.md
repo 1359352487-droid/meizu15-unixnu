@@ -190,7 +190,15 @@ IOFindBSDRoot, ..., checkpoint(151), **vfs_mountroot**, ...
 
 ### 第 0 步：确认 `kminit` 跳过有效
 
-刷 `out/ci-<最新sha>-boot.img`（当前应为跳过 `kminit`、请求 `checkpoint=172` 的构建）：
+**已构建好、可直接刷的镜像**（2026-11-29 19:47 产出，已核对镜像内 launcher）：
+
+```
+out/ci-ea0fcd4a-boot.img       5,623,808 B
+  launcher      checkpoint=172
+  kernel.macho  4,266,954 B     ← 含 kminit() 跳过
+```
+
+刷它，看屏顶：
 
 | 屏顶 | 含义 |
 |---|---|
