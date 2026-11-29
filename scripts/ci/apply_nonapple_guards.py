@@ -1698,6 +1698,24 @@ def add_vfsinit_probes(path):
     return changed
 
 
+IO_MAPPER_UNKNOWN = "IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kUnknown;"
+IO_MAPPER_UNAVAILABLE = """// Meizu has no registered system IOMapper during BSD startup.
+// A future system mapper still registers through IOMapper::start().
+IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kNoMapper;"""
+
+
+def set_initial_io_mapper_state(path):
+    """Use XNU's no-system-mapper path until the port registers a driver."""
+    text = path.read_text(encoding="utf-8")
+    if IO_MAPPER_UNAVAILABLE in text:
+        return False
+    if text.count(IO_MAPPER_UNKNOWN) != 1:
+        raise SystemExit("%s: expected one IOMapper::gSystem initializer" % path)
+    path.write_text(text.replace(IO_MAPPER_UNKNOWN, IO_MAPPER_UNAVAILABLE, 1), encoding="utf-8")
+    print("  initialized IOMapper::gSystem for Meizu BSD startup")
+    return True
+
+
 MBUF_INIT_STOPS = (
     ("\tmicrouptime(&mb_start);\n", 183, "before"),
     ("\tmbuf_table_init();\n", 184, "after"),
@@ -1959,6 +1977,7 @@ def main(argv):
     mr = find(root, "osfmk/arm64/machine_routines.c")
     kstartup = find(root, "osfmk/kern/startup.c")
     mbuf = find(root, "bsd/kern/uipc_mbuf.c")
+    mapper = find(root, "iokit/Kernel/IOMapper.cpp")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -1997,6 +2016,7 @@ def main(argv):
         changed += skip_bsd_init_stall(bsd)
         changed += add_bsd_init_stops(bsd)
     changed += add_mbuf_init_stops(mbuf)
+    changed += set_initial_io_mapper_state(mapper)
     try:
         vfsinit = find(root, "bsd/vfs/vfs_init.c")
     except SystemExit:
