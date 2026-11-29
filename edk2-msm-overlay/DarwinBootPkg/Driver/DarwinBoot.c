@@ -796,16 +796,30 @@ DarwinShowKernelLog (
   //
   // One line, always, with the raw values.
   //
-  AsciiSPrint (
-    Status,
-    sizeof (Status),
-    "ret %lu reason %lu log %lx+%lx ctx %lx\r\n",
-    DarwinSavedContext.Returned,
-    DarwinSavedContext.Reason,
-    DarwinSavedContext.LogAddress,
-    DarwinSavedContext.LogLength,
-    (UINT64)(UINTN)&DarwinSavedContext
-    );
+  if ((DarwinSavedContext.Returned != 0) &&
+      ((DarwinSavedContext.Reason == 0) || (DarwinSavedContext.Reason == 2))) {
+    AsciiSPrint (
+      Status,
+      sizeof (Status),
+      "ret %lu reason %lu last cp %lu log %lx+%lx\r\n",
+      DarwinSavedContext.Returned,
+      DarwinSavedContext.Reason,
+      DarwinSavedContext.FaultX3,
+      DarwinSavedContext.LogAddress,
+      DarwinSavedContext.LogLength
+      );
+  } else {
+    AsciiSPrint (
+      Status,
+      sizeof (Status),
+      "ret %lu reason %lu log %lx+%lx ctx %lx\r\n",
+      DarwinSavedContext.Returned,
+      DarwinSavedContext.Reason,
+      DarwinSavedContext.LogAddress,
+      DarwinSavedContext.LogLength,
+      (UINT64)(UINTN)&DarwinSavedContext
+      );
+  }
   DiagDrawRaw (Video, (CONST UINT8 *)Status, sizeof (Status), 0);
 
   //

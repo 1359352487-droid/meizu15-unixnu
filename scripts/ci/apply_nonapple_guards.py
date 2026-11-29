@@ -317,8 +317,10 @@ LOADER_TAIL_NEW = """\t/*
 \t * The index still reaches the loader through the log, and the checkpoint series
 \t * 160 + i still names the filesystem one request at a time.
 \t */
-\tloader_jump(0, 0);
+\tloader_jump(0, loader_last_checkpoint);
 """
+LOADER_TAIL_PREVIOUS = LOADER_TAIL_NEW.replace(
+    "\tloader_jump(0, loader_last_checkpoint);\n", LOADER_TAIL_OLD)
 
 
 def find(root, suffix):
@@ -601,11 +603,12 @@ def patch_loader_checkpoint(path):
         print("  loader_checkpoint -> logs every probe it passes")
         changed = True
     if LOADER_TAIL_NEW not in text:
-        if text.count(LOADER_TAIL_OLD) != 1:
-            raise SystemExit("%s: expected one loader_jump(0, 0), found %d"
-                             % (path, text.count(LOADER_TAIL_OLD)))
-        text = text.replace(LOADER_TAIL_OLD, LOADER_TAIL_NEW, 1)
-        print("  loader_return -> logs the last probe reached")
+        anchor = LOADER_TAIL_PREVIOUS if LOADER_TAIL_PREVIOUS in text else LOADER_TAIL_OLD
+        if text.count(anchor) != 1:
+            raise SystemExit("%s: expected one orderly loader return, found %d"
+                             % (path, text.count(anchor)))
+        text = text.replace(anchor, LOADER_TAIL_NEW, 1)
+        print("  loader_return -> returns the last probe in x3")
         changed = True
     if changed:
         path.write_text(text, encoding="utf-8")
