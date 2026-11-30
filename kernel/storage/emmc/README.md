@@ -1,29 +1,30 @@
 # Meizu 15 eMMC PIO transport preparation
 
 This directory implements a polled CMD17 single-block read transport, native
-MMC initialization/status command primitives, and CMD8 EXT_CSD reads. It
-is not registered with XNU, does not run a card-enumeration state machine, and performs
+MMC initialization/status command primitives, CMD8 EXT_CSD reads and a bounded
+native-card enumeration sequence on an already prepared bus. It
+is not registered with XNU and performs
 no physical MMIO until a provider supplies callbacks. Passing model tests does
 not prove the Meizu controller works.
 
 Before connecting it to a controller, the provider must establish clocks,
 regulators, reset state and pins. CMD17 additionally needs a selected card in
 transfer state, 512-byte block length and correct capacity/addressing mode.
-EXT_CSD needs native MMC transfer state and 512-byte data units, but can be read
-before capacity is known. The provider must serialize requests, enable
+EXT_CSD needs native MMC transfer state and uses a fixed 512-byte register
+transfer independently of the user-area sector size or known capacity.
+The provider must serialize requests, enable
 command/data status reporting, gate interrupt signals for polling, and provide
 MMIO callbacks with correct widths, ordering, and an appropriate monotonic clock.
 An error leaves recovery to the provider and invalidates the entire output,
 including bytes read before a mid-transfer failure. Power-up sequencing,
-recovery/reselection, OCR retry/negotiation policy, identity/capacity parsing,
-power management, complete card enumeration, multiple blocks, DMA, GPT, XNU block-device
+controller recovery, power management, multiple blocks, DMA, GPT, XNU block-device
 integration and writes are outside this transport.
 
 The implementation checks command/data inhibit before issuing a request,
 acknowledges only request-related W1C interrupt bits, rejects host/card errors,
 handles block and byte addressing without overflow, and bounds polling even if
-the supplied time source stops advancing. The provider must not retry an error
-without establishing a recovered host/card state. The bounded polling fallback
+the supplied time source stops advancing. Except for BUSY/INVALID before a
+request is issued, an error requires a recovered host/card state. The bounded polling fallback
 does not prove the provider's delay/time implementation meets hardware timing.
 
 `emmc_pio_command` accepts only CMD0/1/2/3/7/9/13/16 with command-specific
@@ -36,6 +37,38 @@ pinned native MMC reference's R1 selection and no-response deselection; callers
 must separately establish ready/transfer state with CMD13 before reading data.
 The interface exposes no programming, erase, partition-switch or high-speed
 configuration command. CMD8 here means MMC SEND_EXT_CSD, not SD SEND_IF_COND.
+
+`emmc_identify_card` runs CMD0 -> bounded CMD1 negotiation -> CID -> RCA ->
+CSD -> card selection -> ready/transfer-state polling -> EXT_CSD -> a final
+ready check. It publishes sector capacity and sector addressing only after
+all gates succeed. Once an attempt starts, a failure invalidates the host's
+capacity while leaving the caller's card-info output unchanged. Invalid
+arguments perform no MMIO and leave the original host configuration intact.
+Per-command timeouts remain unchanged; polling command attempts are limited
+by their remaining stage budget. An iteration limit also bounds a stopped
+time source. An initial BUSY before a command is issued can be retried in
+the power/status loops; actual command/data errors require provider recovery.
+
+Enumeration currently accepts sector-addressed native MMC with SPEC_VERS=4,
+EXT_CSD revision>=3, compatible EXT_CSD structure, a selected user partition
+and active 512-byte sectors. Known fields remain usable with a future EXT_CSD
+revision. A selected boot/RPMB/GP partition, 4 KiB active data sectors or an
+unknown layout is rejected, without changing partitions or guessing capacity.
+The caller supplies the actual board-approved OCR voltage range and RCA,
+establishes stable power/native pins (DAT3/nCS high), and sets a 100-400 kHz
+identification clock before calling. No clock, power, reset-controller, bus
+width, timing or persistent configuration is changed by this library.
+CMD0 resets volatile card protocol state; it must not be issued on a bus in
+use by another driver. No user-area programming or erase command is exposed.
+
+The sequence and field meanings were checked against the separately pinned
+MMC protocol sources in `protocol-reference.json`. These are reference facts,
+not evidence that a Meizu board provider or actual card has been verified.
+The host model executes the real command/PIO implementation, enforces ordering,
+checks capacity publication, then reads the last valid block through CMD17.
+It also covers invalid/unsupported formats, frozen/wrapping clocks, stage
+budgets including command time, status transitions, host/card/data failures,
+and C++ linkage to the C interfaces. Hardware validation is still required.
 
 The command/EXT_CSD model additionally checks exact command encodings, golden
 R2 response reconstruction, R3 OCR bits, initialization before capacity exists,

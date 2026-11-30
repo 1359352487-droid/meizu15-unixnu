@@ -30,9 +30,31 @@ jobs:
             -Ikernel/storage/emmc kernel/storage/emmc/emmc_pio.c \
             tests/emmc/test_emmc_command.c -o /tmp/test-emmc-command
           /tmp/test-emmc-command
+      - name: Verify native MMC enumeration through the real PIO transport
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/emmc_pio.c \
+            kernel/storage/emmc/emmc_identify.c tests/emmc/test_emmc_identify.c \
+            -o /tmp/test-emmc-identify
+          /tmp/test-emmc-identify
+      - name: Verify C++ callers link the C transport and enumeration interfaces
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_pio.c -o /tmp/emmc-pio-host.o
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_identify.c -o /tmp/emmc-identify-host.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_emmc_cpp.cpp \
+            /tmp/emmc-pio-host.o /tmp/emmc-identify-host.o -o /tmp/test-emmc-cpp
+          /tmp/test-emmc-cpp
       - name: Compile the transport for freestanding ARM64
         run: |
           set -euxo pipefail
           clang --target=aarch64-none-elf -ffreestanding -std=c11 \
             -Wall -Wextra -Werror -O2 -Ikernel/storage/emmc \
             -c kernel/storage/emmc/emmc_pio.c -o /tmp/emmc_pio-arm64.o
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 \
+            -Wall -Wextra -Werror -O2 -Ikernel/storage/emmc \
+            -c kernel/storage/emmc/emmc_identify.c -o /tmp/emmc_identify-arm64.o
