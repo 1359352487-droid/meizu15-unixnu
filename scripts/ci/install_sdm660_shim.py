@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parents[2]          # this repository
 LAYER = HERE / "kernel" / "sdm660"
 FILES = (
     "sdm660_shim.h",
+    "sdm660_irq_config.h",
     "sdm660_shim.c",
     "sdm660_uart.c",
     "sdm660_gic.c",
