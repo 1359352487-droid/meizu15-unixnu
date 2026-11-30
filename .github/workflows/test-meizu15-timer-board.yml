@@ -1,0 +1,24 @@
+name: test-meizu15-timer-board
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/ci/check_meizu15_timer_board.py'
+      - 'docs/evidence/meizu15-timer-routing.json'
+      - 'kernel/sdm660/sdm660_irq_config.h'
+      - 'edk2-msm-overlay/Platform/Meizu/sdm660/FdtBlob_compat/meizu15.dtb'
+      - '.github/workflows/test-meizu15-timer-board.yml'
+
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install independent FDT decoder
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler
+      - name: Verify Meizu timer wiring with dtc and fdtget
+        run: python3 -B scripts/ci/check_meizu15_timer_board.py --root .
