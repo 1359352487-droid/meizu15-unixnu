@@ -229,12 +229,12 @@ jobs:
           from pathlib import Path
           import os, shutil
           root = Path(os.environ["XNU_SRC"])
-          source = Path("meizu15/kernel/sdm660/sdm660_apple_capabilities.S")
-          shutil.copyfile(source, root / "osfmk/arm64/sdm660_apple_capabilities.S")
+          source = Path("meizu15/kernel/sdm660/sdm660_apple_capabilities.s")
+          shutil.copyfile(source, root / "osfmk/arm64/sdm660_apple_capabilities.s")
           p = root / "osfmk/conf/files.arm64"
           text = p.read_text()
-          line = "osfmk/arm64/sdm660_apple_capabilities.S        standard\n"
-          assert "sdm660_apple_capabilities.S" not in text
+          line = "osfmk/arm64/sdm660_apple_capabilities.s        standard\n"
+          assert "sdm660_apple_capabilities.s" not in text
           p.write_text(text.rstrip("\n") + "\n" + line)
           PY
 
@@ -300,7 +300,7 @@ jobs:
                   "sdk": "HakiOS iPhoneOS16.5.xnu.sdk", "hardware_boot_verified": False,
                   "iig_sha256": hashlib.sha256(Path("/opt/unixnu-linux/XcodeDefault.xctoolchain/usr/bin/iig").read_bytes()).hexdigest(),
                   "iig_rpc_adapter_sha256": hashlib.sha256(Path("meizu15/scripts/ci/iig_legacy_rpc.py").read_bytes()).hexdigest(),
-                  "zero_query_source_sha256": hashlib.sha256(Path("meizu15/kernel/sdm660/sdm660_apple_capabilities.S").read_bytes()).hexdigest()}
+                  "zero_query_source_sha256": hashlib.sha256(Path("meizu15/kernel/sdm660/sdm660_apple_capabilities.s").read_bytes()).hexdigest()}
           Path("/tmp/xnu-20h392-provenance.json").write_text(json.dumps(data, indent=2) + "\n")
           print(json.dumps(data, indent=2))
           PY
