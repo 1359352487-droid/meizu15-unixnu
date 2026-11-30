@@ -1,0 +1,31 @@
+name: test-meizu15-emmc-pio
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'kernel/storage/emmc/**'
+      - 'tests/emmc/**'
+      - '.github/workflows/test-meizu15-emmc-pio.yml'
+
+jobs:
+  transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run controller model with sanitizers
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/emmc_pio.c \
+            tests/emmc/test_emmc_pio.c -o /tmp/test-emmc-pio
+          /tmp/test-emmc-pio
+      - name: Compile the transport for freestanding ARM64
+        run: |
+          set -euxo pipefail
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 \
+            -Wall -Wextra -Werror -O2 -Ikernel/storage/emmc \
+            -c kernel/storage/emmc/emmc_pio.c -o /tmp/emmc_pio-arm64.o
