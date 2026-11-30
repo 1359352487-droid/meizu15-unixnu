@@ -1710,6 +1710,56 @@ def add_vfsinit_probes(path):
     return changed
 
 
+SKYWALK_INIT_STOPS = (
+    ("\tVERIFY(!__sk_inited);\n", 201, "before"),
+    ("\tif (sk_max_flows == 0) {\n", 202, "before"),
+    ("\tSK_LOCK();\n", 203, "before"),
+    ("\tSK_LOCK();\n", 204, "after"),
+    ("\tskmem_init();\n", 205, "after"),
+    ("\terror = nexus_init();\n", 206, "after"),
+    ("\t\terror = channel_init();\n", 207, "after"),
+    ("\tSK_UNLOCK();\n", 208, "after"),
+    ("\t\tnetns_init();\n", 209, "before"),
+    ("\t\tnetns_init();\n", 210, "after"),
+    ("\t\tprotons_init();\n", 211, "after"),
+    ("\t\tflowidns_init();\n", 212, "after"),
+    ("\t\tskywalk_self_tests();\n", 213, "before"),
+    ("\t\tskywalk_self_tests();\n", 214, "after"),
+    ("\t\tskmem_test_init();\n", 215, "after"),
+    ("\t\tcht_test_init();\n", 216, "after"),
+    ("\treturn error;", 217, "before"),
+)
+
+
+def add_skywalk_init_stops(path):
+    """Locate the 194-to-195 stop inside Skywalk without skipping its setup."""
+    text = path.read_text(encoding="utf-8")
+    signature = "\nskywalk_init(void)\n{\n"
+    before, found, tail = text.partition(signature)
+    body, closing, after = tail.partition("\n}\n")
+    if not found or not closing or signature in after:
+        raise SystemExit("%s: expected one skywalk_init() body" % path)
+    original = body
+    for line, number, where in SKYWALK_INIT_STOPS:
+        if "loader_checkpoint(%d);" % number in body:
+            continue
+        if body.count(line) != 1:
+            raise SystemExit("%s: expected one Skywalk anchor for probe %d" % (path, number))
+        indent = line[:len(line) - len(line.lstrip("\t"))]
+        probe = indent + "loader_checkpoint(%d);\n" % number
+        body = body.replace(line, probe + line if where == "before" else line + probe, 1)
+        print("  added skywalk_init() probe %d" % number)
+    if body == original:
+        return False
+    if "extern void loader_checkpoint(" not in before:
+        include = "#include <skywalk/os_skywalk_private.h>\n"
+        if before.count(include) != 1:
+            raise SystemExit("%s: expected one Skywalk private header" % path)
+        before = before.replace(include, include + "\nextern void loader_checkpoint(uint64_t n);\n", 1)
+    path.write_text(before + signature + body + closing + after, encoding="utf-8")
+    return True
+
+
 IO_MAPPER_UNKNOWN = "IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kUnknown;"
 IO_MAPPER_UNAVAILABLE = """// Meizu has no registered system IOMapper during BSD startup.
 // A future system mapper still registers through IOMapper::start().
@@ -1990,6 +2040,7 @@ def main(argv):
     kstartup = find(root, "osfmk/kern/startup.c")
     mbuf = find(root, "bsd/kern/uipc_mbuf.c")
     mapper = find(root, "iokit/Kernel/IOMapper.cpp")
+    skywalk = find(root, "bsd/skywalk/core/skywalk.c")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2029,6 +2080,7 @@ def main(argv):
         changed += add_bsd_init_stops(bsd)
     changed += add_mbuf_init_stops(mbuf)
     changed += set_initial_io_mapper_state(mapper)
+    changed += add_skywalk_init_stops(skywalk)
     try:
         vfsinit = find(root, "bsd/vfs/vfs_init.c")
     except SystemExit:
