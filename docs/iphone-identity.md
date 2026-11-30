@@ -37,7 +37,7 @@ version = "16.7.16"
 build = "20H392"
 device_class = "d21ap"
 chip_id = 0x8015
-board_id = 0x0E     # placeholder, see "Unverified" below
+board_id = 0x04     # measured from d21ap BuildManifest identities
 ```
 
 IPSW sha256: `b3882291a92ecf8763239a026813b3bafae66b7e317dee67011d90c202ccafef`
@@ -84,11 +84,25 @@ The driver must register with `IOHIDFamily`, publish a keyboard-like device with
 the Home usage, and inject events on the GPIO interrupt. `AppleSPU` itself is
 not needed — the IOHID path is what SpringBoard ultimately listens to.
 
+## Firmware values verified on 2026-11-30
+
+The d21ap Erase and Upgrade identities in Apple's 20H392 BuildManifest both
+specify `ApBoardID=0x04` and `ApChipID=0x8015`, and point to
+`kernelcache.release.iphone10`. Its full IM4P SHA-384 matches the manifest:
+`e3da058c98e3d3fe8a87992810be6ed318be53a1d2e95ac5a25fc96ee2f622be003730713d66e2a392ef463c232b6417`.
+
+After LZFSE decompression and selection of the single ARM64 Mach-O slice:
+51,019,776 bytes, SHA-256
+`ae36144edbd1aebce562b662ed0c19053c95026d0950eeab5c9e695fe72e2f71`.
+This matches `board.toml` and `profiles/os/ios-16.7.16-20H392/profile.toml`.
+The values above supersede this document's old placeholder board ID and its
+old note that the kernel hash still belonged to d22ap. The full IPSW SHA-256
+listed earlier is a historical value; this check fetched only selected ZIP
+members and does not independently verify the entire 6.16 GB archive.
+
 ## Unverified
 
 | Item | How to settle |
 |---|---|
-| `board_id = 0x0E` | read `ApBoardID` for `d21ap` from this IPSW's `BuildManifest.plist` |
-| `kernelcache_sha256` | currently the d22ap hash; recompute from the d21ap `KernelCache` |
 | `early_security_init` address | must be derived from the d21ap kernelcache executable segment |
 | Whether SpringBoard honours `home-button-type 1` without SEP arbitration | first boot after the ADT is accepted |
