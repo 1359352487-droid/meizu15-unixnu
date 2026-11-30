@@ -777,171 +777,63 @@ DarwinShowKernelLog (
   CONST UINT8  *Log;
   UINTN        Length;
   UINTN        Start;
-  UINTN        Tail;
-  CHAR8        Status[128];
+  UINTN        Index;
+  CHAR8        Status[192];
 
-  //
-  // Report unconditionally, and report the flag itself.
-  //
-  // This used to return silently when Returned was 0, which made two completely
-  // different states produce the same blank screen:
-  //
-  //   the stub never ran            -> nothing was written, Returned stays 0
-  //   the stub ran but the context  -> something was written, but not to the
-  //   word pointed elsewhere           DarwinSavedContext this code reads
-  //
-  // The barcodes now say reason 0 / ESR 0, i.e. loader_return()'s orderly path,
-  // so the stub definitely ran. Four boots were spent unable to tell whether the
-  // resume worked, purely because this early return hid the answer.
-  //
-  // One line, always, with the raw values.
-  //
+  // Boot services have exited. Every draw below uses the saved framebuffer.
+  // Keep the actual return code visible even if a later log read faults.
   if ((DarwinSavedContext.Returned != 0) &&
       ((DarwinSavedContext.Reason == 0) || (DarwinSavedContext.Reason == 2))) {
-    AsciiSPrint (
-      Status,
-      sizeof (Status),
+    AsciiSPrint (Status, sizeof (Status),
       "ret %lu reason %lu last cp %lu log %lx+%lx\r\n",
-      DarwinSavedContext.Returned,
-      DarwinSavedContext.Reason,
-      DarwinSavedContext.FaultX3,
-      DarwinSavedContext.LogAddress,
-      DarwinSavedContext.LogLength
-      );
+      DarwinSavedContext.Returned, DarwinSavedContext.Reason,
+      DarwinSavedContext.FaultX3, DarwinSavedContext.LogAddress,
+      DarwinSavedContext.LogLength);
   } else {
-    AsciiSPrint (
-      Status,
-      sizeof (Status),
+    AsciiSPrint (Status, sizeof (Status),
       "ret %lu reason %lu log %lx+%lx ctx %lx\r\n",
-      DarwinSavedContext.Returned,
-      DarwinSavedContext.Reason,
-      DarwinSavedContext.LogAddress,
-      DarwinSavedContext.LogLength,
-      (UINT64)(UINTN)&DarwinSavedContext
-      );
+      DarwinSavedContext.Returned, DarwinSavedContext.Reason,
+      DarwinSavedContext.LogAddress, DarwinSavedContext.LogLength,
+      (UINT64)(UINTN)&DarwinSavedContext);
   }
   DiagDrawRaw (Video, (CONST UINT8 *)Status, sizeof (Status), 0);
-
-  //
-  // The same two numbers on a row of their own. Row 0 is where every late
-  // message lands, so a "no return" verdict has twice been read off a line that
-  // had simply been painted over by the next one.
-  //
-  {
-    CHAR16  Line[96];
-    UnicodeSPrint (Line, sizeof (Line), L"RTN %lx RSN %lx LOGLEN %lx",
-                   (UINT64)DarwinSavedContext.Returned,
-                   (UINT64)DarwinSavedContext.Reason,
-                   (UINT64)DarwinSavedContext.LogLength);
-    DiagDraw (Line, 3);
-  }
-
-  //
-  // slot[2] as the kernel left it. The pre-branch dump only says what the loader
-  // wrote; the kernel overwrites this word with loader_probe_values[5] just
-  // before jumping back, so on the orderly path it names the last vfsconf entry
-  // whose vfs_init() returned.
-  //
-  if (mSlotPointer != NULL) {
-    CHAR16  Line[96];
-    UnicodeSPrint (Line, sizeof (Line), L"MZ15SLOT %lx vfsidx",
-                   (UINT64)mSlotPointer[2]);
-    DiagDraw (Line, 5);
-  }
-
   if (DarwinSavedContext.Returned == 0) {
     return;
   }
 
-  Log    = (CONST UINT8 *)(UINTN)DarwinSavedContext.LogAddress;
-  Length = (UINTN)DarwinSavedContext.LogLength;
-
-  //
-  // Always draw a status line first.
-  //
-  // An empty log and "the stub never ran" are the same picture otherwise, and
-  // those need opposite responses. Reason 2 is a checkpoint, 0 an orderly end,
-  // anything else is the early-exception path arriving with whatever happened to
-  // be in the registers. AsciiSPrint is pure computation, so this works with the
-  // boot services already gone.
-  //
-  AsciiSPrint (
-    Status,
-    sizeof (Status),
-    "kernel returned: reason %lu, log %lu bytes\r\n",
-    DarwinSavedContext.Reason,
-    DarwinSavedContext.LogLength
-    );
-  DiagDrawRaw (Video, (CONST UINT8 *)Status, sizeof (Status), 0);
-
-  //
-  // What the kernel was doing at the moment it came back.
-  //
-  // Until this line existed the panel could only say that *something* had
-  // happened: a magenta band meant the stub ran, and the photograph could not
-  // add why. On the early-exception path these five words are ESR_EL1,
-  // ELR_EL1, FAR_EL1, LR and SP, which is enough to name the faulting
-  // instruction in kernel.macho and the address it touched.
-  //
-  AsciiSPrint (
-    Status,
-    sizeof (Status),
+  AsciiSPrint (Status, sizeof (Status),
     "x3 %016lx x4 %016lx\r\nx5 %016lx x6 %016lx\r\nx7 %016lx\r\n",
-    DarwinSavedContext.FaultX3,
-    DarwinSavedContext.FaultX4,
-    DarwinSavedContext.FaultX5,
-    DarwinSavedContext.FaultX6,
-    DarwinSavedContext.FaultX7
-    );
+    DarwinSavedContext.FaultX3, DarwinSavedContext.FaultX4,
+    DarwinSavedContext.FaultX5, DarwinSavedContext.FaultX6,
+    DarwinSavedContext.FaultX7);
   DiagDrawRaw (Video, (CONST UINT8 *)Status, sizeof (Status), 1);
-
-  //
-  // The slot words go on the panel too, on a line nothing later will touch.
-  //
-  // Two of them decide what happens next: the magic says the copy landed on the
-  // real slot rather than a lookalike, and checkpoint says whether the kernel
-  // saw the value that was written. Print already emits them, but dozens of
-  // MZ15>> ReadBlocks lines follow and push that off the top of the screen long
-  // before anyone can photograph it.
-  //
-  AsciiSPrint (
-    Status,
-    sizeof (Status),
+  AsciiSPrint (Status, sizeof (Status),
     "slot magic %016lx stub %016lx\r\ncheckpoint %lu delta %016lx\r\n",
-    mSlotDump[0],
-    mSlotDump[1],
-    mSlotDump[2],
-    mSlotDump[3]
-    );
+    mSlotDump[0], mSlotDump[1], mSlotDump[2], mSlotDump[3]);
   DiagDrawRaw (Video, (CONST UINT8 *)Status, sizeof (Status), 4);
 
-  if ((Log == NULL) || (Length == 0)) {
-    DiagDrawRaw (Video, (CONST UINT8 *)"(log empty)\r\n", 13, 7);
+  if ((DarwinSavedContext.LogAddress == 0) || (DarwinSavedContext.LogLength == 0)) {
+    DiagDrawRaw (Video, (CONST UINT8 *)"(log empty)\r\n", 13, 6);
     return;
   }
-
-  //
-  // Draw the TAIL of the log, not the head.
-  //
-  // This used to draw from Log[0] and DiagDrawRaw stops as soon as the panel is
-  // full -- about forty lines from row 6 down. The loader writes the interesting
-  // lines at the very end ("last cp", and one "v " per probe value, after the
-  // trim), so on a run that parked they were past the bottom of the screen every
-  // time. Three flashes were spent reading "no v line" off a panel where the
-  // value had in fact been written.
-  //
-  // 384 bytes is a dozen lines: enough for last cp plus all six value words, and
-  // short enough to sit above the barcodes.
-  //
-  Tail  = 448;
-  Start = (Length > Tail) ? (Length - Tail) : 0;
-  //
-  // No line snapping. The first attempt walked forward to the next newline and
-  // on this log it walked all the way to Length -- the tail is not newline
-  // separated where it matters, so nothing was drawn and the panel kept showing
-  // whatever the kernel had painted there. Half a line at the top is readable;
-  // an empty draw is not.
-  //
+  // The kernel log is at most 1.5 MiB. Reject corrupt lengths and overflow
+  // before doing arithmetic on a pointer supplied by the return context.
+  if ((DarwinSavedContext.LogLength > 2 * 1024 * 1024) ||
+      (DarwinSavedContext.LogAddress > MAX_UINT64 - DarwinSavedContext.LogLength)) {
+    DiagDrawRaw (Video, (CONST UINT8 *)"(invalid log range)\r\n", 21, 6);
+    return;
+  }
+  Log = (CONST UINT8 *)(UINTN)DarwinSavedContext.LogAddress;
+  Length = (UINTN)DarwinSavedContext.LogLength;
+  Start = (Length > 448) ? Length - 448 : 0;
+  // Prefer the last complete indexed snapshot, so an older embedded NUL in
+  // the console tail cannot hide the six words appended at checkpoint 412.
+  for (Index = Start; Index + 4 <= Length; Index++) {
+    if ((Log[Index] == 'r') && (Log[Index + 1] == 'w') &&
+        (Log[Index + 2] == '0') && (Log[Index + 3] == ' ')) {
+      Start = Index;
+    }
+  }
   DiagDrawRaw (Video, Log + Start, Length - Start, 6);
 }
 

@@ -1,0 +1,20 @@
+name: test-return-log-readback
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'edk2-msm-overlay/DarwinBootPkg/Driver/DarwinBoot.c'
+      - 'scripts/ci/test_return_readback.py'
+      - '.github/workflows/test-return-log-readback.yml'
+
+jobs:
+  readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test actual renderer and checkpoint bodies with sanitizers
+        run: python3 -B scripts/ci/test_return_readback.py .
