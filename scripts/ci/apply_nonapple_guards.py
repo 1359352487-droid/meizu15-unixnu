@@ -2512,6 +2512,92 @@ def add_iofind_root_stops(path):
     return True
 
 
+# Trace only the IOBSD-resource wait used by IOFindBSDRoot. Other matching
+# users do not acquire these diagnostic stops.
+ROOT_WAIT_STOPS = (
+    (401, 'if (!matching) {', 'before'),
+    (402, 'if (checkInToken) {', 'before'),
+    (403, 'LOCKWRITENOTIFY();', 'before'),
+    (404, 'LOCKWRITENOTIFY();', 'after'),
+    (405, 'result = (IOService *) copyExistingServices( matching,', 'before'),
+    (406, 'kIOServiceMatchedState, kIONotifyOnce );', 'after'),
+    (407, 'notify = IOService::setNotification( gIOMatchedNotification, matching,', 'before'),
+    (408, '&result, priority );', 'after'),
+    (409, 'nanoseconds_to_absolutetime(timeout, &deadline);', 'before'),
+    (410, 'nanoseconds_to_absolutetime(timeout, &deadline);', 'after'),
+    (411, 'clock_absolutetime_interval_to_deadline(deadline, &deadline);', 'after'),
+    (412, 'SLEEPNOTIFYTO(&result, deadline);', 'before'),
+    (413, 'SLEEPNOTIFYTO(&result, deadline);', 'after'),
+    (414, 'UNLOCKNOTIFY();', 'before'),
+    (415, 'UNLOCKNOTIFY();', 'after'),
+    (416, 'if (notify) {', 'before'),
+    (417, 'notify->remove(); // dequeues', 'before'),
+    (418, 'notify->remove(); // dequeues', 'after'),
+    (419, 'return result;', 'before'),
+)
+ROOT_WAIT_SCOPE = (
+    '\tconst bool meizuRootWait = matching && gIOResourceMatchedKey && gIOBSDKey &&\n'
+    '\t    (matching->getObject(gIOResourceMatchedKey) == gIOBSDKey);\n\n'
+)
+
+
+def root_wait_probe_text(number, indent):
+    if number == 412:
+        return (indent + 'if (meizuRootWait) {\n' +
+                indent + '\tloader_probe_values[0] = __builtin_arm_rsr64("DAIF");\n' +
+                indent + '\tloader_probe_values[1] = mach_absolute_time();\n' +
+                indent + '\tloader_probe_values[2] = deadline;\n' +
+                indent + '\tloader_probe_values[3] = timeout;\n' +
+                indent + '\tloader_probe_values[4] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
+                indent + '\tloader_probe_values[5] = __builtin_arm_rsr64("CNTP_CTL_EL0");\n' +
+                indent + '\tloader_checkpoint(412);\n' + indent + '}\n')
+    return indent + 'if (meizuRootWait) loader_checkpoint(%d);\n' % number
+
+
+def add_root_wait_stops(path):
+    text = path.read_text(encoding='utf-8')
+    signature = '\nIOService::waitForMatchingServiceWithToken( OSDictionary * matching,\n'
+    before, found, tail = text.partition(signature)
+    body, closing, after = tail.partition('\n}\n')
+    if not found or not closing or signature in after:
+        raise SystemExit('%s: expected one waitForMatchingServiceWithToken body' % path)
+    body += '\n'
+    anchor = '\tif (!matching) {\n'
+    if ROOT_WAIT_SCOPE not in body:
+        if body.count(anchor) != 1:
+            raise SystemExit('%s: ambiguous root-wait scope anchor' % path)
+        body = body.replace(anchor, ROOT_WAIT_SCOPE + anchor, 1)
+    for number, fragment, where in ROOT_WAIT_STOPS:
+        # checkInToken occurs both at setup and cleanup. Match setup exactly.
+        lines = [line for line in body.splitlines(True) if fragment in line]
+        if len(lines) != 1 or not lines[0].endswith('\n'):
+            raise SystemExit('%s: expected one wait probe %d anchor, got %d'
+                             % (path, number, len(lines)))
+        line = lines[0]
+        indent = line[:len(line)-len(line.lstrip())]
+        probe = root_wait_probe_text(number, indent)
+        expected = probe + line if where == 'before' else line + probe
+        marker = 'loader_checkpoint(%d);' % number
+        if marker in body:
+            if body.count(marker) != 1 or expected not in body:
+                raise SystemExit('%s: displaced/duplicate wait probe %d' % (path, number))
+            continue
+        body = body.replace(line, expected, 1)
+    declarations = ('extern "C" void loader_checkpoint(uint64_t n);\n'
+                    'extern "C" uint64_t loader_probe_values[6];\n')
+    if declarations not in before:
+        include = '#include <IOKit/IOService.h>\n'
+        if before.count(include) != 1:
+            raise SystemExit('%s: expected one IOService include' % path)
+        before = before.replace(include, include + '\n' + declarations, 1)
+    updated = before + signature + body[:-1] + closing + after
+    if updated == text:
+        return False
+    path.write_text(updated, encoding='utf-8')
+    print('  added scoped root-wait probes 401-419 and pre-sleep snapshot')
+    return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2539,6 +2625,7 @@ def main(argv):
     iodescriptor = find(root, "iokit/Kernel/IOMemoryDescriptor.cpp")
     osruntime = find(root, "libkern/c++/OSRuntime.cpp")
     iofind = find(root, "iokit/bsddev/IOKitBSDInit.cpp")
+    ioservice = find(root, "iokit/Kernel/IOService.cpp")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2567,6 +2654,7 @@ def main(argv):
     changed += add_iolib_init_stops(iolib)
     changed += add_cpp_runtime_stops(osruntime)
     changed += add_iofind_root_stops(iofind)
+    changed += add_root_wait_stops(ioservice)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)
