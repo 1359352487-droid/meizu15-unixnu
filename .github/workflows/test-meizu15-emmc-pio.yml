@@ -23,6 +23,13 @@ jobs:
             -Ikernel/storage/emmc kernel/storage/emmc/emmc_pio.c \
             tests/emmc/test_emmc_pio.c -o /tmp/test-emmc-pio
           /tmp/test-emmc-pio
+      - name: Verify initialization command responses and EXT_CSD reads
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/emmc_pio.c \
+            tests/emmc/test_emmc_command.c -o /tmp/test-emmc-command
+          /tmp/test-emmc-command
       - name: Compile the transport for freestanding ARM64
         run: |
           set -euxo pipefail

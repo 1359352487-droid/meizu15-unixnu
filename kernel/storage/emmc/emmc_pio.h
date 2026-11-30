@@ -55,4 +55,28 @@ struct emmc_pio_host {
 int emmc_pio_read512(struct emmc_pio_host *host, uint64_t lba,
                      void *output, size_t output_size);
 
+/*
+ * Initialization/status commands only: CMD0, CMD1, CMD2, CMD3, CMD7, CMD9,
+ * CMD13 and CMD16 (512 bytes). Response format is selected from the command,
+ * not from caller-supplied controller flags. CMD7 follows the pinned native
+ * MMC reference's R1 selection / no-response deselection convention.
+ * response[0] contains R1/R3. R2 is normalized most-significant word first,
+ * with the low CRC/end byte zeroed as SDHCI does not supply it. On an error,
+ * response is unchanged. Even CMD0 requires a four-word output array.
+ * This API configures neither clocks/power nor XNU devices, and does not
+ * establish that a selected card is ready: use CMD13 and check its R1 state.
+ * No programming, erase, partition switch, bus-width or timing command exists
+ * in this interface. The same provider/recovery requirements apply as above.
+ */
+int emmc_pio_command(struct emmc_pio_host *host, uint8_t command,
+                     uint32_t argument, uint32_t response[4]);
+
+/* CMD8 SEND_EXT_CSD: read the selected MMC card's 512-byte EXT_CSD register.
+ * This is not the SD-card CMD8 protocol. No card capacity is needed yet.
+ * The provider must establish native MMC transfer state and 512-byte data
+ * units first; partial output on error must be discarded, as for CMD17.
+ */
+int emmc_pio_read_ext_csd(struct emmc_pio_host *host,
+                         void *output, size_t output_size);
+
 #endif
