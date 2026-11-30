@@ -2624,6 +2624,25 @@ def add_root_wait_stops(path):
     return True
 
 
+MEIZU_VTIMER_OLD = '#define GIC_INTID_VTIMER        27          /* EL1 virtual timer PPI */\n'
+MEIZU_VTIMER_NEW = ('#include "sdm660_irq_config.h"\n'
+                    '#define GIC_INTID_VTIMER SDM660_EL1_VTIMER_INTID\n')
+
+
+def configure_meizu_vtimer(path):
+    """Select the board timer route for init, dispatch and shutdown together."""
+    text=path.read_text(encoding='utf-8')
+    if text.count('#define GIC_INTID_VTIMER') != 1:
+        raise SystemExit('%s: expected exactly one virtual timer route definition' % path)
+    if MEIZU_VTIMER_NEW in text:
+        return False
+    if text.count(MEIZU_VTIMER_OLD) != 1:
+        raise SystemExit('%s: expected pinned generic INTID27 before applying Meizu routing' % path)
+    path.write_text(text.replace(MEIZU_VTIMER_OLD,MEIZU_VTIMER_NEW,1),encoding='utf-8')
+    print('  selected Meizu EL1 virtual timer INTID19 from the board header')
+    return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2652,6 +2671,7 @@ def main(argv):
     osruntime = find(root, "libkern/c++/OSRuntime.cpp")
     iofind = find(root, "iokit/bsddev/IOKitBSDInit.cpp")
     ioservice = find(root, "iokit/Kernel/IOService.cpp")
+    gic = find(root, "osfmk/arm64/gic_v3_irq.c")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2681,6 +2701,7 @@ def main(argv):
     changed += add_cpp_runtime_stops(osruntime)
     changed += add_iofind_root_stops(iofind)
     changed += add_root_wait_stops(ioservice)
+    changed += configure_meizu_vtimer(gic)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)
