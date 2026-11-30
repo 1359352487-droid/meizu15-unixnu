@@ -1422,9 +1422,8 @@ BSD_INIT_ANCHORS = [
 #                                        PE_init_iokit, which this port skips
 #   149  just before the mount loop    -> setconf()/vfs_mountroot() themselves
 #
-# A hit at 147 means everything before it (kauth_init, bsd_bufferinit,
-# IOKitInitializeTime, vfsinit's callers, mbinit, socketinit, memorystatus_init,
-# sysctl_mib_init) completed.
+# A hit at 147 confirms vfsinit() returned. mbinit(), socketinit(),
+# memorystatus_init() and sysctl_mib_init() still follow it on this build path.
 BSD_INIT_STOPS = [
     # front of bsd_init(), before vfsinit(): the run with 147 requested came back
     # as reason 0, so the kernel parks somewhere between the function entry (150,
@@ -1443,6 +1442,19 @@ BSD_INIT_STOPS = [
     ("\teventhandler_init();\n", 178, "after"),
     ("\tpsem_cache_init();\n", 179, "after"),
     ("\tsocketinit();\n", 176, "after"),
+    # 2026-11-30: 173 timed out with last cp 176 after the IOMapper fix.
+    # Trace the remaining calls before 148 without changing their behavior.
+    ("\tdomaininit();\n", 190, "before"),
+    ("\tdomaininit();\n", 191, "after"),
+    ("\tiptap_init();\n", 192, "after"),
+    ("\tflow_divert_init();\n", 193, "after"),
+    ("\t(void) skywalk_init();\n", 194, "before"),
+    ("\t(void) skywalk_init();\n", 195, "after"),
+    ("\tnecp_init();\n", 196, "after"),
+    ("\tnetagent_init();\n", 197, "after"),
+    ("\tmemorystatus_freeze_init();\n", 198, "after"),
+    ("\tmemorystatus_init();\n", 199, "after"),
+    ("\tsysctl_mib_init();\n", 200, "after"),
     ("\tbsd_autoconf();\n", 148, "before"),
     ("\twhile (TRUE) {\n", 149, "before"),
 ]
