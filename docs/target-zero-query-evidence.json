@@ -1,0 +1,77 @@
+{
+  "original_macho_sha256": "ae36144edbd1aebce562b662ed0c19053c95026d0950eeab5c9e695fe72e2f71",
+  "queries": [
+    {
+      "symbol": "_sart_get_desc",
+      "original_address": "0xfffffff00731fecc",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t6000dart_get_desc",
+      "original_address": "0xfffffff00731fed4",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t6000dart_vo_tte",
+      "original_address": "0xfffffff00731fedc",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t8020dart_get_desc",
+      "original_address": "0xfffffff00731fee4",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t8020dart_vo_tte",
+      "original_address": "0xfffffff00731feec",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t8110dart_get_desc",
+      "original_address": "0xfffffff00731fef4",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t8110dart_max_translation_levels",
+      "original_address": "0xfffffff00731ff0c",
+      "original_instructions_hex": "00008052c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t8110dart_vo_tt_index",
+      "original_address": "0xfffffff00731ff04",
+      "original_instructions_hex": "00008052c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_t8110dart_vo_tte",
+      "original_address": "0xfffffff00731fefc",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_nvme_ppl_get_desc",
+      "original_address": "0xfffffff00731ff14",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_uat_get_desc",
+      "original_address": "0xfffffff00731ff1c",
+      "original_instructions_hex": "000080d2c0035fd6",
+      "behavior": "return zero; no other effects"
+    },
+    {
+      "symbol": "_pmap_has_iofilter_protected_write",
+      "original_address": "0xfffffff0073072e0",
+      "original_instructions_hex": "00008052c0035fd6",
+      "behavior": "return zero; no other effects"
+    }
+  ]
+}
