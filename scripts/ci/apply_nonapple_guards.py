@@ -204,6 +204,22 @@ loader_checkpoint(uint64_t n)
 \t}
 }
 """
+LOADER_CHECKPOINT_PREVIOUS = """void
+loader_checkpoint(uint64_t n)
+{
+\t/*
+\t * Say which probe this is, not only whether it is the one to stop at. The
+\t * log this writes is what the stub prints, so the trail survives a panic and
+\t * tells which probe was reached last.
+\t */
+\tloader_last_checkpoint = n;
+\tloader_log_number("cp ", n);
+
+\tif (loader_stub_slot[2] == n) {
+\t\tloader_jump(2, n);
+\t}
+}
+"""
 LOADER_CHECKPOINT_NEW = """void
 loader_checkpoint(uint64_t n)
 {
@@ -216,6 +232,14 @@ loader_checkpoint(uint64_t n)
 \tloader_log_number("cp ", n);
 
 \tif (loader_stub_slot[2] == n) {
+\t\tif (n == 412) {
+\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);
+\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);
+\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);
+\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);
+\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);
+\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);
+\t\t}
 \t\tloader_jump(2, n);
 \t}
 }
@@ -596,10 +620,12 @@ def patch_loader_checkpoint(path):
         print("  added loader_log_number() / loader_last_checkpoint")
         changed = True
     if LOADER_CHECKPOINT_NEW not in text:
-        if text.count(LOADER_CHECKPOINT_OLD) != 1:
-            raise SystemExit("%s: expected the stock loader_checkpoint(), found %d"
-                             % (path, text.count(LOADER_CHECKPOINT_OLD)))
-        text = text.replace(LOADER_CHECKPOINT_OLD, LOADER_CHECKPOINT_NEW, 1)
+        anchor = (LOADER_CHECKPOINT_PREVIOUS if LOADER_CHECKPOINT_PREVIOUS in text
+                  else LOADER_CHECKPOINT_OLD)
+        if text.count(anchor) != 1:
+            raise SystemExit("%s: expected one stock/previous loader_checkpoint(), found %d"
+                             % (path, text.count(anchor)))
+        text = text.replace(anchor, LOADER_CHECKPOINT_NEW, 1)
         print("  loader_checkpoint -> logs every probe it passes")
         changed = True
     if LOADER_TAIL_NEW not in text:
