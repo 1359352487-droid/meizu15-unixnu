@@ -1229,7 +1229,7 @@ PE_IOKIT_CPU_ONLY = """\t/*
 \tml_set_max_cpus(machine_info.max_cpus);
 \tloader_checkpoint(128);
 """
-PE_IOKIT_NEW = PE_IOKIT_CPU_ONLY.replace(
+PE_IOKIT_IOLIB_ONLY = PE_IOKIT_CPU_ONLY.replace(
     "\tml_set_max_cpus(machine_info.max_cpus);\n",
     "\t/* Restore the IOLib services normally initialized by InitIOKit(). */\n"
     "\textern void IOLibInit(void);\n"
@@ -1237,6 +1237,13 @@ PE_IOKIT_NEW = PE_IOKIT_CPU_ONLY.replace(
     "\tIOLibInit();\n"
     "\tloader_checkpoint(260);\n"
     "\tml_set_max_cpus(machine_info.max_cpus);\n", 1)
+PE_IOKIT_NEW = PE_IOKIT_IOLIB_ONLY.replace(
+    "\tloader_checkpoint(260);\n",
+    "\tloader_checkpoint(260);\n"
+    "\textern void OSlibkernInit(void);\n"
+    "\tloader_checkpoint(344);\n"
+    "\tOSlibkernInit();\n"
+    "\tloader_checkpoint(345);\n", 1)
 
 
 def skip_pe_init_iokit(path):
@@ -1245,7 +1252,7 @@ def skip_pe_init_iokit(path):
     if PE_IOKIT_NEW in text:
         print("  Meizu IOLib startup and CPU topology notification already present")
         return False
-    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED, PE_IOKIT_CPU_ONLY)
+    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED, PE_IOKIT_CPU_ONLY, PE_IOKIT_IOLIB_ONLY)
     if sum(text.count(anchor) for anchor in anchors) != 1:
         raise SystemExit("%s: expected one PE_init_iokit/128 block" % path)
     anchor = next(anchor for anchor in anchors if anchor in text)
@@ -1291,6 +1298,60 @@ def add_iolib_init_stops(path):
             raise SystemExit("%s: expected one IOLib header include" % path)
         before = before.replace(include, include + "\n" + declaration, 1)
     path.write_text(before + signature + body + closing + after, encoding="utf-8")
+    return True
+
+
+def add_cpp_runtime_stops(path):
+    """Trace real C++ initialization, required by OSMakeShared at stop333."""
+    text = original = path.read_text(encoding="utf-8")
+    functions = (
+        ("\nOSlibkernInit(void)\n{\n", (
+            ("\tOSMetaClassBase::initialize();\n", 346, "before"),
+            ("\tOSMetaClassBase::initialize();\n", 347, "after"),
+            ("\tif (kOSReturnSuccess != OSRuntimeInitializeCPP(NULL)) {\n", 348, "before"),
+            ("\tgKernelCPPInitialized = true;\n", 349, "before"),
+            ("\tgKernelCPPInitialized = true;\n", 350, "after"),
+        )),
+        ("\nOSRuntimeInitializeCPP(\n\tOSKext                   * theKext)\n{\n", (
+            ("\tmetaHandle = OSMetaClass::preModLoad(kmodInfo->name);\n", 351, "before"),
+            ("\tmetaHandle = OSMetaClass::preModLoad(kmodInfo->name);\n", 352, "after"),
+            ("\tif (!load_success) {\n", 353, "before"),
+            ("\tresult = OSMetaClass::postModLoad(metaHandle);\n", 354, "before"),
+            ("\tresult = OSMetaClass::postModLoad(metaHandle);\n", 355, "after"),
+        )),
+    )
+    for signature, stops in functions:
+        before, found, tail = text.partition(signature)
+        body, closing, after = tail.partition("\n}\n")
+        if not found or not closing or signature in after:
+            raise SystemExit("%s: expected one C++ runtime body" % path)
+        for line, number, where in stops:
+            if "loader_checkpoint(%d);" % number in body:
+                continue
+            if body.count(line) != 1:
+                raise SystemExit("%s: expected one C++ runtime anchor for probe %d" % (path, number))
+            probe = "\tloader_checkpoint(%d);\n" % number
+            body = body.replace(line, probe + line if where == "before" else line + probe, 1)
+        text = before + signature + body + closing + after
+    ctor = "\t\t\t\t(*structor)();\n"
+    trace = ("\t\t\t\tloader_checkpoint(1000 + firstIndex);\n" + ctor +
+             "\t\t\t\tloader_checkpoint(4000 + firstIndex);\n")
+    if trace not in text:
+        if text.count(ctor) != 1:
+            raise SystemExit("%s: expected one static constructor call" % path)
+        text = text.replace(ctor, trace, 1)
+    if text == original:
+        return False
+    declaration = 'extern "C" void loader_checkpoint(uint64_t n);\n'
+    if declaration not in text:
+        anchor = text.find("#include ")
+        if anchor < 0:
+            raise SystemExit("%s: expected include block" % path)
+        # uint64_t is declared by the existing runtime includes.
+        signature = "\nOSlibkernInit(void)\n"
+        prefix = text.index("\nvoid\n" + signature.lstrip("\n"))
+        text = text[:prefix] + "\n" + declaration + text[prefix:]
+    path.write_text(text, encoding="utf-8")
     return True
 
 
@@ -2405,6 +2466,7 @@ def main(argv):
     iolib = find(root, "iokit/Kernel/IOLib.cpp")
     iobuffer = find(root, "iokit/Kernel/IOBufferMemoryDescriptor.cpp")
     iodescriptor = find(root, "iokit/Kernel/IOMemoryDescriptor.cpp")
+    osruntime = find(root, "libkern/c++/OSRuntime.cpp")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2431,6 +2493,7 @@ def main(argv):
     changed += add_thread_tail_probes(kstartup)
     changed += skip_pe_init_iokit(kstartup)
     changed += add_iolib_init_stops(iolib)
+    changed += add_cpp_runtime_stops(osruntime)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)
