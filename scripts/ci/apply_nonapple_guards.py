@@ -1873,7 +1873,7 @@ def add_skmem_init_stops(path):
 
 
 def add_skywalk_region_create_stops(path, support=False):
-    """Trace the confirmed 232 stop without replacing region or C++ allocation."""
+    """Trace region creation and allocation without replacing either operation."""
     text = original = path.read_text(encoding="utf-8")
     if support:
         functions = (
@@ -1909,6 +1909,66 @@ def add_skywalk_region_create_stops(path, support=False):
             ("\tSKR_UNLOCK(skr);\n", 248, "after"),
             ("\treturn skr;\n", 249, "before"),
         )),)
+    if support:
+        functions += (
+            ("\nIOSKMemoryBufferCreate(\n\tmach_vm_size_t capacity,\n"
+             "\tconst IOSKMemoryBufferSpec * spec,\n\tmach_vm_address_t * kvaddr )\n{\n", (
+                ("\tmb = new IOSKMemoryBuffer;\n", 290, "before"),
+                ("\tmb = new IOSKMemoryBuffer;\n", 291, "after"),
+                ("\tif (mb && !mb->initWithSpec(kernel_task, capacity, PAGE_SIZE, spec)) {\n", 292, "before"),
+                ("\tif (!mb) {\n", 293, "before"),
+                ("\treturn mb;", 294, "before"),
+            )),
+            ("\nIOSKMemoryBuffer::initWithSpec(\n\ttask_t            inTask,\n"
+             "\tmach_vm_size_t    capacity,\n\tmach_vm_address_t alignment,\n"
+             "\tconst IOSKMemoryBufferSpec * spec )\n{\n", (
+                ("\tbool ok = true;\n", 295, "after"),
+                ("\tsetVMTags(VM_KERN_MEMORY_SKYWALK, VM_MEMORY_SKYWALK);\n", 296, "before"),
+                ("\tif (fSpec.kernel_writable) {\n", 297, "before"),
+                ("\t\t\tok = initWithPhysicalMask(\n\t\t\t\tinTask, options, capacity, alignment, 0);\n", 298, "before"),
+                ("\t\t\tok = initWithPhysicalMask(\n\t\t\t\tinTask, options, capacity, alignment, 0);\n", 299, "after"),
+                ("\t\t\tok = initControlWithPhysicalMask(\n\t\t\t\tinTask, options, capacity, alignment, 0);\n", 300, "before"),
+                ("\t\t\tok = initControlWithPhysicalMask(\n\t\t\t\tinTask, options, capacity, alignment, 0);\n", 301, "after"),
+                ("\t\tfKernelAddr = super::getBytesNoCopy();\n", 302, "before"),
+                ("\t\tfKernelAddr = super::getBytesNoCopy();\n", 303, "after"),
+                ("\t\tfKernelReadOnlyMapping = super::createMappingInTask(kernel_task, 0, options);\n", 304, "before"),
+                ("\t\tfKernelReadOnlyMapping = super::createMappingInTask(kernel_task, 0, options);\n", 305, "after"),
+            )),
+        )
+    else:
+        functions += (
+            ("\nskmem_region_alloc(struct skmem_region *skr, void **maddr,\n"
+             "    struct sksegment **retsg, struct sksegment **retsgm, uint32_t skmflag)\n{\n", (
+                ("\tVERIFY(!(skr->skr_mode & SKR_MODE_GUARD));\n", 267, "before"),
+                ("\tVERIFY((skmflag & (SKMEM_NOSLEEP | SKMEM_FAILOK)) !=\n", 268, "before"),
+                ("\twhile (sg == NULL) {\n", 269, "before"),
+                ("\t\t\tsg = sksegment_freelist_grow(skr);\n", 270, "before"),
+                ("\t\t\tsg = sksegment_freelist_grow(skr);\n", 271, "after"),
+                ("\t\t\t(void) msleep(&skr->skr_seg_free, &skr->skr_lock,\n", 272, "before"),
+                ("\t\tif (sksegment_freelist_remove(skr, sg, skmflag,\n", 273, "before"),
+                ("\t\t\tASSERT(sg->sg_state == SKSEG_STATE_DETACHED);\n", 274, "before"),
+                ("\t\t\taddr = skmem_region_alloc_common(skr, sg);\n", 275, "before"),
+                ("\t\t\taddr = skmem_region_alloc_common(skr, sg);\n", 276, "after"),
+                ("done:\n\tSKR_UNLOCK(skr);\n", 277, "after"),
+                ("\treturn addr;", 278, "before"),
+            )),
+            ("\nsksegment_freelist_grow(struct skmem_region *skr)\n{\n", (
+                ("\tSKR_LOCK_ASSERT_HELD(skr);\n", 279, "before"),
+                ("\t\tsg = sksegment_alloc_with_idx(skr, idx);\n", 280, "after"),
+                ("\tASSERT((sg != NULL) || (skr->skr_seginuse == skr->skr_seg_max_cnt));\n", 281, "before"),
+            )),
+            ("\nsksegment_freelist_remove(struct skmem_region *skr, struct sksegment *sg,\n"
+             "    uint32_t skmflag, boolean_t purging)\n{\n", (
+                ("\tSKR_LOCK_ASSERT_HELD(skr);\n", 282, "before"),
+                ("\tif ((sg->sg_md = IOSKMemoryBufferCreate(skr->skr_seg_size,\n", 283, "before"),
+                ("\t\tASSERT(sg->sg_type == SKSEG_TYPE_FREE);\n", 284, "before"),
+                ("\tsg->sg_start = segstart;\n", 285, "before"),
+                ("\terr = IOSKMemoryReclaim(sg->sg_md);\n", 286, "after"),
+                ("\t\terr = IOSKMemoryWire(sg->sg_md);\n", 287, "after"),
+                ("\terr = IOSKRegionSetBuffer(skr->skr_reg, sg->sg_index, sg->sg_md);\n", 288, "after"),
+                ("\tsg->sg_type = SKSEG_TYPE_ALLOC;\n", 289, "after"),
+            )),
+        )
     for signature, stops in functions:
         before, found, tail = text.partition(signature)
         body, closing, after = tail.partition("\n}\n")
