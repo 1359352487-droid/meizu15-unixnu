@@ -1997,6 +1997,66 @@ def add_skywalk_region_create_stops(path, support=False):
     return True
 
 
+def add_buffer_descriptor_stops(path, general=False):
+    """Locate the physical-mask initialization stop observed at checkpoint 298."""
+    text = original = path.read_text(encoding="utf-8")
+    if general:
+        signature = ("\nIOGeneralMemoryDescriptor::initWithOptions(void *       buffers,\n"
+                     "    UInt32       count,\n    UInt32       offset,\n    task_t       task,\n"
+                     "    IOOptionBits options,\n    IOMapper *   mapper)\n{\n")
+        stops = (
+            ("\tIOOptionBits type = options & kIOMemoryTypeMask;\n", 316, "after"),
+            ("\t\t_initialized = true;\n", 317, "after"),
+            ("\t// Remove the dynamic internal use flags from the initial setting\n", 318, "before"),
+            ("\t\t_rangesCount = count;\n", 319, "after"),
+            ("\t\t_length      = totalLength;\n", 320, "before"),
+            ("\t\t\tdataP = getDataP(_memoryEntries);\n", 321, "before"),
+            ("\t\t\t\tIOReturn\n", 322, "before"),
+            ("\t\t\t\t    err = memoryReferenceCreate(0, &_memRef);\n", 323, "after"),
+            ("\treturn true;", 324, "before"),
+        )
+    else:
+        signature = ("\nIOBufferMemoryDescriptor::initWithPhysicalMask(\n"
+                     "\ttask_t            inTask,\n\tIOOptionBits      options,\n"
+                     "\tmach_vm_size_t    capacity,\n\tmach_vm_address_t alignment,\n"
+                     "\tmach_vm_address_t physicalMask)\n{\n")
+        stops = (
+            ("\tif (!capacity) {\n", 306, "before"),
+            ("\tif (!(kIOMemoryMapperNone & options)) {\n", 307, "before"),
+            ("\tif (physicalMask && (alignment <= 1)) {\n", 308, "before"),
+            ("\t_ranges.v64->address = (mach_vm_address_t) pgz_decode(_buffer, _capacity);\n", 309, "before"),
+            ("\tif (!super::initWithOptions(_ranges.v64, 1, 0,\n", 310, "before"),
+            ("\t_internalFlags |= kInternalFlagInit;\n", 311, "before"),
+            ("\tif (kIOReturnSuccess != dmaCommandOperation(kIOMDAddDMAMapSpec,\n", 312, "before"),
+            ("\tif (mapTask) {\n", 313, "before"),
+            ("\t\treserved->map = createMappingInTask(mapTask, 0,\n", 314, "before"),
+            ("\t\tif (!reserved->map) {\n", 315, "before"),
+        )
+    before, found, tail = text.partition(signature)
+    body, closing, after = tail.partition("\n}\n")
+    if not found or not closing or signature in after:
+        raise SystemExit("%s: expected one memory descriptor initializer body" % path)
+    for line, number, where in stops:
+        if "loader_checkpoint(%d);" % number in body:
+            continue
+        if body.count(line) != 1:
+            raise SystemExit("%s: expected one descriptor anchor for probe %d" % (path, number))
+        indent = line[:len(line) - len(line.lstrip("\t"))]
+        probe = indent + "loader_checkpoint(%d);\n" % number
+        body = body.replace(line, probe + line if where == "before" else line + probe, 1)
+    text = before + signature + body + closing + after
+    if text == original:
+        return False
+    declaration = 'extern "C" void loader_checkpoint(uint64_t n);\n'
+    if declaration not in text:
+        include = "#include <IOKit/IOLib.h>\n"
+        if text.count(include) != 1:
+            raise SystemExit("%s: expected one IOLib include" % path)
+        text = text.replace(include, include + "\n" + declaration, 1)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 IO_MAPPER_UNKNOWN = "IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kUnknown;"
 IO_MAPPER_UNAVAILABLE = """// Meizu has no registered system IOMapper during BSD startup.
 // A future system mapper still registers through IOMapper::start().
@@ -2282,6 +2342,8 @@ def main(argv):
     skregion = find(root, "bsd/skywalk/mem/skmem_region.c")
     sksupport = find(root, "iokit/bsddev/skywalk/IOSkywalkSupport.cpp")
     iolib = find(root, "iokit/Kernel/IOLib.cpp")
+    iobuffer = find(root, "iokit/Kernel/IOBufferMemoryDescriptor.cpp")
+    iodescriptor = find(root, "iokit/Kernel/IOMemoryDescriptor.cpp")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2308,6 +2370,8 @@ def main(argv):
     changed += add_thread_tail_probes(kstartup)
     changed += skip_pe_init_iokit(kstartup)
     changed += add_iolib_init_stops(iolib)
+    changed += add_buffer_descriptor_stops(iobuffer)
+    changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_early_boot_probes(kstartup)
     changed += skip_oskext_remove(kstartup)
     changed += add_prot_finalize_probes(avm)
