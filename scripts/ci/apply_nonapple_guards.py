@@ -2057,6 +2057,67 @@ def add_buffer_descriptor_stops(path, general=False):
     return True
 
 
+def add_memory_entries_stops(path):
+    """Trace the 320-to-321 gap and the mixed-data storage it initializes."""
+    text = original = path.read_text(encoding="utf-8")
+    functions = (
+        ("\nIOGeneralMemoryDescriptor::initWithOptions(void *       buffers,\n"
+         "    UInt32       count,\n    UInt32       offset,\n    task_t       task,\n"
+         "    IOOptionBits options,\n    IOMapper *   mapper)\n{\n", (
+            ("\t\t\tdataSize = computeDataSize(_pages, /* upls */ count * 2);\n", 325, "after"),
+            ("\t\t\tif (_pages > atop_64(max_mem)) {\n", 342, "inside"),
+            ("\t\t\tif (!initMemoryEntries(dataSize, mapper)) {\n", 343, "inside"),
+        )),
+        ("\nIOGeneralMemoryDescriptor::initMemoryEntries(size_t size, IOMapper * mapper)\n{\n", (
+            ("\tif (size > UINT_MAX) {\n", 326, "before"),
+            ("\t\t_memoryEntries = _IOMemoryDescriptorMixedData::withCapacity(size);\n", 327, "before"),
+            ("\t\t_memoryEntries = _IOMemoryDescriptorMixedData::withCapacity(size);\n", 328, "after"),
+            ("\t_memoryEntries->appendBytes(NULL, computeDataSize(0, 0));\n", 329, "before"),
+            ("\t_memoryEntries->appendBytes(NULL, computeDataSize(0, 0));\n", 330, "after"),
+            ("\tdataP->fMapper               = mapper;\n", 331, "before"),
+            ("\treturn true;", 332, "before"),
+        )),
+        ("\n_IOMemoryDescriptorMixedData::withCapacity(size_t capacity)\n{\n", (
+            ("\tOSSharedPtr<_IOMemoryDescriptorMixedData> me = OSMakeShared<_IOMemoryDescriptorMixedData>();\n", 333, "before"),
+            ("\tOSSharedPtr<_IOMemoryDescriptorMixedData> me = OSMakeShared<_IOMemoryDescriptorMixedData>();\n", 334, "after"),
+            ("\tif (me && !me->initWithCapacity(capacity)) {\n", 335, "before"),
+            ("\t\treturn nullptr;\n", 336, "before"),
+            ("\treturn me;", 337, "before"),
+        )),
+        ("\n_IOMemoryDescriptorMixedData::initWithCapacity(size_t capacity)\n{\n", (
+            ("\tif (_data && (!capacity || (_capacity < capacity))) {\n", 338, "before"),
+            ("\t\t_data = kalloc_type_var_impl(KT_IOMD_MIXED_DATA, capacity,\n", 339, "before"),
+            ("\t\t_data = kalloc_type_var_impl(KT_IOMD_MIXED_DATA, capacity,\n"
+             "\t\t    Z_VM_TAG_BT(Z_WAITOK_ZERO, VM_KERN_MEMORY_IOKIT), NULL);\n", 340, "after"),
+            ("\treturn true;", 341, "before"),
+        )),
+    )
+    for signature, stops in functions:
+        before, found, tail = text.partition(signature)
+        body, closing, after = tail.partition("\n}\n")
+        if not found or not closing or signature in after:
+            raise SystemExit("%s: expected one memory entry initializer body" % path)
+        for line, number, where in stops:
+            if "loader_checkpoint(%d);" % number in body:
+                continue
+            if body.count(line) != 1:
+                raise SystemExit("%s: expected one memory entry anchor for probe %d" % (path, number))
+            indent = line[:len(line) - len(line.lstrip("\t"))]
+            probe = indent + ("\t" if where == "inside" else "") + "loader_checkpoint(%d);\n" % number
+            body = body.replace(line, probe + line if where == "before" else line + probe, 1)
+        text = before + signature + body + closing + after
+    if text == original:
+        return False
+    declaration = 'extern "C" void loader_checkpoint(uint64_t n);\n'
+    if declaration not in text:
+        include = "#include <IOKit/IOLib.h>\n"
+        if text.count(include) != 1:
+            raise SystemExit("%s: expected one IOLib header" % path)
+        text = text.replace(include, include + "\n" + declaration, 1)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 IO_MAPPER_UNKNOWN = "IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kUnknown;"
 IO_MAPPER_UNAVAILABLE = """// Meizu has no registered system IOMapper during BSD startup.
 // A future system mapper still registers through IOMapper::start().
@@ -2372,6 +2433,7 @@ def main(argv):
     changed += add_iolib_init_stops(iolib)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
+    changed += add_memory_entries_stops(iodescriptor)
     changed += add_early_boot_probes(kstartup)
     changed += skip_oskext_remove(kstartup)
     changed += add_prot_finalize_probes(avm)
