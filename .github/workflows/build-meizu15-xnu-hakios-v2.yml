@@ -1,4 +1,8 @@
-﻿name: build-meizu15-xnu-hakios-v2
+﻿name: build-meizu15-xnu-20h392-trial
+
+# Trial for the configured iPhone 8 Plus / iOS 16.7.16 (20H392) profile.
+# Builds pinned xnu-8796.141.3 with the existing HakiOS and Meizu patches.
+# This branch does not update main's inputs/kernel.macho or publish a Release.
 
 # Build XNU 8796 on Linux by combining two public halves that fit together:
 #
@@ -33,6 +37,8 @@ jobs:
   kernel:
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    env:
+      XNU_SRC: ${{ github.workspace }}/hakios/xnu-src/xnu-8796.141.3
     permissions:
       contents: write
 
@@ -99,17 +105,38 @@ jobs:
           # HakiOS's default branch is `common`, a Kconfig/build.config tree without
           # xnu/apply.sh. The branch this workflow drives is `main`, so name it.
           git clone --depth 1 --branch main https://github.com/oosexgang/hakios-xnu-kernel.git hakios
+          git -C hakios fetch --depth 1 origin 63fc2b4633bac3af8e57dadab9f5a8d4cb940438
+          git -C hakios checkout --detach 63fc2b4633bac3af8e57dadab9f5a8d4cb940438
+          test "$(git -C hakios rev-parse HEAD)" = 63fc2b4633bac3af8e57dadab9f5a8d4cb940438
           ls hakios | head -30
           head -30 hakios/Makefile
+
+      - name: Select the pinned 20H392 source release
+        working-directory: hakios
+        run: |
+          set -eux
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("xnu/apply.sh")
+          text = p.read_text()
+          changes = {
+              "TAG=xnu-8796.121.2\n": "TAG=xnu-8796.141.3\n",
+              "BASE=c54f35ca767986246321eb901baf8f5ff7923f6a\n": "BASE=1b191cb58250d0705d8a51287127505aa4bc0789\n",
+          }
+          for old, new in changes.items():
+              assert text.count(old) == 1, old
+              text = text.replace(old, new, 1)
+          p.write_text(text)
+          PY
 
       - name: Apply the kernel patch (xnu/apply.sh)
         working-directory: hakios
         run: |
           set -eux
           export THEOS="$HOME/theos"
-          bash xnu/apply.sh 2>&1 | tail -30 || echo "(apply.sh returned non-zero)"
-          ls xnu-src 2>/dev/null || true
-        continue-on-error: true
+          set -o pipefail
+          bash xnu/apply.sh 2>&1 | tee /tmp/xnu-20h392-apply.log | tail -30
+          test "$(git -C "$XNU_SRC" rev-parse HEAD)" = 1b191cb58250d0705d8a51287127505aa4bc0789
 
       #
       # Relax loader_jump()'s translation-regime floor, for this board only.
@@ -197,10 +224,40 @@ jobs:
         run: |
           set -eux
           export THEOS="$HOME/theos"
-          bash xnu-build.sh 2>&1 | tail -2000 || echo "(xnu-build.sh returned non-zero)"
+          set -o pipefail
+          bash xnu-build.sh 2>&1 | tee /tmp/xnu-20h392-build.log | tail -2000
           echo "=== artefacts ==="
           ls -la hakios-kernel 2>/dev/null || echo "(no hakios-kernel)"
           find . -name 'mach.development*' 2>/dev/null | head -5
+
+      - name: Verify target version and record kernel provenance
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, struct, subprocess
+          root = Path(os.environ["XNU_SRC"])
+          candidates = [p for p in root.rglob("mach.development.bcm2837")
+                        if p.is_file() and not any(x.endswith(".dSYM") for x in p.parts)]
+          assert len(candidates) == 1, candidates
+          kernel = candidates[0]
+          blob = kernel.read_bytes()
+          assert blob[:4] == bytes.fromhex("cffaedfe")
+          assert struct.unpack_from("<I", blob, 4)[0] == 0x0100000c
+          assert b"xnu-8796.141.3" in blob, "target XNU version missing"
+          start = blob.index(b"Darwin Kernel Version ")
+          version = blob[start:blob.index(bytes(1), start)].decode("ascii")
+          apple = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+          hakios = subprocess.check_output(["git", "-C", "hakios", "rev-parse", "HEAD"], text=True).strip()
+          assert apple == "1b191cb58250d0705d8a51287127505aa4bc0789"
+          assert hakios == "63fc2b4633bac3af8e57dadab9f5a8d4cb940438"
+          data = {"target": "iPhone10,2 iOS 16.7.16 20H392", "apple_source": apple,
+                  "hakios_source": hakios, "meizu_source": os.environ["GITHUB_SHA"],
+                  "kernel_path": str(kernel), "kernel_bytes": len(blob),
+                  "kernel_sha256": hashlib.sha256(blob).hexdigest(), "version": version,
+                  "sdk": "HakiOS iPhoneOS16.5.xnu.sdk", "hardware_boot_verified": False}
+          Path("/tmp/xnu-20h392-provenance.json").write_text(json.dumps(data, indent=2) + "\n")
+          print(json.dumps(data, indent=2))
+          PY
 
       - name: Pack the payload volume (kernel + ADT)
         run: |
@@ -246,25 +303,6 @@ jobs:
           echo "=== xnu tree state ==="
           [ -d hakios/xnu-src ] && ls hakios/xnu-src | head -10 || echo "(no xnu-src)"
 
-      - name: Publish to a Release (the mirrors only accelerate Releases)
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -eux
-          ls -la /tmp/*.gz || true
-          TAG="kernel-$(date -u +%Y%m%d-%H%M)"
-          FILES=""
-          for f in /tmp/unixnu-esp.img.gz /tmp/kernel.macho.gz; do
-            [ -f "$f" ] && FILES="$FILES $f"
-          done
-          if [ -z "$FILES" ]; then echo "nothing to publish"; exit 0; fi
-          # artefacts under 2 GB are fine for a Release; the mirrors (ghfast.top and
-          # friends) only proxy Release/raw/archive URLs, never authenticated
-          # Actions artefacts, which is why this step exists.
-          gh release create "$TAG" $FILES --title "$TAG" \
-            --notes "XNU 8796 (BCM2837 / ARMv8.0) for the Meizu 15, and the UniXNU ESP built from it. Download through a mirror: https://ghfast.top/https://github.com/1359352487-droid/meizu15-unixnu/releases/download/$TAG/<file>"
-
       #
       # A kernel-only artefact, because the full one is 160 MB and the link to it
       # runs at tens of KB/s -- an hour per round. kernel.macho.gz is the file the
@@ -289,4 +327,15 @@ jobs:
             !hakios/**/*.dSYM*
             /tmp/unixnu-esp.img.gz
             /tmp/kernel.macho.gz
+          if-no-files-found: warn
+
+      - name: Upload target build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meizu15-20h392-build-diagnostics
+          path: |
+            /tmp/xnu-20h392-apply.log
+            /tmp/xnu-20h392-build.log
+            /tmp/xnu-20h392-provenance.json
           if-no-files-found: warn
