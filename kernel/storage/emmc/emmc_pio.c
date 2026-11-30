@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "emmc_pio.h"
 
-/* SDHCI register/bit values; see the pinned register-reference.json. */
+/* SDHCI register/bit values; see the pinned reference files in README.md. */
 enum {
     BLOCK_SIZE = 0x04, BLOCK_COUNT = 0x06, ARGUMENT = 0x08,
     TRANSFER_MODE = 0x0c, COMMAND = 0x0e, RESPONSE = 0x10,
@@ -42,33 +42,35 @@ static int wait_status(struct emmc_pio_host *host, uint32_t wanted,
     return EMMC_PIO_TIMEOUT;
 }
 
-int emmc_pio_read512(struct emmc_pio_host *host, uint64_t lba,
-                     void *output, size_t output_size)
+static int valid_host(const struct emmc_pio_host *host)
 {
-    const struct emmc_pio_ops *ops;
-    uint8_t *bytes = output;
-    uint32_t argument;
-    unsigned int index;
-    int result;
+    return host && host->ops && host->ops->read32 && host->ops->write16 &&
+           host->ops->write32 && host->ops->now_us && host->ops->delay_us &&
+           host->poll_interval_us &&
+           host->command_timeout_us >= host->poll_interval_us &&
+           host->data_timeout_us >= host->poll_interval_us;
+}
 
-    if (!host || !output || output_size < 512 || !host->ops ||
-        !host->ops->read32 || !host->ops->write16 || !host->ops->write32 ||
-        !host->ops->now_us || !host->ops->delay_us || !host->sectors ||
-        !host->poll_interval_us ||
-        host->command_timeout_us < host->poll_interval_us ||
-        host->data_timeout_us < host->poll_interval_us ||
-        lba >= host->sectors || lba > UINT32_MAX ||
-        (!host->block_addressed && lba > UINT32_MAX / 512U)) {
-        return EMMC_PIO_INVALID;
-    }
-    ops = host->ops;
+static void begin_request(struct emmc_pio_host *host)
+{
     host->phase = EMMC_PIO_IDLE;
     host->last_interrupt_status = 0;
     host->last_card_status = 0;
+}
+
+static int read_data512(struct emmc_pio_host *host, uint8_t command,
+                         uint32_t argument, void *output)
+{
+    const struct emmc_pio_ops *ops;
+    uint8_t *bytes = output;
+    unsigned int index;
+    int result;
+
+    ops = host->ops;
+    begin_request(host);
     if (ops->read32(host->context, PRESENT_STATE) & (CMD_INHIBIT | DATA_INHIBIT)) {
         return EMMC_PIO_BUSY;
     }
-    argument = host->block_addressed ? (uint32_t)lba : (uint32_t)lba * 512U;
     /* Acknowledge only this request's stale W1C bits; preserve card/other events. */
     ops->write32(host->context, INT_STATUS, REQUEST_STATUS);
     ops->write16(host->context, BLOCK_SIZE, 512);
@@ -77,8 +79,8 @@ int emmc_pio_read512(struct emmc_pio_host *host, uint64_t lba,
     /* Single block, read direction, no DMA, no auto-command. */
     ops->write16(host->context, TRANSFER_MODE, 0x10);
     host->phase = EMMC_PIO_COMMAND;
-    /* CMD17, R1 short response, CRC/index checking, data present. */
-    ops->write16(host->context, COMMAND, (17U << 8) | 0x3aU);
+    /* R1 short response, CRC/index checking, data present. */
+    ops->write16(host->context, COMMAND, ((uint16_t)command << 8) | 0x3aU);
     result = wait_status(host, CMD_COMPLETE, host->command_timeout_us);
     if (result) {
         return result;
@@ -113,6 +115,106 @@ int emmc_pio_read512(struct emmc_pio_host *host, uint64_t lba,
         return result;
     }
     ops->write32(host->context, INT_STATUS, TRANSFER_COMPLETE);
+    host->phase = EMMC_PIO_IDLE;
+    return EMMC_PIO_OK;
+}
+
+int emmc_pio_read512(struct emmc_pio_host *host, uint64_t lba,
+                     void *output, size_t output_size)
+{
+    uint32_t argument;
+    if (!valid_host(host) || !output || output_size < 512 || !host->sectors ||
+        lba >= host->sectors || lba > UINT32_MAX ||
+        (!host->block_addressed && lba > UINT32_MAX / 512U)) {
+        return EMMC_PIO_INVALID;
+    }
+    argument = host->block_addressed ? (uint32_t)lba : (uint32_t)lba * 512U;
+    return read_data512(host, 17, argument, output);
+}
+
+int emmc_pio_read_ext_csd(struct emmc_pio_host *host,
+                         void *output, size_t output_size)
+{
+    if (!valid_host(host) || !output || output_size < 512) {
+        return EMMC_PIO_INVALID;
+    }
+    return read_data512(host, 8, 0, output);
+}
+
+int emmc_pio_command(struct emmc_pio_host *host, uint8_t command,
+                     uint32_t argument, uint32_t response[4])
+{
+    const struct emmc_pio_ops *ops;
+    uint16_t flags;
+    uint32_t words[4] = {0, 0, 0, 0};
+    unsigned index;
+    int result;
+
+    if (!valid_host(host) || !response) {
+        return EMMC_PIO_INVALID;
+    }
+    switch (command) {
+    case 0:
+        if (argument) return EMMC_PIO_INVALID;
+        flags = 0; /* no response */
+        break;
+    case 1:
+        /* Native MMC OCR query/negotiation: known voltage bits and sector mode. */
+        if (argument & ~UINT32_C(0x40ff8080)) return EMMC_PIO_INVALID;
+        flags = 2; /* R3: neither CRC nor command-index checking */
+        break;
+    case 2:
+        if (argument) return EMMC_PIO_INVALID;
+        flags = 9; /* R2: long response, CRC but no command-index check */
+        break;
+    case 3:
+    case 9:
+    case 13:
+        if (!(argument >> 16) || (argument & UINT32_C(0xffff)))
+            return EMMC_PIO_INVALID;
+        flags = command == 9 ? 9 : 0x1a;
+        break;
+    case 7:
+        if (argument & UINT32_C(0xffff)) return EMMC_PIO_INVALID;
+        flags = argument ? 0x1a : 0;
+        break;
+    case 16:
+        if (argument != 512) return EMMC_PIO_INVALID;
+        flags = 0x1a;
+        break;
+    default:
+        return EMMC_PIO_INVALID;
+    }
+    ops = host->ops;
+    begin_request(host);
+    if (ops->read32(host->context, PRESENT_STATE) & (CMD_INHIBIT | DATA_INHIBIT)) {
+        return EMMC_PIO_BUSY;
+    }
+    ops->write32(host->context, INT_STATUS, REQUEST_STATUS);
+    ops->write32(host->context, ARGUMENT, argument);
+    ops->write16(host->context, TRANSFER_MODE, 0);
+    host->phase = EMMC_PIO_COMMAND;
+    ops->write16(host->context, COMMAND, ((uint16_t)command << 8) | flags);
+    result = wait_status(host, CMD_COMPLETE, host->command_timeout_us);
+    if (result) return result;
+    ops->write32(host->context, INT_STATUS, CMD_COMPLETE);
+    if (flags == 9) {
+        /* SDHCI strips the last CRC/end byte from a 136-bit R2 response. */
+        uint32_t raw[4];
+        for (index = 0; index < 4; ++index)
+            raw[index] = ops->read32(host->context, RESPONSE + 4U * index);
+        words[0] = (raw[3] << 8) | (raw[2] >> 24);
+        words[1] = (raw[2] << 8) | (raw[1] >> 24);
+        words[2] = (raw[1] << 8) | (raw[0] >> 24);
+        words[3] = raw[0] << 8;
+    } else if (flags) {
+        words[0] = ops->read32(host->context, RESPONSE);
+        if (flags == 0x1a) {
+            host->last_card_status = words[0];
+            if (words[0] & R1_ERRORS) return EMMC_PIO_CARD_ERROR;
+        }
+    }
+    for (index = 0; index < 4; ++index) response[index] = words[index];
     host->phase = EMMC_PIO_IDLE;
     return EMMC_PIO_OK;
 }
