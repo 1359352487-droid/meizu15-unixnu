@@ -1221,7 +1221,7 @@ PE_IOKIT_SKIPPED = """\t/*
 \t */
 \tloader_checkpoint(128);
 """
-PE_IOKIT_NEW = """\t/*
+PE_IOKIT_CPU_ONLY = """\t/*
 \t * Meizu supplies CPU topology before IOKit. Publish it through the normal
 \t * XNU handshake so mcache_init() and other ml_wait_max_cpus() callers
 \t * can proceed. The startup lock phase has already run here.
@@ -1229,20 +1229,68 @@ PE_IOKIT_NEW = """\t/*
 \tml_set_max_cpus(machine_info.max_cpus);
 \tloader_checkpoint(128);
 """
+PE_IOKIT_NEW = PE_IOKIT_CPU_ONLY.replace(
+    "\tml_set_max_cpus(machine_info.max_cpus);\n",
+    "\t/* Restore the IOLib services normally initialized by InitIOKit(). */\n"
+    "\textern void IOLibInit(void);\n"
+    "\tloader_checkpoint(259);\n"
+    "\tIOLibInit();\n"
+    "\tloader_checkpoint(260);\n"
+    "\tml_set_max_cpus(machine_info.max_cpus);\n", 1)
 
 
 def skip_pe_init_iokit(path):
-    """Replace Apple IOKit startup with its CPU-topology notification."""
+    """Keep IOLib services and CPU notification in the non-Apple startup path."""
     text = path.read_text(encoding="utf-8")
     if PE_IOKIT_NEW in text:
-        print("  Meizu CPU topology notification already present")
+        print("  Meizu IOLib startup and CPU topology notification already present")
         return False
-    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED)
+    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED, PE_IOKIT_CPU_ONLY)
     if sum(text.count(anchor) for anchor in anchors) != 1:
         raise SystemExit("%s: expected one PE_init_iokit/128 block" % path)
     anchor = next(anchor for anchor in anchors if anchor in text)
     path.write_text(text.replace(anchor, PE_IOKIT_NEW, 1), encoding="utf-8")
-    print("  replaced PE_init_iokit() with the CPU topology notification")
+    print("  restored IOLib startup and the CPU topology notification")
+    return True
+
+
+def add_iolib_init_stops(path):
+    """Trace IOLib startup: the missing IOLockGroup stopped IOLockAlloc at 255."""
+    text = path.read_text(encoding="utf-8")
+    signature = "\nIOLibInit(void)\n{\n"
+    before, found, tail = text.partition(signature)
+    body, closing, after = tail.partition("\n}\n")
+    if not found or not closing or signature in after:
+        raise SystemExit("%s: expected one IOLibInit body" % path)
+    original = body
+    stops = (
+        ("\tIOLockGroup = lck_grp_alloc_init(\"IOKit\", LCK_GRP_ATTR_NULL);\n", 261, "before"),
+        ("\tIOLockGroup = lck_grp_alloc_init(\"IOKit\", LCK_GRP_ATTR_NULL);\n", 262, "after"),
+        ("\tgIOKitPageableSpace.maps[0].map = kmem_suballoc(kernel_map,\n", 263, "before"),
+        ("\tgIOKitPageableSpace.maps[0].address = gIOKitPageableFixedRanges[0].min_address;\n", 264, "before"),
+        ("\tqueue_init( &gIOMallocContiguousEntries );\n", 265, "after"),
+        ("\tlibInitialized = true;", 266, "after"),
+    )
+    for line, number, where in stops:
+        if "loader_checkpoint(%d);" % number in body:
+            continue
+        if body.count(line) != 1:
+            raise SystemExit("%s: expected one IOLib anchor for probe %d" % (path, number))
+        probe = "\tloader_checkpoint(%d);\n" % number
+        if where == "after" and not line.endswith("\n"):
+            replacement = line + "\n" + probe.rstrip("\n")
+        else:
+            replacement = probe + line if where == "before" else line + probe
+        body = body.replace(line, replacement, 1)
+    if body == original:
+        return False
+    declaration = 'extern "C" void loader_checkpoint(uint64_t n);\n'
+    if declaration not in before:
+        include = "#include <IOKit/IOLib.h>\n"
+        if before.count(include) != 1:
+            raise SystemExit("%s: expected one IOLib header include" % path)
+        before = before.replace(include, include + "\n" + declaration, 1)
+    path.write_text(before + signature + body + closing + after, encoding="utf-8")
     return True
 
 
@@ -2173,6 +2221,7 @@ def main(argv):
     skmem = find(root, "bsd/skywalk/mem/skmem.c")
     skregion = find(root, "bsd/skywalk/mem/skmem_region.c")
     sksupport = find(root, "iokit/bsddev/skywalk/IOSkywalkSupport.cpp")
+    iolib = find(root, "iokit/Kernel/IOLib.cpp")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2198,6 +2247,7 @@ def main(argv):
     changed += add_thread_late_probes(kstartup)
     changed += add_thread_tail_probes(kstartup)
     changed += skip_pe_init_iokit(kstartup)
+    changed += add_iolib_init_stops(iolib)
     changed += add_early_boot_probes(kstartup)
     changed += skip_oskext_remove(kstartup)
     changed += add_prot_finalize_probes(avm)
