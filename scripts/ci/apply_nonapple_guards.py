@@ -1760,6 +1760,58 @@ def add_skywalk_init_stops(path):
     return True
 
 
+SKMEM_INIT_STOPS = (
+    ("\tASSERT(!__skmem_inited);\n", 218, "before"),
+    ("\t(void) skmem_cpu_cache_line_size();\n", 219, "after"),
+    ("\tskmem_cache_pre_init();\n", 220, "after"),
+    ("\tskmem_region_init();\n", 221, "after"),
+    ("\tskmem_cache_init();\n", 222, "after"),
+    ("\tpp_init();\n", 223, "after"),
+    ("\tskmem_sys_region_init();", 224, "before"),
+    ("\tskmem_sys_region_init();", 225, "after"),
+)
+
+
+def add_skmem_init_stops(path):
+    """Trace the 204-to-205 stop, including the CPU-info query it starts with."""
+    original = text = path.read_text(encoding="utf-8")
+    cache_stops = (
+        ("\t\tml_cpu_get_info(&cpu_info);\n", 226, "before"),
+        ("\t\tml_cpu_get_info(&cpu_info);\n", 227, "after"),
+        ("\t\tASSERT((SKMEM_PAGE_SIZE % cpu_cache_line_size) == 0);\n", 228, "after"),
+    )
+    for function, stops in (("skmem_init", SKMEM_INIT_STOPS),
+                            ("skmem_cpu_cache_line_size", cache_stops)):
+        signature = "\n%s(void)\n{\n" % function
+        before, found, tail = text.partition(signature)
+        body, closing, after = tail.partition("\n}\n")
+        if not found or not closing or signature in after:
+            raise SystemExit("%s: expected one %s() body" % (path, function))
+        for line, number, where in stops:
+            if "loader_checkpoint(%d);" % number in body:
+                continue
+            if body.count(line) != 1:
+                raise SystemExit("%s: expected one skmem anchor for probe %d" % (path, number))
+            indent = line[:len(line) - len(line.lstrip("\t"))]
+            probe = indent + "loader_checkpoint(%d);\n" % number
+            if where == "after" and not line.endswith("\n"):
+                replacement = line + "\n" + probe.rstrip("\n")
+            else:
+                replacement = probe + line if where == "before" else line + probe
+            body = body.replace(line, replacement, 1)
+            print("  added %s() probe %d" % (function, number))
+        text = before + signature + body + closing + after
+    if text == original:
+        return False
+    if "extern void loader_checkpoint(" not in text:
+        include = "#include <skywalk/os_skywalk_private.h>\n"
+        if text.count(include) != 1:
+            raise SystemExit("%s: expected one Skywalk private header" % path)
+        text = text.replace(include, include + "\nextern void loader_checkpoint(uint64_t n);\n", 1)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 IO_MAPPER_UNKNOWN = "IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kUnknown;"
 IO_MAPPER_UNAVAILABLE = """// Meizu has no registered system IOMapper during BSD startup.
 // A future system mapper still registers through IOMapper::start().
@@ -2041,6 +2093,7 @@ def main(argv):
     mbuf = find(root, "bsd/kern/uipc_mbuf.c")
     mapper = find(root, "iokit/Kernel/IOMapper.cpp")
     skywalk = find(root, "bsd/skywalk/core/skywalk.c")
+    skmem = find(root, "bsd/skywalk/mem/skmem.c")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2081,6 +2134,7 @@ def main(argv):
     changed += add_mbuf_init_stops(mbuf)
     changed += set_initial_io_mapper_state(mapper)
     changed += add_skywalk_init_stops(skywalk)
+    changed += add_skmem_init_stops(skmem)
     try:
         vfsinit = find(root, "bsd/vfs/vfs_init.c")
     except SystemExit:
