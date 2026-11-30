@@ -163,6 +163,21 @@ jobs:
       # Nothing else changes: the l1/l2 entries loader_jump writes are computed
       # from the stub address, not from t0sz.
       #
+      - name: Keep export validation outputs seekable on Linux
+        working-directory: hakios
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["XNU_SRC"]) / "config/Makefile"
+          text = p.read_text()
+          old = "-output /dev/null"
+          assert text.count(old) == 2
+          for name in ("check-public-exports.symbolset", "check-private-exports.symbolset"):
+              text = text.replace(old, "-output $(TARGET)/" + name, 1)
+          p.write_text(text)
+          PY
+
       - name: Relax loader_jump's t0sz floor so early checkpoints can report
         working-directory: hakios
         run: |
