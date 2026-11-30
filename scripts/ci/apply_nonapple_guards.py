@@ -1780,8 +1780,20 @@ def add_skmem_init_stops(path):
         ("\t\tml_cpu_get_info(&cpu_info);\n", 227, "after"),
         ("\t\tASSERT((SKMEM_PAGE_SIZE % cpu_cache_line_size) == 0);\n", 228, "after"),
     )
+    sys_region_stops = (
+        ("\tVERIFY(__skmem_inited);\n", 229, "before"),
+        ("\tskmem_region_params_config(&srp);\n", 230, "before"),
+        ("\tskmem_region_params_config(&srp);\n", 231, "after"),
+        ("\tsk_sys_region = skmem_region_create(\"global\", &srp, NULL, NULL, NULL);\n", 232, "before"),
+        ("\tsk_sys_region = skmem_region_create(\"global\", &srp, NULL, NULL, NULL);\n", 233, "after"),
+        ("\tsk_sys_obj = skmem_region_alloc(sk_sys_region, NULL, NULL,\n\t    NULL, SKMEM_SLEEP);\n", 234, "before"),
+        ("\tsk_sys_obj = skmem_region_alloc(sk_sys_region, NULL, NULL,\n\t    NULL, SKMEM_SLEEP);\n", 235, "after"),
+        ("\tskmem_sysctl_init();", 236, "before"),
+        ("\tskmem_sysctl_init();", 237, "after"),
+    )
     for function, stops in (("skmem_init", SKMEM_INIT_STOPS),
-                            ("skmem_cpu_cache_line_size", cache_stops)):
+                            ("skmem_cpu_cache_line_size", cache_stops),
+                            ("skmem_sys_region_init", sys_region_stops)):
         signature = "\n%s(void)\n{\n" % function
         before, found, tail = text.partition(signature)
         body, closing, after = tail.partition("\n}\n")
