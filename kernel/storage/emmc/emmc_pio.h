@@ -5,6 +5,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 enum emmc_pio_result {
     EMMC_PIO_OK = 0,
     EMMC_PIO_INVALID = -1,
@@ -48,8 +52,10 @@ struct emmc_pio_host {
  * select the card into transfer state, configure 512-byte blocks, enable the
  * required status bits and gate interrupt delivery for polling. MMIO callbacks
  * must supply correct access widths and ordering for the target architecture.
- * No DMA or write command is issued. After any error, discard the entire output
- * and let the provider perform controller/card recovery before another request.
+ * No DMA or write command is issued. After a command/data failure, discard the
+ * entire output and recover the controller/card before another request. BUSY
+ * and INVALID return before issuing a request; the serialized provider may
+ * retry after correcting the inhibit/argument condition.
  * The output may be partially modified on an error.
  */
 int emmc_pio_read512(struct emmc_pio_host *host, uint64_t lba,
@@ -73,10 +79,15 @@ int emmc_pio_command(struct emmc_pio_host *host, uint8_t command,
 
 /* CMD8 SEND_EXT_CSD: read the selected MMC card's 512-byte EXT_CSD register.
  * This is not the SD-card CMD8 protocol. No card capacity is needed yet.
- * The provider must establish native MMC transfer state and 512-byte data
- * units first; partial output on error must be discarded, as for CMD17.
+ * The provider must establish native MMC transfer state first. The register
+ * transfer is fixed at 512 bytes, independently of the user-area sector size.
+ * Partial output on error must be discarded, as for CMD17.
  */
 int emmc_pio_read_ext_csd(struct emmc_pio_host *host,
                          void *output, size_t output_size);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
