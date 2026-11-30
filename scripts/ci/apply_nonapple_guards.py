@@ -2441,6 +2441,77 @@ def skip_kperf_init_early(path):
     return True
 
 
+# 2026-12-01: real hardware hit 149, but the 151 request produced no returned
+# result. Keep root discovery behavior intact and trace its prerequisites.
+IOFIND_ROOT_STOPS = (
+    (379, 'matching = IOService::serviceMatching(gIOResourcesKey);', 'before'),
+    (380, 'matching = IOService::serviceMatching(gIOResourcesKey);', 'after'),
+    (381, 'matching->setObject(gIOResourceMatchedKey, gIOBSDKey);', 'after'),
+    (382, 'if ((service = IOService::waitForMatchingService(matching,', 'before'),
+    (383, 'matching->release();', 'before'),
+    (384, 'matching->release();', 'after'),
+    (385, 'str = OSDataAllocation<char>( kMaxPathBuf + kMaxBootVar, OSAllocateMemory );', 'before'),
+    (386, 'str = OSDataAllocation<char>( kMaxPathBuf + kMaxBootVar, OSAllocateMemory );', 'after'),
+    (387, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen", gIODTPlane ))) {', 'before'),
+    (388, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen", gIODTPlane ))) {', 'after'),
+    (389, 'di_root_ramfile(regEntry);', 'after'),
+    (390, 'if (!didRam) {', 'before'),
+    (391, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen/memory-map", gIODTPlane ))) {', 'before'),
+    (392, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen/memory-map", gIODTPlane ))) {', 'after'),
+    (393, 'data = (OSData *)regEntry->getProperty("RAMDisk");', 'after'),
+    (394, '(void)mdevadd(-1, ml_static_ptovirt(ramdParms[0]) >> 12, (unsigned int) (ramdParms[1] >> 12), 0);        /* Initialize it and pass back the device number */', 'before'),
+    (395, '(void)mdevadd(-1, ml_static_ptovirt(ramdParms[0]) >> 12, (unsigned int) (ramdParms[1] >> 12), 0);        /* Initialize it and pass back the device number */', 'after'),
+    (396, '*root = mdevlookup(xchar);', 'before'),
+    (397, '*root = mdevlookup(xchar);', 'after'),
+    (398, 'goto iofrootx;', 'before'),
+    (399, 'IOService::setRootMedia(service);', 'before'),
+    (400, 'return kIOReturnSuccess;', 'before'),
+)
+
+
+def add_iofind_root_stops(path):
+    """Add diagnostic calls only; reject missing, duplicate or displaced anchors."""
+    text = path.read_text(encoding="utf-8")
+    signature = '\nIOFindBSDRoot( char * rootName, unsigned int rootNameSize,\n'
+    before, found, tail = text.partition(signature)
+    body, closing, after = tail.partition('\n}\n')
+    if not found or not closing or signature in after:
+        raise SystemExit('%s: expected one IOFindBSDRoot body' % path)
+    # partition removes the newline before the closing brace. Retain it while
+    # matching the last return statement, then restore the original boundary.
+    body += '\n'
+    for number, fragment, where in IOFIND_ROOT_STOPS:
+        lines = [line for line in body.splitlines(keepends=True) if fragment in line]
+        if len(lines) != 1 or not lines[0].endswith('\n'):
+            raise SystemExit('%s: expected one root probe %d anchor, got %d'
+                             % (path, number, len(lines)))
+        line = lines[0]
+        indent = line[:len(line) - len(line.lstrip())]
+        # An "after" probe on an opening if belongs inside that conditional.
+        if where == 'after' and line.rstrip().endswith('{'):
+            indent += '\t'
+        probe = indent + 'loader_checkpoint(%d);\n' % number
+        expected = probe + line if where == 'before' else line + probe
+        marker = 'loader_checkpoint(%d);' % number
+        if marker in body:
+            if body.count(marker) != 1 or expected not in body:
+                raise SystemExit('%s: displaced/duplicate root probe %d' % (path, number))
+            continue
+        body = body.replace(line, expected, 1)
+    declaration = 'extern "C" void loader_checkpoint(uint64_t n);\n'
+    if declaration not in before:
+        include = '#include <IOKit/IOBSD.h>\n'
+        if before.count(include) != 1:
+            raise SystemExit('%s: expected one IOBSD include' % path)
+        before = before.replace(include, include + '\n' + declaration, 1)
+    updated = before + signature + body[:-1] + closing + after
+    if updated == text:
+        return False
+    path.write_text(updated, encoding='utf-8')
+    print('  added IOFindBSDRoot probes 379-400 (behavior preserved)')
+    return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2467,6 +2538,7 @@ def main(argv):
     iobuffer = find(root, "iokit/Kernel/IOBufferMemoryDescriptor.cpp")
     iodescriptor = find(root, "iokit/Kernel/IOMemoryDescriptor.cpp")
     osruntime = find(root, "libkern/c++/OSRuntime.cpp")
+    iofind = find(root, "iokit/bsddev/IOKitBSDInit.cpp")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2494,6 +2566,7 @@ def main(argv):
     changed += skip_pe_init_iokit(kstartup)
     changed += add_iolib_init_stops(iolib)
     changed += add_cpp_runtime_stops(osruntime)
+    changed += add_iofind_root_stops(iofind)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)

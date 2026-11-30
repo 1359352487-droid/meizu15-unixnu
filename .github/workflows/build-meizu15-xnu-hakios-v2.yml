@@ -98,7 +98,11 @@ jobs:
           set -eux
           # HakiOS's default branch is `common`, a Kconfig/build.config tree without
           # xnu/apply.sh. The branch this workflow drives is `main`, so name it.
-          git clone --depth 1 --branch main https://github.com/oosexgang/hakios-xnu-kernel.git hakios
+          git init hakios
+          git -C hakios remote add origin https://github.com/oosexgang/hakios-xnu-kernel.git
+          git -C hakios fetch --depth 1 origin 63fc2b4633bac3af8e57dadab9f5a8d4cb940438
+          git -C hakios checkout --detach FETCH_HEAD
+          test "$(git -C hakios rev-parse HEAD)" = "63fc2b4633bac3af8e57dadab9f5a8d4cb940438"
           ls hakios | head -30
           head -30 hakios/Makefile
 
