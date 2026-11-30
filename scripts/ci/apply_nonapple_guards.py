@@ -1824,6 +1824,71 @@ def add_skmem_init_stops(path):
     return True
 
 
+def add_skywalk_region_create_stops(path, support=False):
+    """Trace the confirmed 232 stop without replacing region or C++ allocation."""
+    text = original = path.read_text(encoding="utf-8")
+    if support:
+        functions = (
+            ("\nIOSKRegionCreate( const IOSKRegionSpec * regionSpec,\n"
+             "    IOSKSize segSize, IOSKCount segCount )\n{\n", (
+                ("\tregion = new IOSKRegion;\n", 250, "before"),
+                ("\tregion = new IOSKRegion;\n", 251, "after"),
+                ("\treturn region;", 252, "before"),
+            )),
+            ("\nIOSKRegion::initWithSpec( const IOSKRegionSpec * spec,\n"
+             "    IOSKSize segmentSize, IOSKCount segmentCount )\n{\n", (
+                ("\tbool ok = false;\n", 253, "after"),
+                ("\t\tif (spec) {\n", 254, "before"),
+                ("\t\tfRegionLock = IOLockAlloc();\n", 255, "before"),
+                ("\t\tfRegionLock = IOLockAlloc();\n", 256, "after"),
+                ("\t\tfSegments = IONew(Segment, fSegmentCount);\n", 257, "after"),
+                ("\treturn ok;", 258, "before"),
+            )),
+        )
+    else:
+        functions = (("\nskmem_region_create(const char *name, struct skmem_region_params *srp,\n"
+                      "    sksegment_ctor_fn_t ctor, sksegment_dtor_fn_t dtor, void *private)\n{\n", (
+            ("\tASSERT(srp->srp_id < SKMEM_REGIONS);\n", 238, "before"),
+            ("\tskr = zalloc_flags(skr_zone, Z_WAITOK | Z_ZERO);\n", 239, "before"),
+            ("\tskr = zalloc_flags(skr_zone, Z_WAITOK | Z_ZERO);\n", 240, "after"),
+            ("\tlck_mtx_init(&skr->skr_lock, &skmem_region_lock_grp,\n\t    &skmem_region_lock_attr);\n", 241, "before"),
+            ("\tuuid_generate_random(skr->skr_uuid);\n", 242, "after"),
+            ("\t\tbitmap_full(skr->skr_seg_bmap, skr->skr_seg_max_cnt);\n", 243, "after"),
+            ("\tSKR_LOCK(skr);\n", 244, "before"),
+            ("\tSKR_LOCK(skr);\n", 245, "after"),
+            ("\t\tif ((skr->skr_reg = IOSKRegionCreate(&skr->skr_regspec,\n", 246, "before"),
+            ("\tASSERT(skr->skr_seg_objs != 0);\n", 247, "before"),
+            ("\tSKR_UNLOCK(skr);\n", 248, "after"),
+            ("\treturn skr;\n", 249, "before"),
+        )),)
+    for signature, stops in functions:
+        before, found, tail = text.partition(signature)
+        body, closing, after = tail.partition("\n}\n")
+        if not found or not closing or signature in after:
+            raise SystemExit("%s: expected one region creation function body" % path)
+        for line, number, where in stops:
+            if "loader_checkpoint(%d);" % number in body:
+                continue
+            if body.count(line) != 1:
+                raise SystemExit("%s: expected one region creation anchor for probe %d" % (path, number))
+            indent = line[:len(line) - len(line.lstrip("\t"))]
+            probe = indent + "loader_checkpoint(%d);\n" % number
+            body = body.replace(line, probe + line if where == "before" else line + probe, 1)
+            print("  added region creation probe %d" % number)
+        text = before + signature + body + closing + after
+    if text == original:
+        return False
+    if "extern void loader_checkpoint(" not in text and 'extern "C" void loader_checkpoint(' not in text:
+        include = "#include <skywalk/os_skywalk_private.h>\n"
+        if text.count(include) != 1:
+            raise SystemExit("%s: expected one Skywalk private header" % path)
+        declaration = ('extern "C" void loader_checkpoint(uint64_t n);\n' if support
+                       else 'extern void loader_checkpoint(uint64_t n);\n')
+        text = text.replace(include, include + "\n" + declaration, 1)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 IO_MAPPER_UNKNOWN = "IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kUnknown;"
 IO_MAPPER_UNAVAILABLE = """// Meizu has no registered system IOMapper during BSD startup.
 // A future system mapper still registers through IOMapper::start().
@@ -2106,6 +2171,8 @@ def main(argv):
     mapper = find(root, "iokit/Kernel/IOMapper.cpp")
     skywalk = find(root, "bsd/skywalk/core/skywalk.c")
     skmem = find(root, "bsd/skywalk/mem/skmem.c")
+    skregion = find(root, "bsd/skywalk/mem/skmem_region.c")
+    sksupport = find(root, "iokit/bsddev/skywalk/IOSkywalkSupport.cpp")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2147,6 +2214,8 @@ def main(argv):
     changed += set_initial_io_mapper_state(mapper)
     changed += add_skywalk_init_stops(skywalk)
     changed += add_skmem_init_stops(skmem)
+    changed += add_skywalk_region_create_stops(skregion)
+    changed += add_skywalk_region_create_stops(sksupport, support=True)
     try:
         vfsinit = find(root, "bsd/vfs/vfs_init.c")
     except SystemExit:
