@@ -217,6 +217,17 @@ jobs:
           ls xnu-deps 2>/dev/null | head -20
         continue-on-error: true
 
+      - name: Verify the real IIG generator is available
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p = Path("/opt/unixnu-linux/XcodeDefault.xctoolchain/usr/bin/iig")
+          data = p.read_bytes()
+          assert data[:4] == bytes.fromhex("7f454c46"), "IIG must be the compiled generator, not a shell shim"
+          print("IIG", p, "SHA256", hashlib.sha256(data).hexdigest())
+          PY
+
       - name: Build the kernel
         working-directory: hakios
         env:
@@ -225,7 +236,7 @@ jobs:
           set -eux
           export THEOS="$HOME/theos"
           set -o pipefail
-          bash xnu-build.sh 2>&1 | tee /tmp/xnu-20h392-build.log | tail -2000
+          bash xnu-build.sh IIG=/opt/unixnu-linux/XcodeDefault.xctoolchain/usr/bin/iig 2>&1 | tee /tmp/xnu-20h392-build.log | tail -2000
           echo "=== artefacts ==="
           ls -la hakios-kernel 2>/dev/null || echo "(no hakios-kernel)"
           find . -name 'mach.development*' 2>/dev/null | head -5
@@ -237,7 +248,8 @@ jobs:
           import hashlib, json, os, struct, subprocess
           root = Path(os.environ["XNU_SRC"])
           candidates = [p for p in root.rglob("mach.development.bcm2837")
-                        if p.is_file() and not any(x.endswith(".dSYM") for x in p.parts)]
+                        if p.is_file() and p.parent.name == "DEVELOPMENT_ARM64_BCM2837"
+                        and not any(x.endswith(".dSYM") for x in p.parts)]
           assert len(candidates) == 1, candidates
           kernel = candidates[0]
           blob = kernel.read_bytes()
@@ -254,7 +266,8 @@ jobs:
                   "hakios_source": hakios, "meizu_source": os.environ["GITHUB_SHA"],
                   "kernel_path": str(kernel), "kernel_bytes": len(blob),
                   "kernel_sha256": hashlib.sha256(blob).hexdigest(), "version": version,
-                  "sdk": "HakiOS iPhoneOS16.5.xnu.sdk", "hardware_boot_verified": False}
+                  "sdk": "HakiOS iPhoneOS16.5.xnu.sdk", "hardware_boot_verified": False,
+                  "iig_sha256": hashlib.sha256(Path("/opt/unixnu-linux/XcodeDefault.xctoolchain/usr/bin/iig").read_bytes()).hexdigest()}
           Path("/tmp/xnu-20h392-provenance.json").write_text(json.dumps(data, indent=2) + "\n")
           print(json.dumps(data, indent=2))
           PY
