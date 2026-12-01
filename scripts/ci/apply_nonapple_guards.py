@@ -2663,37 +2663,17 @@ def configure_meizu_vtimer(path):
 
 MEIZU_GIC_COUNTERS = ('static uint64_t meizu_irq_entries[MAX_CPUS];\n'
                       'static uint64_t meizu_timer_entries[MAX_CPUS];\n')
-MEIZU_GIC_SNAPSHOT = '''
-/* Read-only diagnosis: never acknowledge IAR, clear pending, or change routing. */
-void
-meizu_gic_delivery_snapshot(uint64_t *values)
-{
-\tint cpu = cpu_number();
-\tvm_offset_t gicr = gicr_cpu_base[cpu];
-\tvalues[14] = os_atomic_load(&meizu_irq_entries[cpu], relaxed);
-\tvalues[15] = os_atomic_load(&meizu_timer_entries[cpu], relaxed);
-\tvalues[16] = gicr;
-\tif (!gicr || !gicd_base) {
-\t\tfor (int i = 6; i <= 12; i++) values[i] = UINT64_MAX;
-\t\tvalues[13] = __builtin_arm_rsr64("ICC_PMR_EL1");
-\t\treturn;
-\t}
-\tvalues[6] = gic_read32(gicr + GICR_WAKER);
-\tvalues[7] = gic_read32(gicr + GICR_ISENABLER0);
-\tvalues[8] = gic_read32(gicr + GICR_IGROUPR0);
-\tvalues[9] = gic_read32(gicr + GICR_IGRPMODR0);
-\tvalues[10] = gic_read32(gicr + GICR_SGI_BASE + 0x0200); /* ISPENDR0 */
-\tvalues[11] = gic_read32(gicr + GICR_SGI_BASE + 0x0300); /* ISACTIVER0 */
-\tvalues[12] = gic_read32(gicd_base + GICD_CTLR);
-\tvalues[13] = __builtin_arm_rsr64("ICC_PMR_EL1");
-}
-'''
+MEIZU_GIC_SNAPSHOT = '\n/* Read-only before-return comparison with values saved immediately at init. */\nvoid\nmeizu_gic_delivery_snapshot(uint64_t *values)\n{\n\tint cpu = cpu_number();\n\tvm_offset_t gicr = gicr_cpu_base[cpu];\n\tfor (int i = 0; i < 4; i++) values[6 + i] = meizu_init_readback[cpu][i];\n\tif (!gicr || !gicd_base) {\n\t\tfor (int i = 10; i < 17; i++) values[i] = UINT64_MAX;\n\t\treturn;\n\t}\n\tvalues[10] = gic_read32(gicr + GICR_ISENABLER0);\n\tvalues[11] = gic_read32(gicr + GICR_IGROUPR0);\n\tvalues[12] = gic_read32(gicd_base + GICD_CTLR);\n\tvalues[13] = ml_vtophys(gicd_base);\n\tvalues[14] = ml_vtophys(gicr);\n\tvalues[15] = gic_read32(gicd_base + 0xffe8); /* PIDR2 */\n\tvalues[16] = gic_read32(gicr + 0xffe8);     /* PIDR2 */\n}\n'
 
 
 def add_meizu_delivery_diagnostics(path):
     text=path.read_text(encoding='utf-8')
     original=text
     anchor='static uint64_t gic_active_iar[MAX_CPUS];\n'
+    initial_array = 'static uint64_t meizu_init_readback[MAX_CPUS][4];\n'
+    if initial_array not in text:
+        if text.count(anchor) != 1: raise SystemExit('Missing GIC active array')
+        text = text.replace(anchor, anchor + initial_array, 1)
     if MEIZU_GIC_COUNTERS not in text:
         if text.count(anchor)!=1:raise SystemExit('Expected one GIC active array')
         text=text.replace(anchor,anchor+MEIZU_GIC_COUNTERS,1)
@@ -2712,6 +2692,15 @@ def add_meizu_delivery_diagnostics(path):
         if body.count(anchor)!=1:raise SystemExit('Ambiguous timer branch')
         body=body.replace(anchor,anchor+probe,1)
     text=before+signature+body+closing+after
+    init_anchor = '\tml_install_interrupt_handler(NULL, 0, NULL, gic_irq_handler, NULL);\n'
+    readback = ('\t__asm__ volatile("dsb sy" ::: "memory");\n'
+                '\tmeizu_init_readback[cpu][0] = gic_read32(gicr + GICR_ISENABLER0);\n'
+                '\tmeizu_init_readback[cpu][1] = gic_read32(gicr + GICR_IGROUPR0);\n'
+                '\tmeizu_init_readback[cpu][2] = gic_read32(gicd_base + GICD_CTLR);\n'
+                '\tmeizu_init_readback[cpu][3] = __builtin_arm_rsr64("ICC_PMR_EL1");\n')
+    if readback not in text:
+        if text.count(init_anchor) != 1: raise SystemExit('Missing GIC init readback anchor')
+        text = text.replace(init_anchor, readback + init_anchor, 1)
     if MEIZU_GIC_SNAPSHOT not in text:
         anchor='\n#endif /* GENERIC_GIC_V3_IRQ */'
         if text.count(anchor)!=1:raise SystemExit('Ambiguous GIC conditional end')
