@@ -2605,7 +2605,7 @@ def root_wait_probe_text(number, indent):
                 indent + '\tloader_probe_values[13] = __builtin_arm_rsr64("ICC_PMR_EL1");\n' +
                 indent + '\t/* Decisive experiment: open Group1 on this CPU, then see if the PPI arrives. */\n' +
                 indent + '\t__builtin_arm_wsr64("ICC_IGRPEN1_EL1", 1);\n' +
-                indent + '\t__builtin_arm_isb(ISB_SY);\n' +
+                indent + '\t__asm__ volatile("isb sy" ::: "memory");\n' +
                 indent + '\tloader_probe_values[14] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
                 indent + '\tmeizuSpinUntil = 0;\n' +
                 indent + '\tmeizuSpinIter = 0;\n' +
