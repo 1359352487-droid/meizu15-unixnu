@@ -2580,30 +2580,7 @@ ROOT_WAIT_SCOPE = (
 
 
 def root_wait_probe_text(number, indent):
-    if number == 412:
-        lines = [indent + 'if (meizuRootWait) {\n']
-        values = (
-            '__builtin_arm_rsr64("DAIF")',
-            'mach_absolute_time()', 'deadline', 'timeout',
-            '__builtin_arm_rsr64("CNTV_CTL_EL0")',
-            '__builtin_arm_rsr64("CNTP_CTL_EL0")',
-            '__builtin_arm_rsr64("CNTV_CTL_EL0")',
-            '__builtin_arm_rsr64("CNTV_CVAL_EL0")',
-            '__builtin_arm_rsr64("ICC_HPPIR1_EL1")',
-            '__builtin_arm_rsr64("ICC_IGRPEN1_EL1")',
-            '__builtin_arm_rsr64("MPIDR_EL1")',
-            '__builtin_arm_rsr64("ICC_SRE_EL1")',
-            '__builtin_arm_rsr64("ICC_CTLR_EL1")',
-            '__builtin_arm_rsr64("ICC_PMR_EL1")',
-            '__builtin_arm_rsr64("ICC_IGRPEN1_EL1")',
-            '__builtin_arm_rsr64("CNTV_CTL_EL0")',
-            '__builtin_arm_rsr64("ICC_HPPIR1_EL1")',
-        )
-        for index, value in enumerate(values):
-            lines.append(indent + '\tloader_probe_values[%d] = %s;\n' % (index, value))
-        lines.append(indent + '\tloader_checkpoint(412);\n' + indent + '}\n')
-        return ''.join(lines)
-    return indent + 'if (meizuRootWait) loader_checkpoint(%d);\n' % number
+    return delivery_wait_probe(number, indent)
 
 
 def add_root_wait_stops(path):
@@ -2636,7 +2613,9 @@ def add_root_wait_stops(path):
             continue
         body = body.replace(line, expected, 1)
     declarations = ('extern "C" void loader_checkpoint(uint64_t n);\n'
-                    'extern "C" uint64_t loader_probe_values[17];\n')
+                    'extern "C" uint64_t loader_probe_values[17];\n'
+                    'extern "C" uint64_t loader_stub_slot[4];\n'
+                    'extern "C" void meizu_gic_delivery_snapshot(uint64_t *values);\n')
     if declarations not in before:
         include = '#include <IOKit/IOService.h>\n'
         if before.count(include) != 1:
@@ -2680,6 +2659,90 @@ def configure_meizu_vtimer(path):
     path.write_text(text,encoding='utf-8')
     print('  selected Meizu EL1 virtual timer INTID19 from the board header')
     return True
+
+
+MEIZU_GIC_COUNTERS = ('static uint64_t meizu_irq_entries[MAX_CPUS];\n'
+                      'static uint64_t meizu_timer_entries[MAX_CPUS];\n')
+MEIZU_GIC_SNAPSHOT = '''
+/* Read-only diagnosis: never acknowledge IAR, clear pending, or change routing. */
+void
+meizu_gic_delivery_snapshot(uint64_t *values)
+{
+\tint cpu = cpu_number();
+\tvm_offset_t gicr = gicr_cpu_base[cpu];
+\tvalues[14] = os_atomic_load(&meizu_irq_entries[cpu], relaxed);
+\tvalues[15] = os_atomic_load(&meizu_timer_entries[cpu], relaxed);
+\tvalues[16] = gicr;
+\tif (!gicr || !gicd_base) {
+\t\tfor (int i = 6; i <= 12; i++) values[i] = UINT64_MAX;
+\t\tvalues[13] = __builtin_arm_rsr64("ICC_PMR_EL1");
+\t\treturn;
+\t}
+\tvalues[6] = gic_read32(gicr + GICR_WAKER);
+\tvalues[7] = gic_read32(gicr + GICR_ISENABLER0);
+\tvalues[8] = gic_read32(gicr + GICR_IGROUPR0);
+\tvalues[9] = gic_read32(gicr + GICR_IGRPMODR0);
+\tvalues[10] = gic_read32(gicr + GICR_SGI_BASE + 0x0200); /* ISPENDR0 */
+\tvalues[11] = gic_read32(gicr + GICR_SGI_BASE + 0x0300); /* ISACTIVER0 */
+\tvalues[12] = gic_read32(gicd_base + GICD_CTLR);
+\tvalues[13] = __builtin_arm_rsr64("ICC_PMR_EL1");
+}
+'''
+
+
+def add_meizu_delivery_diagnostics(path):
+    text=path.read_text(encoding='utf-8')
+    original=text
+    anchor='static uint64_t gic_active_iar[MAX_CPUS];\n'
+    if MEIZU_GIC_COUNTERS not in text:
+        if text.count(anchor)!=1:raise SystemExit('Expected one GIC active array')
+        text=text.replace(anchor,anchor+MEIZU_GIC_COUNTERS,1)
+    signature='\ngic_irq_handler(__unused void *target, __unused void *refCon, __unused void *nub, __unused int source)\n{\n'
+    before,found,tail=text.partition(signature)
+    body,closing,after=tail.partition('\n}\n')
+    if not found or not closing:raise SystemExit('Missing IRQ handler body')
+    anchor='\tint cpu = cpu_number();\n'
+    probe='\tos_atomic_inc(&meizu_irq_entries[cpu], relaxed);\n'
+    if probe not in body:
+        if body.count(anchor)!=1:raise SystemExit('Ambiguous IRQ CPU anchor')
+        body=body.replace(anchor,anchor+probe,1)
+    anchor='\t\tif (intid == GIC_INTID_VTIMER) {\n'
+    probe='\t\t\tos_atomic_inc(&meizu_timer_entries[cpu], relaxed);\n'
+    if probe not in body:
+        if body.count(anchor)!=1:raise SystemExit('Ambiguous timer branch')
+        body=body.replace(anchor,anchor+probe,1)
+    text=before+signature+body+closing+after
+    if MEIZU_GIC_SNAPSHOT not in text:
+        anchor='\n#endif /* GENERIC_GIC_V3_IRQ */'
+        if text.count(anchor)!=1:raise SystemExit('Ambiguous GIC conditional end')
+        text=text.replace(anchor,'\n'+MEIZU_GIC_SNAPSHOT+anchor,1)
+    if text==original:return False
+    path.write_text(text,encoding='utf-8')
+    print('  added per-CPU IRQ/timer entry counters and read-only GIC snapshot')
+    return True
+
+
+def delivery_wait_probe(number,indent):
+    if number!=412:return indent+'if (meizuRootWait) loader_checkpoint(%d);\n'%number
+    lines=[indent+'if (meizuRootWait) {\n',
+           indent+'\t/* Only the requested diagnostic stops here; real sleep stays passive. */\n',
+           indent+'\tif (loader_stub_slot[2] == 412) {\n']
+    for index,value in enumerate(('__builtin_arm_rsr64("DAIF")','mach_absolute_time()',
+                                   'deadline','timeout','__builtin_arm_rsr64("CNTV_CTL_EL0")')):
+        lines.append(indent+'\t\tloader_probe_values[%d] = %s;\n'%(index,value))
+    lines.extend([
+        indent+'\t\tuint64_t until = 0;\n',
+        indent+'\t\tnanoseconds_to_absolutetime(150000000ULL, &until);\n',
+        indent+'\t\tuntil += loader_probe_values[1];\n',
+        indent+'\t\tfor (uint32_t tries = 0; tries < 100000000U && mach_absolute_time() < until; ++tries) {\n',
+        indent+'\t\t\t__asm__ volatile("yield" ::: "memory");\n',
+        indent+'\t\t}\n',
+        indent+'\t\tloader_probe_values[5] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n',
+        indent+'\t\tmeizu_gic_delivery_snapshot(loader_probe_values);\n',
+        indent+'\t}\n',
+        indent+'\tloader_checkpoint(412);\n',
+        indent+'}\n'])
+    return ''.join(lines)
 
 
 def main(argv):
@@ -2741,6 +2804,7 @@ def main(argv):
     changed += add_iofind_root_stops(iofind)
     changed += add_root_wait_stops(ioservice)
     changed += configure_meizu_vtimer(gic)
+    changed += add_meizu_delivery_diagnostics(gic)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)
