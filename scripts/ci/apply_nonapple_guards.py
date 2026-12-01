@@ -220,13 +220,7 @@ loader_checkpoint(uint64_t n)
 \t}
 }
 """
-LOADER_CHECKPOINT_NEW = """int
-loader_probe_is_requested(uint64_t n)
-{
-\treturn loader_stub_slot[2] == n;
-}
-
-void
+LOADER_CHECKPOINT_NEW = """void
 loader_checkpoint(uint64_t n)
 {
 \t/*
@@ -249,6 +243,13 @@ loader_checkpoint(uint64_t n)
 \t\t\tloader_log_number("rw7 ", loader_probe_values[7]);
 \t\t\tloader_log_number("rw8 ", loader_probe_values[8]);
 \t\t\tloader_log_number("rw9 ", loader_probe_values[9]);
+\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);
+\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);
+\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);
+\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);
+\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);
+\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);
+\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);
 \t\t}
 \t\tloader_jump(2, n);
 \t}
@@ -261,7 +262,7 @@ LOADER_HELPER = """/* The number of the probe just reached, and of the last one 
 static uint64_t loader_last_checkpoint;
 /* Values a probe wants printed even though the tail keeps only the last
  * lines: loader_return() writes them after truncating, so they cannot scroll away. */
-uint64_t loader_probe_values[10];
+uint64_t loader_probe_values[17];
 
 /*
  * How much of the log the stub is asked to print. The console scrolls and the
@@ -1056,7 +1057,7 @@ def add_load_context_probes(path):
         text = text.replace("extern void loader_checkpoint(uint64_t n);\n",
                             "extern void loader_checkpoint(uint64_t n);\n"
                             "extern void loader_log_number(const char *prefix, uint64_t n);\n"
-                            "extern uint64_t loader_probe_values[10];\n", 1)
+                            "extern uint64_t loader_probe_values[17];\n", 1)
         print("  added extern loader_log_number() to startup.c")
         changed = True
 
@@ -1831,7 +1832,7 @@ def add_vfsinit_probes(path):
             last += 1
         lines.insert(last + 1,
                      "\nextern void loader_checkpoint(uint64_t n);\n"
-                     "extern uint64_t loader_probe_values[10];\n\n")
+                     "extern uint64_t loader_probe_values[17];\n\n")
         text = "".join(lines)
         print("  added extern loader_checkpoint()/loader_probe_values to vfs_init.c")
         changed = True
@@ -2586,30 +2587,35 @@ def root_wait_probe_text(number, indent):
                 indent + '\tloader_probe_values[3] = timeout;\n' +
                 indent + '\tloader_probe_values[4] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
                 indent + '\tloader_probe_values[5] = __builtin_arm_rsr64("CNTP_CTL_EL0");\n' +
-                indent + '\t/* Sample only on the requested diagnostic run; leave IRQ state intact. */\n' +
-                indent + '\tif (loader_probe_is_requested(412)) {\n' +
-                indent + '\t    const uint64_t meizuFreq = __builtin_arm_rsr64("CNTFRQ_EL0");\n' +
-                indent + '\t    const uint64_t meizuStart = __builtin_arm_rsr64("CNTPCT_EL0");\n' +
-                indent + '\t    /* floor(freq * 3 / 20) without multiplication overflow. */\n' +
-                indent + '\t    const uint64_t meizuTicks = (meizuFreq / 20) * 3 + ((meizuFreq % 20) * 3) / 20;\n' +
-                indent + '\t    uint32_t meizuSpinIter = 0;\n' +
-                indent + '\t    if (meizuFreq == 0 || meizuTicks == 0) {\n' +
-                indent + '\t        loader_log_number("rw_wait_error ", 1);\n' +
-                indent + '\t    } else if (meizuStart > (~(uint64_t)0) - meizuTicks) {\n' +
-                indent + '\t        loader_log_number("rw_wait_error ", 2);\n' +
-                indent + '\t    } else {\n' +
-                indent + '\t        const uint64_t meizuUntil = meizuStart + meizuTicks;\n' +
-                indent + '\t        while (meizuSpinIter < 50000000u &&\n' +
-                indent + '\t               __builtin_arm_rsr64("CNTPCT_EL0") < meizuUntil) {\n' +
-                indent + '\t            ++meizuSpinIter;\n' +
-                indent + '\t        }\n' +
-                indent + '\t        if (meizuSpinIter == 50000000u) loader_log_number("rw_wait_error ", 3);\n' +
-                indent + '\t    }\n' +
-                indent + '\t    loader_probe_values[6] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
-                indent + '\t    loader_probe_values[7] = __builtin_arm_rsr64("CNTV_CVAL_EL0");\n' +
-                indent + '\t    loader_probe_values[8] = __builtin_arm_rsr64("ICC_HPPIR1_EL1");\n' +
-                indent + '\t    loader_probe_values[9] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
+                indent + '\t/* Bounded wait past the deadline: the timer should fire here. */\n' +
+                indent + '\tuint64_t meizuSpinUntil = 0;\n' +
+                indent + '\tuint32_t meizuSpinIter = 0;\n' +
+                indent + '\tnanoseconds_to_absolutetime(150000000ULL, &meizuSpinUntil);\n' +
+                indent + '\tmeizuSpinUntil += loader_probe_values[1];\n' +
+                indent + '\twhile (mach_absolute_time() < meizuSpinUntil && meizuSpinIter < 500000000u) {\n' +
+                indent + '\t\tmeizuSpinIter++;\n' +
                 indent + '\t}\n' +
+                indent + '\tloader_probe_values[6] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
+                indent + '\tloader_probe_values[7] = __builtin_arm_rsr64("CNTV_CVAL_EL0");\n' +
+                indent + '\tloader_probe_values[8] = __builtin_arm_rsr64("ICC_HPPIR1_EL1");\n' +
+                indent + '\tloader_probe_values[9] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
+                indent + '\tloader_probe_values[10] = __builtin_arm_rsr64("MPIDR_EL1");\n' +
+                indent + '\tloader_probe_values[11] = __builtin_arm_rsr64("ICC_SRE_EL1");\n' +
+                indent + '\tloader_probe_values[12] = __builtin_arm_rsr64("ICC_CTLR_EL1");\n' +
+                indent + '\tloader_probe_values[13] = __builtin_arm_rsr64("ICC_PMR_EL1");\n' +
+                indent + '\t/* Decisive experiment: open Group1 on this CPU, then see if the PPI arrives. */\n' +
+                indent + '\t__builtin_arm_wsr64("ICC_IGRPEN1_EL1", 1);\n' +
+                indent + '\t__builtin_arm_isb(ISB_SY);\n' +
+                indent + '\tloader_probe_values[14] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
+                indent + '\tmeizuSpinUntil = 0;\n' +
+                indent + '\tmeizuSpinIter = 0;\n' +
+                indent + '\tnanoseconds_to_absolutetime(150000000ULL, &meizuSpinUntil);\n' +
+                indent + '\tmeizuSpinUntil += mach_absolute_time();\n' +
+                indent + '\twhile (mach_absolute_time() < meizuSpinUntil && meizuSpinIter < 500000000u) {\n' +
+                indent + '\t\tmeizuSpinIter++;\n' +
+                indent + '\t}\n' +
+                indent + '\tloader_probe_values[15] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
+                indent + '\tloader_probe_values[16] = __builtin_arm_rsr64("ICC_HPPIR1_EL1");\n' +
                 indent + '\tloader_checkpoint(412);\n' + indent + '}\n')
     return indent + 'if (meizuRootWait) loader_checkpoint(%d);\n' % number
 
@@ -2644,9 +2650,7 @@ def add_root_wait_stops(path):
             continue
         body = body.replace(line, expected, 1)
     declarations = ('extern "C" void loader_checkpoint(uint64_t n);\n'
-                    'extern "C" uint64_t loader_probe_values[10];\n'
-                    'extern "C" int loader_probe_is_requested(uint64_t n);\n'
-                    'extern "C" void loader_log_number(const char *prefix, uint64_t n);\n')
+                    'extern "C" uint64_t loader_probe_values[17];\n')
     if declarations not in before:
         include = '#include <IOKit/IOService.h>\n'
         if before.count(include) != 1:
