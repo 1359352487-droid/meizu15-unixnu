@@ -2734,6 +2734,20 @@ def delivery_wait_probe(number,indent):
     return ''.join(lines)
 
 
+
+def correct_meizu_gicd_group_enable(path):
+    text=path.read_text(encoding='utf-8')
+    old='#define GICD_CTLR_ENABLE_G1NS   (1u << 1)\n'
+    new=('#define GICD_CTLR_ENABLE_G1NS   ((1u << 0) | (1u << 1))\n'
+         '/* Non-secure view: EnableGrp1 bit0 plus EnableGrp1A bit1, as in the pinned Linux GICv3 driver. */\n')
+    if new in text:return False
+    if text.count(old)!=1:raise SystemExit('Expected pinned GICD group-enable definition')
+    text=text.replace(old,new,1)
+    path.write_text(text,encoding='utf-8')
+    print('  enabled both non-secure GICD Group1 controls (bits0 and1)')
+    return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2794,6 +2808,7 @@ def main(argv):
     changed += add_root_wait_stops(ioservice)
     changed += configure_meizu_vtimer(gic)
     changed += add_meizu_delivery_diagnostics(gic)
+    changed += correct_meizu_gicd_group_enable(gic)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)
