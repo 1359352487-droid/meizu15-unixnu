@@ -2581,43 +2581,28 @@ ROOT_WAIT_SCOPE = (
 
 def root_wait_probe_text(number, indent):
     if number == 412:
-        return (indent + 'if (meizuRootWait) {\n' +
-                indent + '\tloader_probe_values[0] = __builtin_arm_rsr64("DAIF");\n' +
-                indent + '\tloader_probe_values[1] = mach_absolute_time();\n' +
-                indent + '\tloader_probe_values[2] = deadline;\n' +
-                indent + '\tloader_probe_values[3] = timeout;\n' +
-                indent + '\tloader_probe_values[4] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
-                indent + '\tloader_probe_values[5] = __builtin_arm_rsr64("CNTP_CTL_EL0");\n' +
-                indent + '\t/* Bounded wait past the deadline: the timer should fire here. */\n' +
-                indent + '\tuint64_t meizuSpinUntil = 0;\n' +
-                indent + '\tuint32_t meizuSpinIter = 0;\n' +
-                indent + '\tnanoseconds_to_absolutetime(150000000ULL, &meizuSpinUntil);\n' +
-                indent + '\tmeizuSpinUntil += loader_probe_values[1];\n' +
-                indent + '\twhile (mach_absolute_time() < meizuSpinUntil && meizuSpinIter < 500000000u) {\n' +
-                indent + '\t\tmeizuSpinIter++;\n' +
-                indent + '\t}\n' +
-                indent + '\tloader_probe_values[6] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
-                indent + '\tloader_probe_values[7] = __builtin_arm_rsr64("CNTV_CVAL_EL0");\n' +
-                indent + '\tloader_probe_values[8] = __builtin_arm_rsr64("ICC_HPPIR1_EL1");\n' +
-                indent + '\tloader_probe_values[9] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
-                indent + '\tloader_probe_values[10] = __builtin_arm_rsr64("MPIDR_EL1");\n' +
-                indent + '\tloader_probe_values[11] = __builtin_arm_rsr64("ICC_SRE_EL1");\n' +
-                indent + '\tloader_probe_values[12] = __builtin_arm_rsr64("ICC_CTLR_EL1");\n' +
-                indent + '\tloader_probe_values[13] = __builtin_arm_rsr64("ICC_PMR_EL1");\n' +
-                indent + '\t/* Decisive experiment: open Group1 on this CPU, then see if the PPI arrives. */\n' +
-                indent + '\t__builtin_arm_wsr64("ICC_IGRPEN1_EL1", 1);\n' +
-                indent + '\t__asm__ volatile("isb sy" ::: "memory");\n' +
-                indent + '\tloader_probe_values[14] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
-                indent + '\tmeizuSpinUntil = 0;\n' +
-                indent + '\tmeizuSpinIter = 0;\n' +
-                indent + '\tnanoseconds_to_absolutetime(150000000ULL, &meizuSpinUntil);\n' +
-                indent + '\tmeizuSpinUntil += mach_absolute_time();\n' +
-                indent + '\twhile (mach_absolute_time() < meizuSpinUntil && meizuSpinIter < 500000000u) {\n' +
-                indent + '\t\tmeizuSpinIter++;\n' +
-                indent + '\t}\n' +
-                indent + '\tloader_probe_values[15] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
-                indent + '\tloader_probe_values[16] = __builtin_arm_rsr64("ICC_HPPIR1_EL1");\n' +
-                indent + '\tloader_checkpoint(412);\n' + indent + '}\n')
+        lines = [indent + 'if (meizuRootWait) {\n']
+        values = (
+            '__builtin_arm_rsr64("DAIF")',
+            'mach_absolute_time()', 'deadline', 'timeout',
+            '__builtin_arm_rsr64("CNTV_CTL_EL0")',
+            '__builtin_arm_rsr64("CNTP_CTL_EL0")',
+            '__builtin_arm_rsr64("CNTV_CTL_EL0")',
+            '__builtin_arm_rsr64("CNTV_CVAL_EL0")',
+            '__builtin_arm_rsr64("ICC_HPPIR1_EL1")',
+            '__builtin_arm_rsr64("ICC_IGRPEN1_EL1")',
+            '__builtin_arm_rsr64("MPIDR_EL1")',
+            '__builtin_arm_rsr64("ICC_SRE_EL1")',
+            '__builtin_arm_rsr64("ICC_CTLR_EL1")',
+            '__builtin_arm_rsr64("ICC_PMR_EL1")',
+            '__builtin_arm_rsr64("ICC_IGRPEN1_EL1")',
+            '__builtin_arm_rsr64("CNTV_CTL_EL0")',
+            '__builtin_arm_rsr64("ICC_HPPIR1_EL1")',
+        )
+        for index, value in enumerate(values):
+            lines.append(indent + '\tloader_probe_values[%d] = %s;\n' % (index, value))
+        lines.append(indent + '\tloader_checkpoint(412);\n' + indent + '}\n')
+        return ''.join(lines)
     return indent + 'if (meizuRootWait) loader_checkpoint(%d);\n' % number
 
 
@@ -2675,11 +2660,24 @@ def configure_meizu_vtimer(path):
     text=path.read_text(encoding='utf-8')
     if text.count('#define GIC_INTID_VTIMER') != 1:
         raise SystemExit('%s: expected exactly one virtual timer route definition' % path)
-    if MEIZU_VTIMER_NEW in text:
+    original = text
+    if MEIZU_VTIMER_NEW not in text:
+        if text.count(MEIZU_VTIMER_OLD) != 1:
+            raise SystemExit('%s: expected pinned generic INTID27 before applying Meizu routing' % path)
+        text = text.replace(MEIZU_VTIMER_OLD,MEIZU_VTIMER_NEW,1)
+    # The actual packaged Meizu ADT names this controller /arm-io/intc.
+    old_lookup = 'SecureDTLookupEntry(NULL, "/arm-io/gic", &entry)'
+    new_lookup = 'SecureDTLookupEntry(NULL, "/arm-io/intc", &entry)'
+    if new_lookup not in text:
+        if text.count(old_lookup) != 1:
+            raise SystemExit('%s: expected one pinned GIC DT lookup' % path)
+        text = text.replace(old_lookup,new_lookup,1)
+    if text.count(new_lookup) != 1 or old_lookup in text:
+        raise SystemExit('%s: ambiguous Meizu GIC DT lookup' % path)
+    text = text.replace('gic: no usable /arm-io/gic node', 'gic: no usable /arm-io/intc node')
+    if text == original:
         return False
-    if text.count(MEIZU_VTIMER_OLD) != 1:
-        raise SystemExit('%s: expected pinned generic INTID27 before applying Meizu routing' % path)
-    path.write_text(text.replace(MEIZU_VTIMER_OLD,MEIZU_VTIMER_NEW,1),encoding='utf-8')
+    path.write_text(text,encoding='utf-8')
     print('  selected Meizu EL1 virtual timer INTID19 from the board header')
     return True
 
