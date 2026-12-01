@@ -64,7 +64,7 @@ static void reset(void)
 renderer_tests=r'''
 int main(void)
 {
-    unsigned char log[700];const char *snapshot="rw0 0\nrw1 123\nrw2 456\nrw3 100000000\nrw4 1\nrw5 2\n";
+    unsigned char log[700];const char *snapshot="rw0 0\nrw1 123\nrw2 456\nrw3 100000000\nrw4 1\nrw5 2\nrw6 0\nrw7 18446744073709551615\nrw8 1023\nrw9 1\n";
     reset();DarwinShowKernelLog(video);
     assert(count==1 && draws[0].row==0 && strstr(draws[0].text,"ret 0 reason 0"));
 
@@ -105,7 +105,7 @@ checkpoint_prelude=r'''
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-static uint64_t loader_last_checkpoint,loader_stub_slot[4],loader_probe_values[6];
+static uint64_t loader_last_checkpoint,loader_stub_slot[4],loader_probe_values[10];
 static struct {const char *prefix;uint64_t value;} events[16];
 static unsigned count,jumps;
 static uint64_t reason,code;
@@ -116,13 +116,13 @@ static void loader_jump(uint64_t r,uint64_t c){++jumps;reason=r;code=c;}
 checkpoint_tests=r'''
 int main(void)
 {
-    unsigned i;const char *expected[]={"rw0 ","rw1 ","rw2 ","rw3 ","rw4 ","rw5 "};
+    unsigned i;const char *expected[]={"rw0 ","rw1 ","rw2 ","rw3 ","rw4 ","rw5 ","rw6 ","rw7 ","rw8 ","rw9 "};
     loader_stub_slot[2]=412;loader_probe_values[0]=0;
-    for(i=1;i<6;++i)loader_probe_values[i]=100+i;
+    for(i=1;i<10;++i)loader_probe_values[i]=100+i;
     loader_checkpoint(411);assert(count==1 && !jumps && loader_last_checkpoint==411);
     count=0;loader_checkpoint(412);
-    assert(count==7 && jumps==1 && reason==2 && code==412);
-    for(i=0;i<6;++i){assert(strcmp(events[i+1].prefix,expected[i])==0);assert(events[i+1].value==loader_probe_values[i]);}
+    assert(count==11 && jumps==1 && reason==2 && code==412);
+    for(i=0;i<10;++i){assert(strcmp(events[i+1].prefix,expected[i])==0);assert(events[i+1].value==loader_probe_values[i]);}
     assert(events[1].value==0);
     count=0;jumps=0;loader_stub_slot[2]=413;loader_checkpoint(413);
     assert(count==1 && jumps==1 && code==413 && strcmp(events[0].prefix,"cp ")==0);
@@ -132,10 +132,59 @@ int main(void)
     return 0;
 }
 '''
+
+wait_prelude=r"""
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+static uint64_t loader_probe_values[10],deadline=123,timeout=100000000;
+static int meizuRootWait=1,requested=1,mode;
+static unsigned samples,checkpoints,errors;
+static uint64_t counter,reads;
+static uint64_t mach_absolute_time(void){return 10;}
+static int loader_probe_is_requested(uint64_t n){assert(n==412);return requested;}
+static void loader_checkpoint(uint64_t n){assert(n==412);++checkpoints;}
+static void loader_log_number(const char *p,uint64_t n){assert(!strcmp(p,"rw_wait_error "));errors=(unsigned)n;}
+static uint64_t read_reg(const char *name){
+ if(!strcmp(name,"CNTFRQ_EL0"))return mode==1?0:19200000;
+ if(!strcmp(name,"CNTPCT_EL0")){
+  ++reads;
+  if(mode==2)return UINT64_MAX-5;
+  if(mode==3)return 50;
+  counter+=100000;return counter;
+ }
+ ++samples;
+ if(!strcmp(name,"CNTV_CVAL_EL0"))return UINT64_MAX;
+ if(!strcmp(name,"ICC_HPPIR1_EL1"))return 1023;
+ if(!strcmp(name,"ICC_IGRPEN1_EL1"))return 1;
+ return 0;
+}
+"""
+wait_body=guard.root_wait_probe_text(412,'').replace('__builtin_arm_rsr64','read_reg')
+wait_tests=r"""
+int main(void){
+ for(mode=0;mode<4;++mode){
+  counter=reads=samples=checkpoints=errors=0;run_wait();
+  assert(checkpoints==1 && samples==7 && loader_probe_values[7]==UINT64_MAX);
+  if(mode==0){assert(counter>=2980000 && reads<100 && errors==0);}
+  if(mode==1){assert(reads==1 && errors==1);}
+  if(mode==2){assert(reads==1 && errors==2);}
+  if(mode==3){assert(reads==50000001 && errors==3);}
+ }
+ requested=0;reads=samples=errors=0;run_wait();assert(reads==0 && samples==3 && !errors);
+ meizuRootWait=0;reads=samples=0;run_wait();assert(reads==0 && samples==0);
+ puts("PASS actual 412 body: time bound, fixed iteration bound, zero frequency, overflow, request-only new samples");
+ return 0;
+}
+"""
+wait_source=wait_prelude+'static void run_wait(void){\n'+wait_body+'}\n'+wait_tests
+
 with tempfile.TemporaryDirectory(prefix='meizu-return-') as temporary:
     out=Path(temporary)
     for name,source in [('renderer',renderer_prelude+renderer+renderer_tests),
-                        ('checkpoint',checkpoint_prelude+guard.LOADER_CHECKPOINT_NEW+checkpoint_tests)]:
+                        ('checkpoint',checkpoint_prelude+guard.LOADER_CHECKPOINT_NEW+checkpoint_tests),
+                        ('wait',wait_source)]:
         c=out/(name+'.c');exe=out/name;c.write_text(source,encoding='utf-8')
         subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-g','-fsanitize=address,undefined',str(c),'-o',str(exe)],check=True)
         subprocess.run([str(exe)],check=True)

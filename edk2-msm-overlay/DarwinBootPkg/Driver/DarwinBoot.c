@@ -827,7 +827,7 @@ DarwinShowKernelLog (
   Length = (UINTN)DarwinSavedContext.LogLength;
   Start = (Length > 448) ? Length - 448 : 0;
   // Prefer the last complete indexed snapshot, so an older embedded NUL in
-  // the console tail cannot hide the six words appended at checkpoint 412.
+  // the console tail cannot hide the ten words appended at checkpoint 412.
   for (Index = Start; Index + 4 <= Length; Index++) {
     if ((Log[Index] == 'r') && (Log[Index + 1] == 'w') &&
         (Log[Index + 2] == '0') && (Log[Index + 3] == ' ')) {
