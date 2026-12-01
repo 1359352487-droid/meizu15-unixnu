@@ -850,12 +850,13 @@ PE_INIT_CPU_OLD = """\tloader_checkpoint(38);
 """
 PE_INIT_CPU_NEW = """\tloader_checkpoint(38);
 \t/*
-\t * PE_init_cpu() does not exist in the open source tree (pexpert/pexpert/arm64
-\t * carries headers only, and the symbol is stripped from the linked kernel),
-\t * and it is the one call between probes 38 and 39: the run stops there with
-\t * no panic text. Whatever it does on Apple silicon has no SDM660 equivalent,
-\t * so skip it and see how far the rest of arm_init() gets.
+\t * 2026-12-01: put the call back. The linked kernel does carry _PE_init_cpu and it
+\t * tail-branches into _pe_init_fiq -> _gic_v3_irq_cpu_init. Skipping it left the BSP
+\t * with no GIC CPU-interface or redistributor setup at all, so PPI 19 never became
+\t * pending: on the phone CPU0 (MPIDR 0x80000000) reported ICC_IGRPEN1=0, and forcing
+\t * IGRPEN1=1 still left ICC_HPPIR1=1023 while CNTV_CTL kept ISTATUS=1.
 \t */
+\tPE_init_cpu();
 \tloader_checkpoint(39);
 """
 
