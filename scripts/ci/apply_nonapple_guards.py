@@ -220,7 +220,13 @@ loader_checkpoint(uint64_t n)
 \t}
 }
 """
-LOADER_CHECKPOINT_NEW = """void
+LOADER_CHECKPOINT_NEW = """int
+loader_probe_is_requested(uint64_t n)
+{
+\treturn loader_stub_slot[2] == n;
+}
+
+void
 loader_checkpoint(uint64_t n)
 {
 \t/*
@@ -2580,18 +2586,30 @@ def root_wait_probe_text(number, indent):
                 indent + '\tloader_probe_values[3] = timeout;\n' +
                 indent + '\tloader_probe_values[4] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
                 indent + '\tloader_probe_values[5] = __builtin_arm_rsr64("CNTP_CTL_EL0");\n' +
-                indent + '\t/* Bounded wait past the deadline: the timer should fire here. */\n' +
-                indent + '\tuint64_t meizuSpinUntil = 0;\n' +
-                indent + '\tuint32_t meizuSpinIter = 0;\n' +
-                indent + '\tnanoseconds_to_absolutetime(150000000ULL, &meizuSpinUntil);\n' +
-                indent + '\tmeizuSpinUntil += loader_probe_values[1];\n' +
-                indent + '\twhile (mach_absolute_time() < meizuSpinUntil && meizuSpinIter < 500000000u) {\n' +
-                indent + '\t\tmeizuSpinIter++;\n' +
+                indent + '\t/* Sample only on the requested diagnostic run; leave IRQ state intact. */\n' +
+                indent + '\tif (loader_probe_is_requested(412)) {\n' +
+                indent + '\t    const uint64_t meizuFreq = __builtin_arm_rsr64("CNTFRQ_EL0");\n' +
+                indent + '\t    const uint64_t meizuStart = __builtin_arm_rsr64("CNTPCT_EL0");\n' +
+                indent + '\t    /* floor(freq * 3 / 20) without multiplication overflow. */\n' +
+                indent + '\t    const uint64_t meizuTicks = (meizuFreq / 20) * 3 + ((meizuFreq % 20) * 3) / 20;\n' +
+                indent + '\t    uint32_t meizuSpinIter = 0;\n' +
+                indent + '\t    if (meizuFreq == 0 || meizuTicks == 0) {\n' +
+                indent + '\t        loader_log_number("rw_wait_error ", 1);\n' +
+                indent + '\t    } else if (meizuStart > (~(uint64_t)0) - meizuTicks) {\n' +
+                indent + '\t        loader_log_number("rw_wait_error ", 2);\n' +
+                indent + '\t    } else {\n' +
+                indent + '\t        const uint64_t meizuUntil = meizuStart + meizuTicks;\n' +
+                indent + '\t        while (meizuSpinIter < 50000000u &&\n' +
+                indent + '\t               __builtin_arm_rsr64("CNTPCT_EL0") < meizuUntil) {\n' +
+                indent + '\t            ++meizuSpinIter;\n' +
+                indent + '\t        }\n' +
+                indent + '\t        if (meizuSpinIter == 50000000u) loader_log_number("rw_wait_error ", 3);\n' +
+                indent + '\t    }\n' +
+                indent + '\t    loader_probe_values[6] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
+                indent + '\t    loader_probe_values[7] = __builtin_arm_rsr64("CNTV_CVAL_EL0");\n' +
+                indent + '\t    loader_probe_values[8] = __builtin_arm_rsr64("ICC_HPPIR1_EL1");\n' +
+                indent + '\t    loader_probe_values[9] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
                 indent + '\t}\n' +
-                indent + '\tloader_probe_values[6] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n' +
-                indent + '\tloader_probe_values[7] = __builtin_arm_rsr64("CNTV_CVAL_EL0");\n' +
-                indent + '\tloader_probe_values[8] = __builtin_arm_rsr64("ICC_HPPIR1_EL1");\n' +
-                indent + '\tloader_probe_values[9] = __builtin_arm_rsr64("ICC_IGRPEN1_EL1");\n' +
                 indent + '\tloader_checkpoint(412);\n' + indent + '}\n')
     return indent + 'if (meizuRootWait) loader_checkpoint(%d);\n' % number
 
@@ -2626,7 +2644,9 @@ def add_root_wait_stops(path):
             continue
         body = body.replace(line, expected, 1)
     declarations = ('extern "C" void loader_checkpoint(uint64_t n);\n'
-                    'extern "C" uint64_t loader_probe_values[10];\n')
+                    'extern "C" uint64_t loader_probe_values[10];\n'
+                    'extern "C" int loader_probe_is_requested(uint64_t n);\n'
+                    'extern "C" void loader_log_number(const char *prefix, uint64_t n);\n')
     if declarations not in before:
         include = '#include <IOKit/IOService.h>\n'
         if before.count(include) != 1:
