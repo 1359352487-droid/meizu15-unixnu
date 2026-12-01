@@ -537,13 +537,26 @@ jobs:
           # the only place the shipped bytes are actually read back: boot.img ->
           # gzip -> FV -> FFS 3F1A9C22 -> COMPRESSED -> 48 MiB FAT -> tree.
           # UEFIExtract does the section decompression; the rest is our own code.
-          curl -sSL -o /tmp/ue.zip \
+          curl --fail --show-error --location \
+            --connect-timeout 15 --max-time 120 \
+            --retry 4 --retry-delay 2 --retry-all-errors \
+            --output /tmp/ue.zip \
             https://github.com/LongSoft/UEFITool/releases/download/A76/UEFIExtract_NE_A76_x64_linux.zip
           # Unpack with python3 rather than unzip (not guaranteed on the runner) and
           # look the binary up instead of assuming the archive has no top directory.
           # The linux release ships it as lower-case "uefiextract", the windows one
           # as "UEFIExtract.exe", so match case-insensitively.
-          python3 -c "import zipfile; zipfile.ZipFile('/tmp/ue.zip').extractall('/tmp/ue')"
+          python3 - <<'PY'
+          import zipfile
+          archive = '/tmp/ue.zip'
+          if not zipfile.is_zipfile(archive):
+              raise SystemExit('::error::UEFIExtract download is not a valid ZIP; image verification did not run')
+          with zipfile.ZipFile(archive) as source:
+              bad_member = source.testzip()
+              if bad_member:
+                  raise SystemExit('::error::UEFIExtract archive failed CRC validation')
+              source.extractall('/tmp/ue')
+          PY
           ls -lR /tmp/ue | head -20
           UE=$(find /tmp/ue -type f -iname 'uefiextract*' | head -1)
           [ -n "$UE" ] || { echo "::error::UEFIExtract missing from the archive"; exit 1; }
