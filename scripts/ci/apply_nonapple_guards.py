@@ -2762,6 +2762,34 @@ def restore_meizu_iodt_import(path):
     return True
 
 
+
+MEIZU_IODT_STOPS = [(422, 'gIODTPlane = IORegistryEntry::makePlane( kIODeviceTreePlane );', 'before'), (423, 'gIODTPlane = IORegistryEntry::makePlane( kIODeviceTreePlane );', 'after'), (424, '\tgIODTDefaultInterruptController\n', 'before'), (425, 'gIODTResolvers->lock      = IOLockAlloc();', 'after'), (426, 'parent = MakeReferenceTable((DTEntry)dtTop, freeDT );', 'before'), (427, 'parent = MakeReferenceTable((DTEntry)dtTop, freeDT );', 'after'), (428, 'stack = OSArray::withObjects((const OSObject **) &parent, 1, 10 );', 'after'), (429, 'SecureDTInitEntryIterator((DTEntry)dtTop, &iter );', 'after'), (430, 'child = MakeReferenceTable( dtChild, freeDT );', 'after'), (431, 'child->attachToParent( parent, gIODTPlane);', 'after'), (432, 'AddPHandle( child );', 'after'), (433, 'stack->release();', 'before'), (434, 'parent->attachToParent( IORegistryEntry::getRegistryRoot(), gIODTPlane);', 'before'), (435, 'parent->release();', 'after'), (436, 'gIODTSharedInterrupts = OSDictionary::withCapacity(4);', 'before'), (437, 'IODTMapInterruptsSharing( child, allInts );', 'before'), (438, 'IODTMapInterruptsSharing( child, allInts );', 'after'), (439, 'return parent;', 'before')]
+
+def trace_meizu_iodt_import(path):
+    text=path.read_text(encoding='utf-8')
+    signature='\nIODeviceTreeAlloc( void * dtTop )\n{\n'
+    before,found,tail=text.partition(signature)
+    body,closing,after=tail.partition('\n}\n')
+    assert found and closing
+    body+='\n'
+    for number,fragment,where in MEIZU_IODT_STOPS:
+        lines=[line for line in body.splitlines(True) if fragment in line and not line.lstrip().startswith('//')]
+        assert len(lines)==1,(number,lines)
+        line=lines[0];indent=line[:len(line)-len(line.lstrip())]
+        probe=indent+'loader_checkpoint(%d);\n'%number
+        wanted=probe+line if where=='before' else line+probe
+        if probe in body:
+            assert wanted in body
+        else:body=body.replace(line,wanted,1)
+    declaration='extern "C" void loader_checkpoint(uint64_t);\n'
+    if declaration not in before:
+        include='#include <IOKit/IODeviceTreeSupport.h>\n'
+        assert before.count(include)==1;before=before.replace(include,include+'\n'+declaration,1)
+    updated=before+signature+body[:-1]+closing+after
+    if updated==text:return False
+    path.write_text(updated,encoding='utf-8');return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2817,6 +2845,7 @@ def main(argv):
     changed += add_thread_tail_probes(kstartup)
     changed += skip_pe_init_iokit(kstartup)
     changed += restore_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
+    changed += trace_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += add_iolib_init_stops(iolib)
     changed += add_cpp_runtime_stops(osruntime)
     changed += add_iofind_root_stops(iofind)
