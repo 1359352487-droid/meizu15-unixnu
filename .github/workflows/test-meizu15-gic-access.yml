@@ -1,0 +1,17 @@
+name: test-meizu15-gic-access
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/ci/test_gic_access_snapshot.py'
+      - '.github/workflows/test-meizu15-gic-access.yml'
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test actual generated GIC snapshot with sanitizers
+        run: python3 -B scripts/ci/test_gic_access_snapshot.py .

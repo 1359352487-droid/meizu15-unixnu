@@ -2663,7 +2663,7 @@ def configure_meizu_vtimer(path):
 
 MEIZU_GIC_COUNTERS = ('static uint64_t meizu_irq_entries[MAX_CPUS];\n'
                       'static uint64_t meizu_timer_entries[MAX_CPUS];\n')
-MEIZU_GIC_SNAPSHOT = '\n/* Read-only before-return comparison with values saved immediately at init. */\nvoid\nmeizu_gic_delivery_snapshot(uint64_t *values)\n{\n\tint cpu = cpu_number();\n\tvm_offset_t gicr = gicr_cpu_base[cpu];\n\tfor (int i = 0; i < 4; i++) values[6 + i] = meizu_init_readback[cpu][i];\n\tif (!gicr || !gicd_base) {\n\t\tfor (int i = 10; i < 17; i++) values[i] = UINT64_MAX;\n\t\treturn;\n\t}\n\tvalues[10] = gic_read32(gicr + GICR_ISENABLER0);\n\tvalues[11] = gic_read32(gicr + GICR_IGROUPR0);\n\tvalues[12] = gic_read32(gicd_base + GICD_CTLR);\n\tvalues[13] = ml_vtophys(gicd_base);\n\tvalues[14] = ml_vtophys(gicr);\n\tvalues[15] = gic_read32(gicd_base + 0xffe8); /* PIDR2 */\n\tvalues[16] = gic_read32(gicr + 0xffe8);     /* PIDR2 */\n}\n'
+MEIZU_GIC_SNAPSHOT = '\n/* Read-only identification of CPU affinity, frame selection and legacy view.\n * Deliberately no IAR read, config write, SMC or security-state modification. */\nvoid\nmeizu_gic_delivery_snapshot(uint64_t *values)\n{\n\tint cpu = cpu_number();\n\tvm_offset_t gicr = gicr_cpu_base[cpu];\n\tuint64_t mpidr = __builtin_arm_rsr64("MPIDR_EL1");\n\tuint32_t affinity = (uint32_t)(((mpidr >> 32) & 0xff) << 24 | (mpidr & 0xffffff));\n\tvalues[6] = mpidr;\n\tif (!gicr || !gicd_base || !gicr_base || gicr_size < GICR_FRAME_SIZE) {\n\t\tfor (int i = 7; i < 17; i++) values[i] = UINT64_MAX;\n\t\treturn;\n\t}\n\tuint64_t current_typer = *(volatile uint64_t *)(gicr + GICR_TYPER);\n\tvalues[7] = gic_read32(gicd_base + GICD_CTLR);\n\tvalues[8] = (uint32_t)(current_typer >> 32);\n\tvalues[9] = (uint32_t)current_typer;\n\tvalues[10] = gic_read32(gicd_base + GICD_ISENABLER(0));\n\tvalues[11] = gic_read32(gicd_base + GICD_IGROUPR(0));\n\tvalues[12] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n\tvalues[13] = gic_read32(gicr); /* GICR_CTLR */\n\tvalues[14] = 0; /* matching affinity frame-index mask */\n\tvalues[15] = 0; /* frame-index mask with timer pending */\n\tvalues[16] = 0; /* frame-index mask with timer enabled */\n\t/* One64-bit mask, never access beyond the mapped redistributor span. */\n\tfor (unsigned index = 0; index < 64 && index < gicr_size / GICR_FRAME_SIZE; index++) {\n\t\tvm_offset_t frame = gicr_base + (vm_offset_t)index * GICR_FRAME_SIZE;\n\t\tuint64_t typer = *(volatile uint64_t *)(frame + GICR_TYPER);\n\t\tuint64_t bit = 1ULL << index;\n\t\tif ((uint32_t)(typer >> 32) == affinity) values[14] |= bit;\n\t\tif (gic_read32(frame + GICR_SGI_BASE + 0x0200) & (1U << GIC_INTID_VTIMER)) values[15] |= bit;\n\t\tif (gic_read32(frame + GICR_ISENABLER0) & (1U << GIC_INTID_VTIMER)) values[16] |= bit;\n\t\tif (typer & GICR_TYPER_LAST) break;\n\t}\n}\n'
 
 
 def add_meizu_delivery_diagnostics(path):
@@ -2739,7 +2739,7 @@ def correct_meizu_gicd_group_enable(path):
     text=path.read_text(encoding='utf-8')
     old='#define GICD_CTLR_ENABLE_G1NS   (1u << 1)\n'
     new=('#define GICD_CTLR_ENABLE_G1NS   ((1u << 0) | (1u << 1))\n'
-         '/* Non-secure view: EnableGrp1 bit0 plus EnableGrp1A bit1, as in the pinned Linux GICv3 driver. */\n')
+         '/* Linux-compatible mask for both affinity modes: bit0 is RES0 in the NS view when ARE_NS=1; bit1 is then the active alias. */\n')
     if new in text:return False
     if text.count(old)!=1:raise SystemExit('Expected pinned GICD group-enable definition')
     text=text.replace(old,new,1)
