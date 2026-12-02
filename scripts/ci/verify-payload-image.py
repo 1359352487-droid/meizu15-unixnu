@@ -38,6 +38,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fat_ls import Fat  # noqa: E402  (same directory)
+from fat12_read import Fat12
 
 PAYLOAD_SECTION_SIZE = 50331648          # 48 MiB FAT
 ANDROID_MAGIC = b"ANDROID!"
@@ -169,11 +170,32 @@ def tree(fs):
     return out
 
 
+def check_expected_adt(fat_bytes, fs, entries, expected_path):
+    path = "/efi/unixnu/payloads/kernel.macho.adt"
+    if path not in entries or entries[path][2]:
+        return "missing or non-file ADT for source comparison"
+    expected = open(expected_path, "rb").read()
+    size, cluster, _ = entries[path]
+    if size != len(expected):
+        return f"ADT differs from supplied source size: {size} != {len(expected)}"
+    cluster_count = (fs.total - fs.first_data) // fs.spc
+    if cluster_count < 4085 and not fs.fat32:
+        actual, _ = Fat12(fat_bytes).read(cluster, size)
+    else:
+        actual = b"".join(fat_bytes[fs.cluster_offset(c):fs.cluster_offset(c)+fs.cluster_bytes]
+                          for c in fs.chain(cluster))[:size]
+    if actual != expected:
+        return "ADT bytes differ from the supplied source"
+    print(f"ADT source : exact match, {size:,} bytes, sha256 {hashlib.sha256(actual).hexdigest()}")
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image")
     ap.add_argument("--uefiextract")
     ap.add_argument("--keep")
+    ap.add_argument("--expected-adt", help="Require exact ADT source bytes instead of the legacy fixed size")
     args = ap.parse_args()
 
     work = args.keep or tempfile.mkdtemp(prefix="payload-verify-")
@@ -200,6 +222,8 @@ def main():
 
     problems = []
     for want, want_size in REQUIRED.items():
+        if want == "/efi/unixnu/payloads/kernel.macho.adt" and args.expected_adt:
+            want_size = os.path.getsize(args.expected_adt)
         if want not in entries:
             problems.append(f"missing: {want}")
             continue
@@ -210,6 +234,11 @@ def main():
             problems.append(f"expected a file, found a directory: {want}")
         elif want in PE_FILES and size < MIN_PE_FILE:
             problems.append(f"suspiciously small for a PE image: {want} is {size:,} bytes")
+
+    if args.expected_adt:
+        mismatch = check_expected_adt(fat_bytes, fs, entries, args.expected_adt)
+        if mismatch:
+            problems.append(mismatch)
 
     # The launcher must be present twice and identical: the root copy is what
     # SimpleInit probes, the EFI/BOOT copy is what other firmware looks for.
