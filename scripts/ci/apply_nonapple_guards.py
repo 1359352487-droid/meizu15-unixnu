@@ -220,41 +220,8 @@ loader_checkpoint(uint64_t n)
 \t}
 }
 """
-LOADER_CHECKPOINT_NEW = """void
-loader_checkpoint(uint64_t n)
-{
-\t/*
-\t * Say which probe this is, not only whether it is the one to stop at. The
-\t * log this writes is what the stub prints, so the trail survives a panic and
-\t * tells which probe was reached last.
-\t */
-\tloader_last_checkpoint = n;
-\tloader_log_number("cp ", n);
-
-\tif (loader_stub_slot[2] == n) {
-\t\tif (n == 412) {
-\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);
-\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);
-\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);
-\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);
-\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);
-\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);
-\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);
-\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);
-\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);
-\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);
-\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);
-\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);
-\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);
-\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);
-\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);
-\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);
-\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);
-\t\t}
-\t\tloader_jump(2, n);
-\t}
-}
-"""
+LOADER_CHECKPOINT_SERIALIZED412 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_NEW = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
 
 LOADER_HELPER_ANCHOR = ("/* Patched by the loader: { magic, PA of its return stub, "
                         "checkpoint to stop at, PA - VA }. See start.s. */\n")
@@ -631,7 +598,8 @@ def patch_loader_checkpoint(path):
         print("  added loader_log_number() / loader_last_checkpoint")
         changed = True
     if LOADER_CHECKPOINT_NEW not in text:
-        anchor = (LOADER_CHECKPOINT_PREVIOUS if LOADER_CHECKPOINT_PREVIOUS in text
+        anchor = (LOADER_CHECKPOINT_SERIALIZED412 if LOADER_CHECKPOINT_SERIALIZED412 in text
+                  else LOADER_CHECKPOINT_PREVIOUS if LOADER_CHECKPOINT_PREVIOUS in text
                   else LOADER_CHECKPOINT_OLD)
         if text.count(anchor) != 1:
             raise SystemExit("%s: expected one stock/previous loader_checkpoint(), found %d"
@@ -2507,6 +2475,15 @@ IOFIND_ROOT_STOPS = (
 )
 
 
+
+MEIZU_MDEV_READBACK = 'if (loader_stub_slot[2] == 397) {\n\tfor (unsigned i = 0; i < 17; i++) loader_probe_values[i] = 0;\n\tloader_probe_values[0] = (uint32_t)*root;\n\tloader_probe_values[1] = (uint32_t)xchar;\n\tloader_probe_values[2] = didRam;\n\tloader_probe_values[14] = (uintptr_t)gIODTPlane;\n\tloader_probe_values[15] = ((uint64_t)(uint8_t)rdBootVar[0]) |\n\t    ((uint64_t)(uint8_t)rdBootVar[1] << 8) |\n\t    ((uint64_t)(uint8_t)rdBootVar[2] << 16) |\n\t    ((uint64_t)(uint8_t)rdBootVar[3] << 24);\n\tloader_probe_values[16] = (uint32_t)mdevlookup(0);\n\tif (gIODTPlane) {\n\t\tIORegistryEntry *chosen = IORegistryEntry::fromPath("/chosen", gIODTPlane);\n\t\tloader_probe_values[3] = chosen != NULL;\n\t\tOSSafeReleaseNULL(chosen);\n\t\tIORegistryEntry *map = IORegistryEntry::fromPath("/chosen/memory-map", gIODTPlane);\n\t\tloader_probe_values[4] = map != NULL;\n\t\tif (map) {\n\t\t\tOSData *disk = OSDynamicCast(OSData, map->getProperty("RAMDisk"));\n\t\t\tloader_probe_values[5] = disk != NULL;\n\t\t\tif (disk) {\n\t\t\t\tloader_probe_values[6] = disk->getLength();\n\t\t\t\tif (disk->getLength() == 16) {\n\t\t\t\t\tuint64_t range[2];\n\t\t\t\t\tbcopy(disk->getBytesNoCopy(), range, sizeof(range));\n\t\t\t\t\tloader_probe_values[7] = range[0];\n\t\t\t\t\tloader_probe_values[8] = range[1];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tOSSafeReleaseNULL(map);\n\t}\n\tDTEntry raw = NULL;\n\tvoid const *property = NULL;\n\tunsigned length = 0;\n\tint lookup = SecureDTLookupEntry(NULL, "/chosen/memory-map", &raw);\n\tloader_probe_values[9] = (uint32_t)lookup;\n\tloader_probe_values[10] = UINT32_MAX;\n\tif (lookup == kSuccess) {\n\t\tint status = SecureDTGetProperty(raw, "RAMDisk", &property, &length);\n\t\tloader_probe_values[10] = (uint32_t)status;\n\t\tloader_probe_values[11] = length;\n\t\tif (status == kSuccess && property && length == 16) {\n\t\t\tuint64_t range[2];\n\t\t\tbcopy(property, range, sizeof(range));\n\t\t\tloader_probe_values[12] = range[0];\n\t\t\tloader_probe_values[13] = range[1];\n\t\t}\n\t}\n}\n'
+
+def mdev_probe_text(number, indent):
+    probe=indent+'loader_checkpoint(%d);\n'%number
+    if number!=397:return probe
+    return ''.join(indent+line+'\n' for line in MEIZU_MDEV_READBACK.splitlines())+probe
+
+
 def add_iofind_root_stops(path):
     """Add diagnostic calls only; reject missing, duplicate or displaced anchors."""
     text = path.read_text(encoding="utf-8")
@@ -2528,7 +2505,10 @@ def add_iofind_root_stops(path):
         # An "after" probe on an opening if belongs inside that conditional.
         if where == 'after' and line.rstrip().endswith('{'):
             indent += '\t'
-        probe = indent + 'loader_checkpoint(%d);\n' % number
+        probe = mdev_probe_text(number, indent)
+        if number == 397 and probe not in body:
+            simple = indent + 'loader_checkpoint(397);\n'
+            if body.count(simple) == 1: body = body.replace(simple, probe, 1)
         expected = probe + line if where == 'before' else line + probe
         marker = 'loader_checkpoint(%d);' % number
         if marker in body:
@@ -2542,6 +2522,14 @@ def add_iofind_root_stops(path):
         if before.count(include) != 1:
             raise SystemExit('%s: expected one IOBSD include' % path)
         before = before.replace(include, include + '\n' + declaration, 1)
+    declaration='extern "C" uint64_t loader_probe_values[17];\nextern "C" uint64_t loader_stub_slot[4];\n'
+    if declaration not in before:
+        mark='extern "C" void loader_checkpoint(uint64_t n);\n'
+        assert before.count(mark)==1;before=before.replace(mark,mark+declaration,1)
+    include='#include <pexpert/device_tree.h>\n'
+    if include not in before:
+        mark='#include <pexpert/pexpert.h>\n'
+        assert before.count(mark)==1;before=before.replace(mark,mark+include,1)
     updated = before + signature + body[:-1] + closing + after
     if updated == text:
         return False

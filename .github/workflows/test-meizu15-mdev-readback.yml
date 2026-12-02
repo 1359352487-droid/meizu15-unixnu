@@ -1,0 +1,17 @@
+name: test-meizu15-mdev-readback
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/ci/test_mdev_snapshot.py'
+      - '.github/workflows/test-meizu15-mdev-readback.yml'
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check generated root-device readback with sanitizers
+        run: python3 -B scripts/ci/test_mdev_snapshot.py .
