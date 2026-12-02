@@ -43,7 +43,8 @@ static unsigned raw_length=16;
 static int SecureDTLookupEntry(void*,const char*,DTEntry *p){calls++;*p=(void*)1;return lookup_status;}
 static int SecureDTGetProperty(DTEntry,const char*,const void **p,unsigned *n){calls++;*p=raw_range;*n=raw_length;return property_status;}
 static int mdevlookup(int id){assert(id==0);calls++;return -1;}
-static void bcopy(const void *p,void *out,size_t n){copy_calls++;assert(n==16);std::memcpy(out,p,n);}
+static void test_bcopy(const void *p,void *out,size_t n){copy_calls++;assert(n==16);std::memcpy(out,p,n);}
+#define bcopy test_bcopy
 static void observe(){uint32_t *root=&root_value;
 '''
 tests=r'''
