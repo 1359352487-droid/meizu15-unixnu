@@ -17,6 +17,7 @@
 
 #include <Uefi.h>
 #include <Guid/FileInfo.h>
+#include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DevicePathLib.h>
 #include <Library/MemoryAllocationLib.h>
@@ -30,6 +31,7 @@
 
 #define KERNEL_PATH  L"\\EFI\\UniXNU\\Payloads\\kernel.macho"
 #define ADT_PATH     L"\\EFI\\UniXNU\\Payloads\\kernel.macho.adt"
+#define ROOT_IMAGE_PATH L"\\EFI\\UniXNU\\Payloads\\launchd.macho"
 
 //
 // EFI_FILE_PROTOCOL.Read may return less than requested; 1 MiB keeps each call
@@ -82,6 +84,11 @@ ReadWholeFile (
     return Status;
   }
 
+  if ((Info->FileSize == 0) || (Info->FileSize > 64ULL * 1024 * 1024)) {
+    FreePool (Info);
+    File->Close (File);
+    return EFI_BAD_BUFFER_SIZE;
+  }
   *Size   = (UINTN)Info->FileSize;
   *Buffer = AllocatePool (*Size);
   FreePool (Info);
@@ -238,6 +245,10 @@ Meizu15LauncherEntry (
   UINTN                       DeviceTreeSize;
   UNIXNU_LOADER_PROTOCOL      *Loader;
   UNIXNU_LOADER_BOOT_REQUEST  Request;
+  EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *RootFs;
+  EFI_FILE_PROTOCOL           *RootDirectory;
+  VOID                        *RootImage;
+  UINTN                       RootImageSize;
 
   Print (L"\r\nMeizu15Launcher: looking for %s\r\n", KERNEL_PATH);
 
@@ -258,6 +269,31 @@ Meizu15LauncherEntry (
   }
 
   Print (L"Meizu15Launcher: loader revision 0x%x, booting\r\n", Loader->Revision);
+
+  // Feed the packaged executable to mockfs through the existing memory-device
+  // path. DarwinBoot copies it into its owned window and fills the zero ADT slot.
+  // This is a bring-up executable; it is not the formal iOS launchd/userspace.
+  RootImage = NULL;
+  RootImageSize = 0;
+  Status = gBS->HandleProtocol (Volume, &gEfiSimpleFileSystemProtocolGuid, (VOID **)&RootFs);
+  if (EFI_ERROR (Status)) { return Status; }
+  Status = RootFs->OpenVolume (RootFs, &RootDirectory);
+  if (EFI_ERROR (Status)) { return Status; }
+  Status = ReadWholeFile (RootDirectory, ROOT_IMAGE_PATH, &RootImage, &RootImageSize);
+  RootDirectory->Close (RootDirectory);
+  if (EFI_ERROR (Status)) {
+    Print (L"Meizu15Launcher: root executable could not be read (%r)\r\n", Status);
+    return Status;
+  }
+  // Mach-O64, arm64, executable. ReadWholeFile bounds the file before allocation.
+  if ((RootImageSize < 32) ||
+      (ReadUnaligned32 ((CONST UINT32 *)RootImage) != 0xfeedfacf) ||
+      (ReadUnaligned32 ((CONST UINT32 *)((UINT8 *)RootImage + 4)) != 0x0100000c) ||
+      (ReadUnaligned32 ((CONST UINT32 *)((UINT8 *)RootImage + 12)) != 2)) {
+    Print (L"Meizu15Launcher: root executable has an unsupported Mach-O header\r\n");
+    FreePool (RootImage);
+    return EFI_UNSUPPORTED;
+  }
 
   ZeroMem (&Request, sizeof (Request));
   Request.Volume         = Volume;
@@ -302,8 +338,8 @@ Meizu15LauncherEntry (
   //
   Request.DeviceTree     = NULL;
   Request.DeviceTreeSize = 0;
-  Request.Ramdisk        = NULL;
-  Request.RamdiskSize    = 0;
+  Request.Ramdisk        = RootImage;
+  Request.RamdiskSize    = RootImageSize;
   Request.Kexts          = NULL;
   Request.KextCount      = 0;
 
