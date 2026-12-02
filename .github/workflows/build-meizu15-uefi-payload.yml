@@ -562,7 +562,8 @@ jobs:
           [ -n "$UE" ] || { echo "::error::UEFIExtract missing from the archive"; exit 1; }
           chmod +x "$UE"
           python3 meizu15/scripts/ci/verify-payload-image.py "$IMG" \
-            --uefiextract "$UE" --keep /tmp/verify | tee payload-image.txt
+            --uefiextract "$UE" --keep /tmp/verify \
+            --expected-adt "${ADT_SRC:-meizu15/inputs/meizu15-8plus.adt}" | tee payload-image.txt
 
       - uses: actions/upload-artifact@v4
         if: always()
