@@ -1243,14 +1243,8 @@ PE_IOKIT_IOLIB_ONLY = PE_IOKIT_CPU_ONLY.replace(
     "\tIOLibInit();\n"
     "\tloader_checkpoint(260);\n"
     "\tml_set_max_cpus(machine_info.max_cpus);\n", 1)
-PE_IOKIT_NEW = PE_IOKIT_IOLIB_ONLY.replace(
-    "\tloader_checkpoint(260);\n",
-    "\tloader_checkpoint(260);\n"
-    "\textern void OSlibkernInit(void);\n"
-    "\tloader_checkpoint(344);\n"
-    "\tOSlibkernInit();\n"
-    "\tloader_checkpoint(345);\n", 1)
-
+PE_IOKIT_PREVIOUS = '\t/*\n\t * Meizu supplies CPU topology before IOKit. Publish it through the normal\n\t * XNU handshake so mcache_init() and other ml_wait_max_cpus() callers\n\t * can proceed. The startup lock phase has already run here.\n\t */\n\t/* Restore the IOLib services normally initialized by InitIOKit(). */\n\textern void IOLibInit(void);\n\tloader_checkpoint(259);\n\tIOLibInit();\n\tloader_checkpoint(260);\n\textern void OSlibkernInit(void);\n\tloader_checkpoint(344);\n\tOSlibkernInit();\n\tloader_checkpoint(345);\n\tml_set_max_cpus(machine_info.max_cpus);\n\tloader_checkpoint(128);\n'
+PE_IOKIT_NEW = '\t/*\n\t * Meizu supplies CPU topology before IOKit. Publish it through the normal\n\t * XNU handshake so mcache_init() and other ml_wait_max_cpus() callers\n\t * can proceed. The startup lock phase has already run here.\n\t */\n\t/* Restore the IOLib services normally initialized by InitIOKit(). */\n\textern void IOLibInit(void);\n\tloader_checkpoint(259);\n\tIOLibInit();\n\tloader_checkpoint(260);\n\textern void OSlibkernInit(void);\n\tloader_checkpoint(344);\n\tOSlibkernInit();\n\tloader_checkpoint(345);\n\textern void meizu_init_device_tree_registry(void);\n\tmeizu_init_device_tree_registry();\n\tml_set_max_cpus(machine_info.max_cpus);\n\tloader_checkpoint(128);\n'
 
 def skip_pe_init_iokit(path):
     """Keep IOLib services and CPU notification in the non-Apple startup path."""
@@ -1258,7 +1252,7 @@ def skip_pe_init_iokit(path):
     if PE_IOKIT_NEW in text:
         print("  Meizu IOLib startup and CPU topology notification already present")
         return False
-    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED, PE_IOKIT_CPU_ONLY, PE_IOKIT_IOLIB_ONLY)
+    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED, PE_IOKIT_CPU_ONLY, PE_IOKIT_IOLIB_ONLY, PE_IOKIT_PREVIOUS)
     if sum(text.count(anchor) for anchor in anchors) != 1:
         raise SystemExit("%s: expected one PE_init_iokit/128 block" % path)
     anchor = next(anchor for anchor in anchors if anchor in text)
@@ -2756,6 +2750,18 @@ def order_meizu_gic_init(path):
     return True
 
 
+
+MEIZU_IODT_IMPORT = '/* The Meizu boot path initializes IOLib and the C++ runtime independently of\n * the platform expert. Import the loader tree using the native registry code\n * before BSD root selection; do not manufacture a memory device here. */\nextern "C" void loader_checkpoint(uint64_t);\nextern "C" void\nmeizu_init_device_tree_registry(void)\n{\n\tif (gIODTPlane) return;\n\tif (!IORegistryEntry::getRegistryRoot()) {\n\t\tpanic("meizu: device-tree import requires the initialized IORegistry root");\n\t}\n\tDTEntry root = NULL;\n\tif (SecureDTLookupEntry(NULL, "/", &root) != kSuccess || !root) {\n\t\tpanic("meizu: no raw device tree for IORegistry import");\n\t}\n\tloader_checkpoint(420);\n\tIORegistryEntry *imported = IODeviceTreeAlloc((void *)root);\n\tloader_checkpoint(421);\n\tif (!imported || !gIODTPlane) {\n\t\tpanic("meizu: native device-tree registry import failed");\n\t}\n\t/* IODeviceTreeAlloc returns a non-owned registry entry; do not release it. */\n}\n'
+
+def restore_meizu_iodt_import(path):
+    text=path.read_text(encoding='utf-8')
+    if MEIZU_IODT_IMPORT in text:return False
+    assert 'meizu_init_device_tree_registry' not in text
+    assert text.count('IODeviceTreeAlloc( void * dtTop )')==1
+    path.write_text(text+'\n'+MEIZU_IODT_IMPORT,encoding='utf-8')
+    return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2810,6 +2816,7 @@ def main(argv):
     changed += add_thread_late_probes(kstartup)
     changed += add_thread_tail_probes(kstartup)
     changed += skip_pe_init_iokit(kstartup)
+    changed += restore_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += add_iolib_init_stops(iolib)
     changed += add_cpp_runtime_stops(osruntime)
     changed += add_iofind_root_stops(iofind)
