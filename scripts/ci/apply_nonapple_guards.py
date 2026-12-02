@@ -2663,7 +2663,7 @@ def configure_meizu_vtimer(path):
 
 MEIZU_GIC_COUNTERS = ('static uint64_t meizu_irq_entries[MAX_CPUS];\n'
                       'static uint64_t meizu_timer_entries[MAX_CPUS];\n')
-MEIZU_GIC_SNAPSHOT = '#include <vm/pmap.h>\n#include <arm/pmap/pmap_internal.h>\n\n/* Existing, stable kernel IO mappings only. Stop at a block or invalid entry\n * before asking pmap_ttne() to descend; never allocate/demote a mapping. */\nstatic uint64_t\nmeizu_gic_mapping_descriptor(vm_offset_t address)\n{\n\tconst pt_attr_t *attr = pmap_get_pt_attr(kernel_pmap);\n\tunsigned root = pt_attr_root_level(attr);\n\tunsigned leaf = pt_attr_leaf_level(attr);\n\tif (root > leaf || leaf > 3) return UINT64_MAX;\n\tfor (unsigned level = root; level <= leaf; level++) {\n\t\ttt_entry_t *entry = pmap_ttne(kernel_pmap, level, address);\n\t\tif (!entry) return UINT64_MAX;\n\t\tuint64_t descriptor = *(volatile tt_entry_t *)entry;\n\t\tif (level == leaf || (descriptor & 3) != 3) return descriptor;\n\t}\n\treturn UINT64_MAX;\n}\n\n/* Read-only mapping/access environment. No IAR, AT instruction, configuration\n * write, SMC, or register security-state change. Keep original values[0..5]. */\nvoid\nmeizu_gic_delivery_snapshot(uint64_t *values)\n{\n\tvm_offset_t gicr = gicr_cpu_base[cpu_number()];\n\tvalues[6] = __builtin_arm_rsr64("CurrentEL");\n\tvalues[7] = __builtin_arm_rsr64("MAIR_EL1");\n\tvalues[8] = __builtin_arm_rsr64("SCTLR_EL1");\n\tvalues[9] = __builtin_arm_rsr64("ICC_CTLR_EL1");\n\tif (!gicr || !gicd_base) {\n\t\tfor (int i = 10; i < 17; i++) values[i] = UINT64_MAX;\n\t\treturn;\n\t}\n\tvalues[10] = meizu_gic_mapping_descriptor(gicd_base);\n\tvalues[11] = meizu_gic_mapping_descriptor(gicr);\n\tvalues[12] = meizu_gic_mapping_descriptor(gicr + GICR_SGI_BASE);\n\tvalues[13] = gic_read32(gicr + 4); /* GICR_IIDR */\n\tvalues[14] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n\tvalues[15] = gic_read32(gicr + GICR_ISENABLER0);\n\tvalues[16] = gic_read32(gicr + GICR_SGI_BASE + 0x0200);\n}\n'
+MEIZU_GIC_SNAPSHOT = '/* Read-only init/late observations for the distributor-before-PPI candidate. */\nvoid\nmeizu_gic_delivery_snapshot(uint64_t *values)\n{\n\tint cpu = cpu_number();\n\tvm_offset_t gicr = gicr_cpu_base[cpu];\n\tfor (int i = 0; i < 6; i++) values[6+i] = meizu_order_readback[cpu][i];\n\tif (!gicr || !gicd_base) {\n\t\tfor (int i = 12; i < 17; i++) values[i] = UINT64_MAX;\n\t\treturn;\n\t}\n\tvalues[12] = gic_read32(gicr + GICR_ISENABLER0);\n\tvalues[13] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n\tvalues[14] = gic_read32(gicr + GICR_SGI_BASE + 0x0200);\n\tvalues[15] = gic_read32(gicr); /* GICR_CTLR */\n\tvalues[16] = gic_read32(gicd_base + GICD_CTLR);\n}\n'
 
 
 def add_meizu_delivery_diagnostics(path):
@@ -2748,6 +2748,26 @@ def correct_meizu_gicd_group_enable(path):
     return True
 
 
+
+def order_meizu_gic_init(path):
+    text=path.read_text(encoding='utf-8')
+    array='static uint64_t meizu_order_readback[MAX_CPUS][6];\n'
+    if array in text:return False
+    block='\t/* Distributor: affinity routing, Group 1 enabled (normally already so) */\n\tuint32_t ctlr = gic_read32(gicd_base + GICD_CTLR);\n\tif ((ctlr & (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) != (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) {\n\t\tgic_write32(gicd_base + GICD_CTLR, ctlr | GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS);\n\t\twhile (gic_read32(gicd_base + GICD_CTLR) & GICD_CTLR_RWP) {\n\t\t\t/* wait for the write to take effect */\n\t\t}\n\t}\n'
+    assert text.count(block)==1
+    text=text.replace(block,'',1)
+    anchor='static uint64_t meizu_init_readback[MAX_CPUS][4];\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,anchor+array,1)
+    anchor='\t/* System-register CPU interface */\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,'\t/* Enable distributor before touching the per-CPU GICR configuration. */\n\tmeizu_order_readback[cpu][0] = gic_read32(gicd_base + GICD_CTLR);\n\t/* Distributor: affinity routing, Group 1 enabled (normally already so) */\n\tuint32_t ctlr = gic_read32(gicd_base + GICD_CTLR);\n\tif ((ctlr & (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) != (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) {\n\t\tgic_write32(gicd_base + GICD_CTLR, ctlr | GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS);\n\t\twhile (gic_read32(gicd_base + GICD_CTLR) & GICD_CTLR_RWP) {\n\t\t\t/* wait for the write to take effect */\n\t\t}\n\t}\n\n\t__asm__ volatile("dsb sy" ::: "memory");\n\tmeizu_order_readback[cpu][1] = gic_read32(gicd_base + GICD_CTLR);\n\n'+anchor,1)
+    anchor='\t/* Virtual timer PPI (and those): Group 1 (IRQ), default priority, enabled */\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,'\tmeizu_order_readback[cpu][2] = gic_read32(gicr + GICR_ISENABLER0);\n\tmeizu_order_readback[cpu][4] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n'+anchor,1)
+    anchor='\tgic_write32(gicr + GICR_ISENABLER0, mine);\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,anchor+'\t__asm__ volatile("dsb sy" ::: "memory");\n\tmeizu_order_readback[cpu][3] = gic_read32(gicr + GICR_ISENABLER0);\n\tmeizu_order_readback[cpu][5] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n',1)
+    path.write_text(text,encoding='utf-8')
+    return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2809,6 +2829,7 @@ def main(argv):
     changed += configure_meizu_vtimer(gic)
     changed += add_meizu_delivery_diagnostics(gic)
     changed += correct_meizu_gicd_group_enable(gic)
+    changed += order_meizu_gic_init(gic)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)
