@@ -2815,6 +2815,30 @@ def add_meizu_iodt_interrupt_snapshot(path):
     path.write_text(updated,encoding='utf-8');return True
 
 
+def fix_meizu_iodt_map_failure(path):
+    """无效父拓扑必须报告映射失败，不能空指针访问或重复同一父节点。"""
+    text=path.read_text(encoding='utf-8')
+    start=text.index('static UInt32\nIODTMapOneInterrupt(')
+    end=text.index('\nIOReturn\nIODTGetInterruptOptions',start)
+    original=text[start:end];body=original
+    before='\tparent = IODTFindInterruptParent( regEntry, index );\n'
+    after=before+'\tif (!parent) {\n\t\treturn 0;\n\t}\n'
+    if after not in body:
+        assert body.count(before)==1
+        body=body.replace(before,after,1)
+    before='\t\tif (parent) {\n\t\t\tIODTGetICellCounts( parent, &icells, &acells );'
+    # 前一大分支没有控制器或映射时，不能保留同一parent进入下一轮。
+    anchor='\t\t}\n\n'+before
+    replacement=('\t\t} else {\n'
+                 '\t\t\t/* 父节点没有映射信息，不能伪造中断路由或重复当前节点。 */\n'
+                 '\t\t\tbreak;\n\t\t}\n\n'+before)
+    if replacement not in body:
+        assert body.count(anchor)==1
+        body=body.replace(anchor,replacement,1)
+    if body==original:return False
+    path.write_text(text[:start]+body+text[end:],encoding='utf-8')
+    return True
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2872,6 +2896,7 @@ def main(argv):
     changed += restore_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += trace_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += add_meizu_iodt_interrupt_snapshot(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
+    changed += fix_meizu_iodt_map_failure(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += add_iolib_init_stops(iolib)
     changed += add_cpp_runtime_stops(osruntime)
     changed += add_iofind_root_stops(iofind)

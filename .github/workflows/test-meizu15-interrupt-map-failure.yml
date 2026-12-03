@@ -1,0 +1,21 @@
+name: test-meizu15-interrupt-map-failure
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/ci/apply_nonapple_guards.py'
+      - 'scripts/ci/test_interrupt_map_failure.py'
+      - 'scripts/ci/fixtures/iodt-map-one-original.cpp'
+      - '.github/workflows/test-meizu15-interrupt-map-failure.yml'
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 验证快照和实际原生映射函数的失败返回与有效路由
+        run: |
+          python3 -B scripts/ci/test_interrupt_snapshot.py .
+          python3 -B scripts/ci/test_interrupt_map_failure.py .
