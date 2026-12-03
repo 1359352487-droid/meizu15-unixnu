@@ -11,7 +11,7 @@ prefix=r'''
 #include <cstring>
 #include <cstdio>
 #include <cassert>
-uint64_t loader_probe_values[17],loader_stub_slot[4];
+extern "C" { uint64_t loader_probe_values[17],loader_stub_slot[4]; }
 static unsigned copy_count;
 static void test_bcopy(const void *a,void *b,size_t n){copy_count++;std::memcpy(b,a,n);}
 #define bcopy test_bcopy
