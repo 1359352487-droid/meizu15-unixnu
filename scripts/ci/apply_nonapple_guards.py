@@ -221,7 +221,8 @@ loader_checkpoint(uint64_t n)
 }
 """
 LOADER_CHECKPOINT_SERIALIZED412 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
-LOADER_CHECKPOINT_NEW = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_BEFORE440 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_NEW = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397 || n == 440) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
 
 LOADER_HELPER_ANCHOR = ("/* Patched by the loader: { magic, PA of its return stub, "
                         "checkpoint to stop at, PA - VA }. See start.s. */\n")
@@ -598,7 +599,8 @@ def patch_loader_checkpoint(path):
         print("  added loader_log_number() / loader_last_checkpoint")
         changed = True
     if LOADER_CHECKPOINT_NEW not in text:
-        anchor = (LOADER_CHECKPOINT_SERIALIZED412 if LOADER_CHECKPOINT_SERIALIZED412 in text
+        anchor = (LOADER_CHECKPOINT_BEFORE440 if LOADER_CHECKPOINT_BEFORE440 in text
+                  else LOADER_CHECKPOINT_SERIALIZED412 if LOADER_CHECKPOINT_SERIALIZED412 in text
                   else LOADER_CHECKPOINT_PREVIOUS if LOADER_CHECKPOINT_PREVIOUS in text
                   else LOADER_CHECKPOINT_OLD)
         if text.count(anchor) != 1:
@@ -2790,6 +2792,29 @@ def trace_meizu_iodt_import(path):
     path.write_text(updated,encoding='utf-8');return True
 
 
+
+MEIZU_IODT_INTERRUPT_SNAPSHOT = 'extern "C" uint64_t loader_probe_values[17];\nextern "C" uint64_t loader_stub_slot[4];\n\n/* 只读取首个实际带中断属性的节点，不修改映射或父子关系。 */\nstatic void\nmeizu_iodt_interrupt_snapshot(IORegistryEntry *entry, OSData *local, bool nw)\n{\n\tfor (unsigned i = 0; i < 17; i++) loader_probe_values[i] = 0;\n\tloader_probe_values[0] = nw;\n\tloader_probe_values[1] = local->getLength();\n\tconst char *name = entry->getName();\n\tfor (unsigned i = 0; name && i < 8 && name[i]; i++)\n\t\tloader_probe_values[2] |= (uint64_t)(uint8_t)name[i] << (8 * i);\n\tIORegistryEntry *parent = IODTFindInterruptParent(entry, 0);\n\tloader_probe_values[4] = parent != NULL;\n\tloader_probe_values[5] = UINT32_MAX;\n\tloader_probe_values[6] = UINT32_MAX;\n\tloader_probe_values[9] = UINT32_MAX;\n\tloader_probe_values[10] = UINT32_MAX;\n\tloader_probe_values[15] = UINT32_MAX;\n\tuint32_t cell;\n\tif (GetUInt32(entry, gIODTInterruptParentKey, &cell)) loader_probe_values[9] = cell;\n\tif (parent) {\n\t\tname = parent->getName();\n\t\tfor (unsigned i = 0; name && i < 8 && name[i]; i++)\n\t\t\tloader_probe_values[3] |= (uint64_t)(uint8_t)name[i] << (8 * i);\n\t\tif (GetUInt32(parent, gIODTInterruptCellKey, &cell)) loader_probe_values[5] = cell;\n\t\tif (GetUInt32(parent, gIODTAddressCellKey, &cell)) loader_probe_values[6] = cell;\n\t\tloader_probe_values[7] = parent->getProperty("interrupt-controller") != NULL;\n\t\tOSData *map = OSDynamicCast(OSData, parent->getProperty("interrupt-map"));\n\t\tif (map) loader_probe_values[8] = map->getLength();\n\t\tif (GetUInt32(parent, gIODTPHandleKey, &cell)) loader_probe_values[10] = cell;\n\t\tif (GetUInt32(parent, gIODTInterruptParentKey, &cell)) loader_probe_values[15] = cell;\n\t}\n\tfor (unsigned i = 0; i < 3 && local->getLength() >= (i + 1) * sizeof(cell); i++) {\n\t\tbcopy((const uint8_t *)local->getBytesNoCopy() + i * sizeof(cell), &cell, sizeof(cell));\n\t\tloader_probe_values[11 + i] = cell;\n\t}\n\tloader_probe_values[14] = (uintptr_t)gIODTPlane;\n\tOSData *ownController = OSDynamicCast(OSData, entry->getProperty("interrupt-controller"));\n\tloader_probe_values[16] = ownController != NULL;\n\t/* 查得的parent属于注册表借用引用，不释放。 */\n}\n'
+
+def add_meizu_iodt_interrupt_snapshot(path):
+    text=path.read_text(encoding='utf-8')
+    anchor='\nstatic bool\nIODTMapInterruptsSharing( IORegistryEntry * regEntry, OSDictionary * allInts )\n'
+    signature=text.index(anchor)
+    if MEIZU_IODT_INTERRUPT_SNAPSHOT not in text:
+        text=text[:signature]+'\n'+MEIZU_IODT_INTERRUPT_SNAPSHOT+text[signature:]
+    signature=text.index(anchor)
+    before=text[:signature];tail=text[signature:]
+    mark='\tlocalBits = (UInt32 *) local->getBytesNoCopy();\n'
+    probe=('\tif (loader_stub_slot[2] == 440) {\n'
+           '\t\tmeizu_iodt_interrupt_snapshot(regEntry, local, nw);\n'
+           '\t\tloader_checkpoint(440);\n'
+           '\t}\n')
+    assert tail.count(mark)==1
+    if probe not in tail:tail=tail.replace(mark,probe+mark,1)
+    updated=before+tail
+    if updated==path.read_text(encoding='utf-8'):return False
+    path.write_text(updated,encoding='utf-8');return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2846,6 +2871,7 @@ def main(argv):
     changed += skip_pe_init_iokit(kstartup)
     changed += restore_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += trace_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
+    changed += add_meizu_iodt_interrupt_snapshot(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += add_iolib_init_stops(iolib)
     changed += add_cpp_runtime_stops(osruntime)
     changed += add_iofind_root_stops(iofind)

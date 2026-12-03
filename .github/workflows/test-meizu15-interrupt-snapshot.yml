@@ -1,0 +1,17 @@
+name: test-meizu15-interrupt-snapshot
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/ci/test_interrupt_snapshot.py'
+      - '.github/workflows/test-meizu15-interrupt-snapshot.yml'
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 验证实际生成快照的读取边界和数据保持
+        run: python3 -B scripts/ci/test_interrupt_snapshot.py .
