@@ -1,0 +1,16 @@
+[
+  {
+    "repository": "LineageOS/android_kernel_qcom_sdm660",
+    "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+    "path": "block/partitions/efi.c",
+    "git_blob": "39f70d968754e558ccb175dc3c56822d6da3fcab",
+    "sha256": "8407799d134c89ef8ca5672526d6fb2dc226d3786de90775c7336dd36aaa5269"
+  },
+  {
+    "repository": "LineageOS/android_kernel_qcom_sdm660",
+    "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+    "path": "block/partitions/efi.h",
+    "git_blob": "abd0b19288a66935ead285a071e44c689fe770cd",
+    "sha256": "2e32b31c1157e0d3f427b64e377ec259a2af8c89a8d1cdb2e65766ba4f3f5ec9"
+  }
+]

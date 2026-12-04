@@ -81,3 +81,27 @@ jobs:
           set -euxo pipefail
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdhci_reset.c -o /tmp/emmc-reset-arm64.o
+
+      - name: 联合真实PIO验证只读GPT主备校验及原子输出
+        run: |
+          set -euxo pipefail
+          python3 tests/emmc/make_gpt_fixture.py
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/emmc_pio.c \
+            kernel/storage/emmc/emmc_gpt.c tests/emmc/test_emmc_gpt.c \
+            -lz -o /tmp/test-emmc-gpt
+          /tmp/test-emmc-gpt
+      - name: 验证GPT接口的C和C++链接
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_gpt.c -o /tmp/emmc-gpt.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_emmc_gpt_cpp.cpp \
+            /tmp/emmc-gpt.o /tmp/emmc-pio-host.o -o /tmp/test-emmc-gpt-cpp
+          /tmp/test-emmc-gpt-cpp
+      - name: 编译独立ARM64分区读取模块
+        run: |
+          set -euxo pipefail
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_gpt.c -o /tmp/emmc-gpt-arm64.o
