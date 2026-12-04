@@ -2994,6 +2994,58 @@ def add_meizu_mount_return_boundary(path):
     path.write_text(text.replace(anchor,anchor+marker,1),encoding='utf-8');return True
 
 
+MEIZU_NATIVE_IOKIT_STARTUP = '\t/* 原生冷启动统一拥有运行库、设备树和根设备初始化。 */\n\tloader_checkpoint(484);\n\tPE_init_iokit();\n\tloader_checkpoint(128);\n'
+MEIZU_NATIVE_IOKIT_LOCKDOWN = '\t/* 保持驱动匹配位于machine_lockdown之后。 */\n\tloader_checkpoint(494);\n\tPE_lockdown_iokit();\n\tloader_checkpoint(137);\n'
+MEIZU_NATIVE_INIT_STAGES = [
+ (485, 'void\nInitIOKit(void *dtTop)\n{\n', 'after'),
+ (486, '\tIOLibInit();\n', 'after'),
+ (487, '\tOSlibkernInit();\n', 'after'),
+ (488, '\tIOMachPortInitialize();\n', 'after'),
+ (489, '\tinterruptAccountingInit();\n', 'after'),
+ (490, '\tbool ok = gRootNub->init(dtTop);\n', 'before'),
+ (491, '\tbool ok = gRootNub->init(dtTop);\n', 'after'),
+ (492, '\tgRootNub->attach(NULL);\n', 'after'),
+ (493, '\t\trecord_startup_extensions_function();\n\t}\n', 'after'),
+]
+MEIZU_MINI_STARTS = ('\tMiniIOSurfaceStart(this);\n', '\tMiniIOMobileFramebufferStart(this);\n', '\tMiniAppleKeyStoreStart();\n', '\tMiniIONetworkStackStart();\n')
+
+def restore_meizu_native_iokit(startup, iostart, generic):
+    """替换拆分冷启动，保留锁定顺序；不以Mini服务填充真实驱动。"""
+    text=startup.read_text(encoding='utf-8');old=text
+    if MEIZU_NATIVE_IOKIT_STARTUP not in text:
+        assert text.count(PE_IOKIT_NEW)==1
+        text=text.replace(PE_IOKIT_NEW,MEIZU_NATIVE_IOKIT_STARTUP,1)
+    if MEIZU_NATIVE_IOKIT_LOCKDOWN not in text:
+        assert text.count(PE_LOCKDOWN_NEW)==1
+        text=text.replace(PE_LOCKDOWN_NEW,MEIZU_NATIVE_IOKIT_LOCKDOWN,1)
+    changed=text!=old
+    if changed:startup.write_text(text,encoding='utf-8')
+    text=iostart.read_text(encoding='utf-8');old=text
+    declarations='extern "C" void loader_checkpoint(uint64_t);\n'
+    if declarations not in text:
+        anchor='#include "IOKitKernelInternal.h"\n';assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+'\n'+declarations,1)
+    at=text.index('void\nInitIOKit(void *dtTop)\n{\n');end=text.index('\nvoid\nConfigureIOKit(void)',at)
+    body=text[at:end]
+    for number,anchor,where in MEIZU_NATIVE_INIT_STAGES:
+        assert body.count(anchor)==1,(number,body.count(anchor))
+        marker='\tloader_checkpoint(%d);\n' % number
+        patched=anchor+marker if where=='after' else marker+anchor
+        if patched in body:continue
+        assert marker not in body
+        body=body.replace(anchor,patched,1)
+    text=text[:at]+body+text[end:]
+    if text!=old:iostart.write_text(text,encoding='utf-8');changed=True
+    text=generic.read_text(encoding='utf-8');old=text
+    replacement='\t/* 魅族真实驱动独立实现；不自动发布上游Mini图形、密钥库或网络服务。 */\n'
+    original=''.join(MEIZU_MINI_STARTS)
+    if replacement not in text:
+        assert text.count(original)==1
+        text=text.replace(original,replacement,1)
+        generic.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3106,6 +3158,7 @@ def main(argv):
         changed += add_meizu_post_mount_stages(bsd)
         changed += add_meizu_mount_return_boundary(bsd)
     changed += add_meizu_secure_root(iofind)
+    changed += restore_meizu_native_iokit(kstartup, find(root, "iokit/Kernel/IOStartIOKit.cpp"), find(root, "iokit/Kernel/GenericARMPE.cpp"))
     changed += add_meizu_mount_dispatch(find(root, "bsd/vfs/vfs_subr.c"))
     changed += add_meizu_mount_tail(find(root, "bsd/vfs/vfs_subr.c"))
     changed += patch_loader_checkpoint(lret)
