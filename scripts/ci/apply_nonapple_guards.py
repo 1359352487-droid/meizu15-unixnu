@@ -2902,6 +2902,56 @@ def add_meizu_mount_dispatch(path):
     if updated==old:return False
     path.write_text(updated,encoding='utf-8');return True
 
+MEIZU_TAIL_MARKERS = [
+ (454, '\t\t\tvnode_put(rootvp);\n', 'after'),
+ (456, '\t\t\terror = VFS_ROOT(mp, &vp, ctx);\n', 'after'),
+ (457, '\t\t\terror = vnode_label(mp, NULL, vp, NULL, 0, ctx);\n', 'after'),
+ (458, '\t\t\tvnode_put(vp);\n', 'after'),
+ (459, '\t\t\t\tKDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, 0, 2);\n', 'after'),
+ (460, '\t\t\tKDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, 0, 3);\n', 'after'),
+]
+MEIZU_DROP_MARKERS = [
+ (461, '\tvnode_lock_spin(vp);\n', 'before'),
+ (462, '\tvnode_lock_spin(vp);\n', 'after'),
+ (463, '\tvnode_hold(vp);\n', 'after'),
+ (464, '\tretval = vnode_put_internal_locked(vp, false);\n', 'after'),
+ (465, '\tvnode_drop_and_unlock(vp);\n', 'after'),
+]
+MEIZU_DROP_INTERNAL_MARKERS = [
+ (466, '\tvfs_context_t ctx = vfs_context_current();      /* hoist outside loop */\n', 'before'),
+ (467, '\tvfs_context_t ctx = vfs_context_current();      /* hoist outside loop */\n', 'after'),
+ (468, '\t\tvnode_dropiocount(vp);\n', 'after'),
+ (469, '\t\tVNOP_INACTIVE(vp, ctx);\n', 'before'),
+ (470, '\t\tVNOP_INACTIVE(vp, ctx);\n', 'after'),
+ (471, '\t\tvnode_lock_spin(vp);\n', 'after'),
+]
+
+def add_meizu_mount_tail(path):
+    """只读请求及目标节点后加阶段，保持原锁和引用路径。"""
+    text=path.read_text(encoding='utf-8');old=text
+    def patch_region(text, signature, end_signature, markers, scoped):
+        start=text.index(signature);end=text.index(end_signature,start)
+        body=text[start:end]
+        for number,anchor,where in markers:
+            assert body.count(anchor)==1,(number,body.count(anchor))
+            indent=anchor[:len(anchor)-len(anchor.lstrip())]
+            marker=indent+('if (loader_stub_slot[2] == 444 && vp == rootvp) ' if scoped else '')+'loader_checkpoint(%d);\n' % number
+            added=(marker+anchor) if where=='before' else (anchor+marker)
+            if added in body:continue
+            assert marker not in body
+            body=body.replace(anchor,added,1)
+        return text[:start]+body+text[end:]
+    text=patch_region(text,'int\nvfs_mountroot(void)\n{\n','\nstatic int\ncache_purge_callback',MEIZU_TAIL_MARKERS,False)
+    before='\t\t\tif ((vfs_flags(mp) & MNT_MULTILABEL) == 0) {\n'
+    after='\t\t\tint meizu_mount_flags = vfs_flags(mp);\n\t\t\tloader_checkpoint(455);\n\t\t\tif ((meizu_mount_flags & MNT_MULTILABEL) == 0) {\n'
+    if after not in text:
+        assert text.count(before)==1
+        text=text.replace(before,after,1)
+    text=patch_region(text,'int\nvnode_put(vnode_t vp)\n{\n','\nint\nvnode_put_from_pager',MEIZU_DROP_MARKERS,True)
+    text=patch_region(text,'static int\nvnode_put_internal_locked(vnode_t vp, bool from_pager)\n{\n','\nint\nvnode_put_locked',MEIZU_DROP_INTERNAL_MARKERS,True)
+    if text==old:return False
+    path.write_text(text,encoding='utf-8');return True
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3013,6 +3063,7 @@ def main(argv):
         changed += add_meizu_mount_return(bsd)
         changed += add_meizu_post_mount_stages(bsd)
     changed += add_meizu_mount_dispatch(find(root, "bsd/vfs/vfs_subr.c"))
+    changed += add_meizu_mount_tail(find(root, "bsd/vfs/vfs_subr.c"))
     changed += patch_loader_checkpoint(lret)
 
     vm_text = vm.read_text(encoding="utf-8")
