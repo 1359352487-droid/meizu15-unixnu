@@ -194,6 +194,10 @@ jobs:
           ls xnu-deps 2>/dev/null | head -20
         continue-on-error: true
 
+      - name: 核对真实原生IOKit冷启动与匹配边界
+        run: |
+          python3 -B meizu15/tools/diagnostics/test_native_iokit_restoration.py hakios/xnu-src
+
       - name: 验证并记录补丁后的关键构建输入
         id: provenance_before
         run: |
