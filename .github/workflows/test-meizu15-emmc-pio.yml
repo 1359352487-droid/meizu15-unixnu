@@ -64,6 +64,7 @@ jobs:
           set -euxo pipefail
           cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
             -Ikernel/storage/emmc kernel/storage/emmc/emmc_sdhci_reset.c \
+            kernel/storage/emmc/emmc_pio.c \
             tests/emmc/test_emmc_reset.c -o /tmp/test-emmc-reset
           /tmp/test-emmc-reset
       - name: 验证复位接口的C和C++链接
