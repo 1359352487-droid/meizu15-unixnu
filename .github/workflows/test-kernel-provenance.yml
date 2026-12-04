@@ -1,0 +1,25 @@
+name: test-kernel-provenance
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/diagnostics/record_kernel_provenance.py'
+      - 'tools/diagnostics/test_provenance.py'
+      - '.github/workflows/test-kernel-provenance.yml'
+jobs:
+  provenance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 验证独立仓库、补丁内容、真实链接产物选择及错误输入
+        run: python -X utf8 -B tools/diagnostics/test_provenance.py
