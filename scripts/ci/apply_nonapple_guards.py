@@ -222,7 +222,8 @@ loader_checkpoint(uint64_t n)
 """
 LOADER_CHECKPOINT_SERIALIZED412 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
 LOADER_CHECKPOINT_BEFORE440 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
-LOADER_CHECKPOINT_NEW = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397 || n == 440) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_BEFORE441 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397 || n == 440) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_NEW = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397 || n == 440 || n == 441) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
 
 LOADER_HELPER_ANCHOR = ("/* Patched by the loader: { magic, PA of its return stub, "
                         "checkpoint to stop at, PA - VA }. See start.s. */\n")
@@ -599,7 +600,8 @@ def patch_loader_checkpoint(path):
         print("  added loader_log_number() / loader_last_checkpoint")
         changed = True
     if LOADER_CHECKPOINT_NEW not in text:
-        anchor = (LOADER_CHECKPOINT_BEFORE440 if LOADER_CHECKPOINT_BEFORE440 in text
+        anchor = (LOADER_CHECKPOINT_BEFORE441 if LOADER_CHECKPOINT_BEFORE441 in text
+                  else LOADER_CHECKPOINT_BEFORE440 if LOADER_CHECKPOINT_BEFORE440 in text
                   else LOADER_CHECKPOINT_SERIALIZED412 if LOADER_CHECKPOINT_SERIALIZED412 in text
                   else LOADER_CHECKPOINT_PREVIOUS if LOADER_CHECKPOINT_PREVIOUS in text
                   else LOADER_CHECKPOINT_OLD)
@@ -2839,6 +2841,22 @@ def fix_meizu_iodt_map_failure(path):
     path.write_text(text[:start]+body+text[end:],encoding='utf-8')
     return True
 
+MEIZU_MOUNT_RETURN = '\t\terr = vfs_mountroot();\n\t\tif (loader_stub_slot[2] == 441) {\n\t\t\tfor (unsigned i = 0; i < 17; i++) loader_probe_values[i] = 0;\n\t\t\tloader_probe_values[0] = (uint32_t)err;\n\t\t\tloader_checkpoint(441);\n\t\t}\n\t\tif (0 == err) {\n'
+
+def add_meizu_mount_return(path):
+    """仅在请求441时记录根挂载返回码，不改成功/失败语义。"""
+    text=path.read_text(encoding='utf-8')
+    if MEIZU_MOUNT_RETURN in text:return False
+    anchor='\t\tif (0 == (err = vfs_mountroot())) {\n'
+    assert text.count(anchor)==1
+    declaration='extern void loader_checkpoint(uint64_t n);\n'
+    assert text.count(declaration)==1
+    additions='extern uint64_t loader_probe_values[17];\nextern uint64_t loader_stub_slot[4];\n'
+    assert 'loader_stub_slot' not in text and 'loader_probe_values' not in text
+    text=text.replace(declaration,declaration+additions,1)
+    text=text.replace(anchor,MEIZU_MOUNT_RETURN,1)
+    path.write_text(text,encoding='utf-8');return True
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2946,6 +2964,8 @@ def main(argv):
     changed += add_secure_dt_reinit(vm)
     changed += patch_pmap_defaults_assert(pmap)
     changed += add_pmap_probes(pmap)
+    if bsd is not None:
+        changed += add_meizu_mount_return(bsd)
     changed += patch_loader_checkpoint(lret)
 
     vm_text = vm.read_text(encoding="utf-8")
