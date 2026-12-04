@@ -1,0 +1,21 @@
+name: test-meizu15-mount-return
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/ci/apply_nonapple_guards.py'
+      - 'scripts/ci/test_mount_return.py'
+      - '.github/workflows/test-meizu15-mount-return.yml'
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 验证挂载返回诊断及已有中断修正
+        run: |
+          python3 -B scripts/ci/test_mount_return.py .
+          python3 -B scripts/ci/test_interrupt_snapshot.py .
+          python3 -B scripts/ci/test_interrupt_map_failure.py .
