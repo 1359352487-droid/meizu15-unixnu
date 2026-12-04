@@ -64,12 +64,12 @@ int main(void){
  for(unsigned n=1;n<=450;n++){
   lines=jumps=0;loader_stub_slot[2]=n;for(unsigned i=0;i<17;i++)loader_probe_values[i]=i%2?0:i;
   loader_checkpoint(n);
-  int wanted=n==397 || n==412 || n==440 || n==441;
+  int wanted=n==397 || n==412 || n==440 || n==441 || n==450;
   assert(lines==(wanted?18u:1u) && jumps==1);
   if(wanted)for(unsigned i=0;i<17;i++)assert(last_values[i]==loader_probe_values[i]);
   lines=jumps=0;loader_stub_slot[2]=n+1;loader_checkpoint(n);assert(lines==1 && jumps==0);
  }
- puts("PASS actual checkpoint serialization: only397/412/440/441, seventeen ordered fields including zeros, unmatched requests return");
+ puts("PASS actual checkpoint serialization: only397/412/440/441/450, seventeen ordered fields including zeros, unmatched requests return");
 }
 '''
 with tempfile.TemporaryDirectory(prefix='mount-return-') as directory:
