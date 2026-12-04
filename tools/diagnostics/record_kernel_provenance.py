@@ -9,6 +9,7 @@ SOURCE_PATHS=(
  'iokit/Kernel/IODeviceTreeSupport.cpp','iokit/bsddev/IOKitBSDInit.cpp',
  'iokit/Kernel/IOStartIOKit.cpp','iokit/Kernel/GenericARMPE.cpp',
  'osfmk/arm64/gic_v3_irq.c','osfmk/arm64/loader_return.c','osfmk/kern/startup.c',
+ 'osfmk/arm64/cpu.c',
  'osfmk/mach/arm/vm_param.h','pexpert/pexpert/arm64/board_config.h',
  'config/MASTER','config/MASTER.arm64.bcm2837',
 )

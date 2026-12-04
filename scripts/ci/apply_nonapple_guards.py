@@ -3046,6 +3046,20 @@ def restore_meizu_native_iokit(startup, iostart, generic):
     return changed
 
 
+MEIZU_CPU_START_OLD = '\t\t(void) PE_cpu_start(cpu_data_ptr->cpu_id, (vm_offset_t)NULL, (vm_offset_t)NULL);\n'
+MEIZU_CPU_START_NEW = '#if defined(GENERIC_PSCI_SMP)\n\t\t/* 真实固件启动失败必须传回调用方，不能覆盖为成功。 */\n\t\treturn PE_cpu_start(cpu_data_ptr->cpu_id, (vm_offset_t)NULL, (vm_offset_t)NULL);\n#else\n'+MEIZU_CPU_START_OLD+'#endif\n'
+
+def propagate_meizu_cpu_start_status(path):
+    """仅通用PSCI路径传播真实返回；保留主CPU与其他平台行为。"""
+    text=path.read_text(encoding='utf-8')
+    start=text.index('kern_return_t\ncpu_start(int cpu)\n{\n');end=text.index('\n}\n',start)+3
+    body=text[start:end]
+    if MEIZU_CPU_START_NEW in body:return False
+    assert body.count(MEIZU_CPU_START_OLD)==1
+    body=body.replace(MEIZU_CPU_START_OLD,MEIZU_CPU_START_NEW,1)
+    path.write_text(text[:start]+body+text[end:],encoding='utf-8');return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3159,6 +3173,7 @@ def main(argv):
         changed += add_meizu_mount_return_boundary(bsd)
     changed += add_meizu_secure_root(iofind)
     changed += restore_meizu_native_iokit(kstartup, find(root, "iokit/Kernel/IOStartIOKit.cpp"), find(root, "iokit/Kernel/GenericARMPE.cpp"))
+    changed += propagate_meizu_cpu_start_status(cpu)
     changed += add_meizu_mount_dispatch(find(root, "bsd/vfs/vfs_subr.c"))
     changed += add_meizu_mount_tail(find(root, "bsd/vfs/vfs_subr.c"))
     changed += patch_loader_checkpoint(lret)
