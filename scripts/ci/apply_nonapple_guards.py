@@ -2857,6 +2857,25 @@ def add_meizu_mount_return(path):
     text=text.replace(anchor,MEIZU_MOUNT_RETURN,1)
     path.write_text(text,encoding='utf-8');return True
 
+MEIZU_POST_MOUNT_STAGES = [
+    (442, '\tIOSecureBSDRoot(rootdevice);\n'),
+    (443, '\tlck_rw_unlock_exclusive(&rootvnode_rw_lock);\n'),
+    (444, '\t\tdevfs_kernel_mount(mounthere);\n'),
+]
+
+def add_meizu_post_mount_stages(path):
+    """只增加原调用后的阶段标记，444在板级硬件钩子之前。"""
+    text=path.read_text(encoding='utf-8');old=text
+    for number,anchor in MEIZU_POST_MOUNT_STAGES:
+        assert text.count(anchor)==1
+        indent=anchor[:len(anchor)-len(anchor.lstrip())]
+        marker=indent+'loader_checkpoint(%d);\n' % number
+        if anchor+marker in text:continue
+        assert marker not in text
+        text=text.replace(anchor,anchor+marker,1)
+    if text==old:return False
+    path.write_text(text,encoding='utf-8');return True
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2966,6 +2985,7 @@ def main(argv):
     changed += add_pmap_probes(pmap)
     if bsd is not None:
         changed += add_meizu_mount_return(bsd)
+        changed += add_meizu_post_mount_stages(bsd)
     changed += patch_loader_checkpoint(lret)
 
     vm_text = vm.read_text(encoding="utf-8")
