@@ -101,3 +101,14 @@ card events, command/data/transfer timeouts, frozen and wrapping clocks,
 command/data CRC errors, partial transfer errors, R1 errors, invalid requests
 and byte-address overflow. It rejects unexpected register writes and checks
 that the command is exactly CMD17 with read-only PIO configuration.
+
+
+## 命令线和数据线的复位原语
+
+emmc_sdhci_reset.h/c新增emmc_sdhci_reset_lines，供已供电、有接口时钟且独占访问的标准SDHCI控制器恢复使用。只对0x2f寄存器进行8位访问，允许CMD、DATA及两者组合（2、4、6），拒绝RESET_ALL。
+
+发出复位前即废弃host.sectors和块寻址状态，成功只表示所请求复位位已清除，不能据此认为卡可读。参数错误、复位已忙及初读0xff不会发送复位，也不改host。复位超时或执行后错误保留容量失效状态；轮询有100ms上限和独立次数上限，应对冻结与回绕计时器。调用方须重新检查卡状态、板级恢复约束并枚举，才可恢复CMD17读取。
+
+固定参考af5601ce的MSM驱动仍使用SDHCI标准复位入口，但控制器复位ALL会关卡总线电源，且存在CQE及厂商恢复处理。本模块不实现RESET_ALL、CQE或厂商复位变通；也不替代电源、时钟、引脚、总线宽度/时序、实际卡枚举或XNU块设备注册。尚未接入手机内核，不访问真实MMIO、不发送卡命令、不写存储。
+
+测试覆盖真实8位回调顺序、邻接寄存器保持、复位位完成/不清除、读失败、迟到完成、冻结/回绕计时、容量失效及无效掩码，使用ASan/UBSan、C/C++链接和ARM64独立编译。模型通过不能报告本机控制器或介质已工作。

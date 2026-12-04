@@ -1,0 +1,24 @@
+{
+  "repo": "LineageOS/android_kernel_qcom_sdm660",
+  "ref": "af5601cec903cc8bb58a1f96f0742716af98b021",
+  "files": [
+    {
+      "path": "drivers/mmc/host/sdhci.h",
+      "blob": "622e96bfa88810f975413a9b3f40d092c22728df",
+      "sha256": "511df9defa0fdc168491b25b774c7b343df54df92ae46c57afce549ddf2b20a5",
+      "bytes": 31916
+    },
+    {
+      "path": "drivers/mmc/host/sdhci.c",
+      "blob": "800861df3c72fb8854b15875619ec9b685142778",
+      "sha256": "846e5ea0dd264df5b95a6848245f44b42ed86bfa0d9a7b9ee1d486eda9aeca48",
+      "bytes": 133623
+    },
+    {
+      "path": "drivers/mmc/host/sdhci-msm.c",
+      "blob": "2150d54d2b1454d49bbedb3f7368c24f4b685d47",
+      "sha256": "435931a15e6c249f5275bf03ea744a0937214b8f9f59ad74a38526678467b9d8",
+      "bytes": 183697
+    }
+  ]
+}

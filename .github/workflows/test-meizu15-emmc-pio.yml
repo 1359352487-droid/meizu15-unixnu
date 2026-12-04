@@ -58,3 +58,25 @@ jobs:
           clang --target=aarch64-none-elf -ffreestanding -std=c11 \
             -Wall -Wextra -Werror -O2 -Ikernel/storage/emmc \
             -c kernel/storage/emmc/emmc_identify.c -o /tmp/emmc_identify-arm64.o
+
+      - name: 验证命令线数据线复位的访问宽度、时限和容量失效
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/emmc_sdhci_reset.c \
+            tests/emmc/test_emmc_reset.c -o /tmp/test-emmc-reset
+          /tmp/test-emmc-reset
+      - name: 验证复位接口的C和C++链接
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdhci_reset.c -o /tmp/emmc-reset.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_emmc_reset_cpp.cpp /tmp/emmc-reset.o \
+            -o /tmp/test-emmc-reset-cpp
+          /tmp/test-emmc-reset-cpp
+      - name: 编译独立ARM64复位模块
+        run: |
+          set -euxo pipefail
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdhci_reset.c -o /tmp/emmc-reset-arm64.o
