@@ -1,0 +1,19 @@
+name: test-meizu15-target-cs-query
+on:
+  push:
+    paths:
+      - 'scripts/ci/restore_pmap_cs_configuration.py'
+      - 'scripts/ci/test_pmap_cs_configuration.py'
+      - 'scripts/ci/fixtures/20h392-kern_codesigning.c'
+      - '.github/workflows/test-meizu15-target-cs-query.yml'
+  workflow_dispatch:
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 使用固定版本原始签名查询实现验证共享状态和配置透传
+        run: python3 -B scripts/ci/test_pmap_cs_configuration.py .

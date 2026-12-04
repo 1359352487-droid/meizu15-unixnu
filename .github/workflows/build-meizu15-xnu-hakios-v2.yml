@@ -31,6 +31,7 @@ on:
       - 'scripts/ci/apply_nonapple_guards.py'
       - 'scripts/ci/disable_pan.py'
       - 'scripts/ci/install_sdm660_shim.py'
+      - 'scripts/ci/restore_pmap_cs_configuration.py'
       - 'kernel/sdm660/**'
 
 jobs:
@@ -237,6 +238,11 @@ jobs:
           assert "sdm660_apple_capabilities.s" not in text
           p.write_text(text.rstrip("\n") + "\n" + line)
           PY
+
+      - name: 恢复共享签名状态的配置查询导出
+        run: |
+          python3 meizu15/scripts/ci/test_pmap_cs_configuration.py meizu15
+          python3 meizu15/scripts/ci/restore_pmap_cs_configuration.py "$XNU_SRC"
 
       - name: Restore the target APFS mount lookup interface
         run: python3 meizu15/scripts/ci/restore_vfs_ops_lookup.py "$XNU_SRC"
