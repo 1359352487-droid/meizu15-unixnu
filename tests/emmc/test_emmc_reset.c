@@ -5,6 +5,7 @@
 
 struct model {
     uint64_t time;
+    unsigned pio_accesses;
     uint32_t read_latency;
     unsigned reads, writes, delays, times, clear_after;
     uint8_t reg[0x40], mask;
@@ -42,18 +43,63 @@ static void delay(void *context, uint32_t duration)
     if (!m->frozen) m->time += duration;
 }
 static const struct emmc_sdhci_reset_ops ops = {read8, write8, now, delay};
+/* 有效PIO回调用于证明拒绝源于容量失效，而不是缺失回调。 */
+static uint32_t pio_read32(void *context, uint16_t offset)
+{
+    struct model *m = context;
+    assert(offset == 0x24);
+    ++m->pio_accesses;
+    return 3; /* 控制器忙，允许在复位前验证真实PIO入口。 */
+}
+static void pio_write16(void *context, uint16_t offset, uint16_t value)
+{
+    struct model *m = context;
+    (void)offset; (void)value; ++m->pio_accesses;
+}
+static void pio_write32(void *context, uint16_t offset, uint32_t value)
+{
+    struct model *m = context;
+    (void)offset; (void)value; ++m->pio_accesses;
+}
+static uint64_t pio_now(void *context)
+{
+    struct model *m = context;
+    ++m->pio_accesses; return m->time;
+}
+static void pio_delay(void *context, uint32_t duration)
+{
+    struct model *m = context;
+    (void)duration; ++m->pio_accesses;
+}
+static const struct emmc_pio_ops pio_ops = {
+    pio_read32, pio_write16, pio_write32, pio_now, pio_delay
+};
 static struct emmc_pio_host make_host(struct model *m)
 {
     struct emmc_pio_host h = {0};
     memset(m, 0, sizeof(*m)); m->clear_after = 4;
     m->reg[0x2e] = 0xa5; m->reg[0x30] = 0x5a;
     h.context = m; h.sectors = 1024; h.block_addressed = 1;
+    h.ops = &pio_ops; h.command_timeout_us = 100; h.data_timeout_us = 100;
+    h.poll_interval_us = 10;
     h.phase = EMMC_PIO_TRANSFER; h.last_interrupt_status = 0x12345678;
     h.last_card_status = 0xabcdef;
     return h;
 }
 static void check_scope(struct emmc_pio_host *h, struct model *m)
 {
+    /* 联合调用真实读块实现，检查不同地址均不访问MMIO或污染输出。 */
+    const uint64_t lbas[] = {0, 1023, 1024, UINT64_MAX};
+    struct model saved_model = *m;
+    struct emmc_pio_host saved_host = *h;
+    unsigned char output[512], saved_output[512];
+    memset(output, 0xa7, sizeof(output)); memcpy(saved_output, output, sizeof(output));
+    for (unsigned i = 0; i < sizeof(lbas) / sizeof(lbas[0]); ++i) {
+        assert(emmc_pio_read512(h, lbas[i], output, sizeof(output)) == EMMC_PIO_INVALID);
+        assert(!memcmp(output, saved_output, sizeof(output)));
+        assert(!memcmp(h, &saved_host, sizeof(*h)));
+        assert(!memcmp(m, &saved_model, sizeof(*m)));
+    }
     assert(h->sectors == 0 && !h->block_addressed && m->writes == 1);
     assert(h->last_interrupt_status == 0x12345678 && h->last_card_status == 0xabcdef);
     assert(m->reg[0x2e] == 0xa5 && m->reg[0x30] == 0x5a);
@@ -62,6 +108,14 @@ static void check_scope(struct emmc_pio_host *h, struct model *m)
 }
 int main(void)
 {
+    /* 反例：复位前参数有效，确实能进入PIO并读取PRESENT_STATE。 */
+    {
+        struct model m; struct emmc_pio_host h = make_host(&m);
+        unsigned char output[512], saved[512];
+        memset(output, 0xa7, sizeof(output)); memcpy(saved, output, sizeof(output));
+        assert(emmc_pio_read512(&h, 0, output, sizeof(output)) == EMMC_PIO_BUSY);
+        assert(m.pio_accesses == 1 && !memcmp(output, saved, sizeof(output)));
+    }
     const uint8_t masks[] = {2,4,6};
     for (unsigned i = 0; i < sizeof(masks); ++i) {
         struct model m; struct emmc_pio_host h = make_host(&m);
@@ -121,5 +175,6 @@ int main(void)
         assert(emmc_sdhci_reset_lines(&h,&ops,6,100,0) == EMMC_PIO_INVALID);
         assert(!m.reads && !m.writes);
     }
+    puts("PASS reset-to-PIO integration: valid pre-reset host enters real PIO; all issued reset outcomes invalidate capacity; real CMD17 reads reject with unchanged output/host/model and zero callbacks");
     puts("PASS SDHCI line reset: 8-bit access, masks2/4/6 only, capacity invalidation, completion/error/timeout/frozen/wrap cases, no card command or neighboring register write");
 }
