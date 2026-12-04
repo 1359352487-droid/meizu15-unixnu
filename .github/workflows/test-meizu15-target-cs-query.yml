@@ -5,6 +5,7 @@ on:
       - 'scripts/ci/restore_pmap_cs_configuration.py'
       - 'scripts/ci/test_pmap_cs_configuration.py'
       - 'scripts/ci/fixtures/20h392-kern_codesigning.c'
+      - 'scripts/ci/fixtures/20h392-pmap.h'
       - '.github/workflows/test-meizu15-target-cs-query.yml'
   workflow_dispatch:
 jobs:

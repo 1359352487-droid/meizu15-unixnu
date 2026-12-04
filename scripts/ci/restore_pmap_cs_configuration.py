@@ -6,12 +6,12 @@ SOURCE_SHA256='d7cc913afc0eb99fff6f3efa71099d46d97e0c22bac51d88f8df2806f6c1755b'
 ADAPTER='''
 #if !CODE_SIGNING_MONITOR
 /* 与公开查询共享签名配置及其初始化同步，不创建第二份状态或固定返回值。 */
-code_signing_config_t
+int
 pmap_cs_configuration(void)
 {
 \tcode_signing_config_t config;
 \tcode_signing_configuration(NULL, &config);
-\treturn config;
+\treturn (int)config;
 }
 #endif /* !CODE_SIGNING_MONITOR */
 '''
