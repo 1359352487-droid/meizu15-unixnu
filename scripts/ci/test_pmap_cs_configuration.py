@@ -1,11 +1,14 @@
 """用固定版本真实签名配置函数检查适配器共享状态和非零返回值。"""
 from pathlib import Path
-import hashlib,importlib.util,subprocess,sys,tempfile
+import hashlib,importlib.util,subprocess,sys,tempfile,re
 
 repo=Path(sys.argv[1]).resolve()
 spec=importlib.util.spec_from_file_location('restore',repo/'scripts/ci/restore_pmap_cs_configuration.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 source=(repo/'scripts/ci/fixtures/20h392-kern_codesigning.c').read_text(encoding='utf-8')
+header=(repo/'scripts/ci/fixtures/20h392-pmap.h').read_text(encoding='utf-8')
+prototype=re.findall(r'extern int pmap_cs_configuration\(void\);',header)
+assert len(prototype)==1
 assert hashlib.sha256(source.encode()).hexdigest()==m.SOURCE_SHA256
 start=source.index('void\ncode_signing_configuration(')
 end=source.index('\n#pragma mark Developer Mode',start)
@@ -41,9 +44,9 @@ int main(void){
   code_signing_config_t direct=0xffffffffu;code_signing_monitor_type_t monitor=0xffffffffu;
   code_signing_configuration(&monitor,&direct);
   unsigned before=parses;
-  assert(pmap_cs_configuration()==direct && cs_config==direct && monitor==0);
+  assert((uint32_t)pmap_cs_configuration()==direct && cs_config==direct && monitor==0);
   assert(parses==before && cs_config_set);
-  input_mask=~input_mask;assert(pmap_cs_configuration()==direct && parses==before);
+  input_mask=~input_mask;assert((uint32_t)pmap_cs_configuration()==direct && parses==before);
   // 无论谁先查询，均通过同一公开接口初始化状态。
   cs_config_set=false;cs_config=0;input_mask=mask;parses=0;
   code_signing_config_t first=pmap_cs_configuration();before=parses;
@@ -54,7 +57,7 @@ int main(void){
  const uint32_t configurations[]={1,2,4,8,0x80000000u,0xffffffffu,0x12345678u};
  for(unsigned i=0;i<sizeof(configurations)/sizeof(configurations[0]);i++){
   cs_config_set=true;cs_monitor=0x55;cs_config=configurations[i];parses=0;
-  assert(pmap_cs_configuration()==configurations[i] && cs_config==configurations[i] && cs_monitor==0x55 && parses==0);
+  assert((uint32_t)pmap_cs_configuration()==configurations[i] && cs_config==configurations[i] && cs_monitor==0x55 && parses==0);
  }
  puts("PASS real signing configuration: shared initialization/cache, public query equivalence, nonzero/high bits preserved, no policy mutation");
 }
@@ -66,6 +69,6 @@ with tempfile.TemporaryDirectory(prefix='pmap-cs-query-') as directory:
     assert once.removesuffix(m.ADAPTER)==source
     for development in (0,1):
         p=r/f'model{development}.c';binary=r/f'model{development}'
-        p.write_text(prefix+function+m.ADAPTER+tests,encoding='utf-8')
+        p.write_text(prefix+'\n'+prototype[0]+'\n'+function+m.ADAPTER+tests,encoding='utf-8')
         subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-Wno-unknown-pragmas','-g','-fsanitize=address,undefined',f'-DDEVELOPMENT={development}','-DDEBUG=0','-DCODE_SIGNING_MONITOR=0','-DPMAP_CS_PPL_MONITOR=0',str(p),'-o',str(binary)],check=True)
         subprocess.run([str(binary)],check=True,timeout=8)
