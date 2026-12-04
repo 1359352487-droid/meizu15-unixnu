@@ -2952,6 +2952,48 @@ def add_meizu_mount_tail(path):
     if text==old:return False
     path.write_text(text,encoding='utf-8');return True
 
+MEIZU_SECURE_ROOT_STAGES = [
+ (473, '#if CONFIG_SECURE_BSD_ROOT\n', 'after'),
+ (474, '\tconst OSSymbol   *functionName = OSSymbol::withCStringNoCopy("SecureRootName");\n', 'after'),
+ (475, '\tmatching = IOService::serviceMatching("IOPlatformExpert");\n', 'after'),
+ (476, '\tpe = (IOPlatformExpert *) IOService::waitForMatchingService(matching, 30ULL * kSecondScale);\n', 'before'),
+ (477, '\tpe = (IOPlatformExpert *) IOService::waitForMatchingService(matching, 30ULL * kSecondScale);\n', 'after'),
+ (478, '\tmatching->release();\n', 'after'),
+ (479, '\tassert(pe);\n', 'after'),
+ (480, '\tresult = pe->callPlatformFunction(functionName, false, (void *)rootName, (void *)NULL, (void *)NULL, (void *)NULL);\n', 'after'),
+ (481, '\tOSSafeReleaseNULL(pe);\n', 'after'),
+ (482, '\t\tmdevremoveall();\n', 'after'),
+ (483, '#endif  // CONFIG_SECURE_BSD_ROOT\n', 'before'),
+]
+
+def add_meizu_secure_root(path):
+    """标记真实安全检查边界；保持等待、断言、回调和错误分支。"""
+    text=path.read_text(encoding='utf-8');old=text
+    start=text.index('void\nIOSecureBSDRoot(const char * rootName)\n{\n')
+    end=text.index('\nvoid *\nIOBSDRegistryEntryForDeviceTree',start)
+    body=text[start:end]
+    for number,anchor,where in MEIZU_SECURE_ROOT_STAGES:
+        assert body.count(anchor)==1,(number,body.count(anchor))
+        indent='\t' if anchor.startswith('#') else anchor[:len(anchor)-len(anchor.lstrip())]
+        marker=indent+'loader_checkpoint(%d);\n' % number
+        patched=anchor+marker if where=='after' else marker+anchor
+        if patched in body:continue
+        assert marker not in body
+        body=body.replace(anchor,patched,1)
+    updated=text[:start]+body+text[end:]
+    if updated==old:return False
+    path.write_text(updated,encoding='utf-8');return True
+
+def add_meizu_mount_return_boundary(path):
+    """记录原生挂载调用返回，不修改真实err。"""
+    text=path.read_text(encoding='utf-8')
+    anchor='\t\terr = vfs_mountroot();\n'
+    marker='\t\tloader_checkpoint(472);\n'
+    if anchor+marker in text:return False
+    assert text.count(anchor)==1
+    path.write_text(text.replace(anchor,anchor+marker,1),encoding='utf-8');return True
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3062,6 +3104,8 @@ def main(argv):
     if bsd is not None:
         changed += add_meizu_mount_return(bsd)
         changed += add_meizu_post_mount_stages(bsd)
+        changed += add_meizu_mount_return_boundary(bsd)
+    changed += add_meizu_secure_root(iofind)
     changed += add_meizu_mount_dispatch(find(root, "bsd/vfs/vfs_subr.c"))
     changed += add_meizu_mount_tail(find(root, "bsd/vfs/vfs_subr.c"))
     changed += patch_loader_checkpoint(lret)

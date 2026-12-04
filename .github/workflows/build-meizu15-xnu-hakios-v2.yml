@@ -194,6 +194,14 @@ jobs:
           ls xnu-deps 2>/dev/null | head -20
         continue-on-error: true
 
+      - name: 验证并记录补丁后的关键构建输入
+        id: provenance_before
+        run: |
+          python3 -B meizu15/tools/diagnostics/test_provenance.py
+          python3 -B meizu15/tools/diagnostics/record_kernel_provenance.py \
+            --project-root meizu15 --hakios-root hakios --phase before-build \
+            --output /tmp/meizu15-kernel-provenance-before.json
+
       - name: Build the kernel
         working-directory: hakios
         env:
@@ -205,6 +213,13 @@ jobs:
           echo "=== artefacts ==="
           ls -la hakios-kernel 2>/dev/null || echo "(no hakios-kernel)"
           find . -name 'mach.development*' 2>/dev/null | head -5
+
+      - name: 记录链接成品与构建后的关键输入
+        if: ${{ always() && steps.provenance_before.outcome == 'success' }}
+        run: |
+          python3 -B meizu15/tools/diagnostics/record_kernel_provenance.py \
+            --project-root meizu15 --hakios-root hakios --phase after-build \
+            --discover-kernel --output /tmp/meizu15-kernel-provenance-after.json
 
       - name: Pack the payload volume (kernel + ADT)
         run: |
@@ -294,3 +309,11 @@ jobs:
             /tmp/unixnu-esp.img.gz
             /tmp/kernel.macho.gz
           if-no-files-found: warn
+
+      - name: 保存内核来源记录
+        if: ${{ always() && steps.provenance_before.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: meizu15-kernel-provenance
+          path: /tmp/meizu15-kernel-provenance-*.json
+          if-no-files-found: error
