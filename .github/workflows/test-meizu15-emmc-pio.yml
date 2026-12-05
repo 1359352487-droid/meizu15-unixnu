@@ -178,3 +178,22 @@ jobs:
           /tmp/test-glink-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_layout.c -o /tmp/rpm-glink-layout-arm64.o
+
+      - name: 验证RPM请求等待的真实编解码、超时及重连隔离
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_message_codec.c \
+            kernel/storage/emmc/rpm_exchange.c tests/emmc/test_rpm_exchange.c -o /tmp/test-rpm-exchange
+          /tmp/test-rpm-exchange
+      - name: 验证RPM等待接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_exchange.c -o /tmp/rpm-exchange.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_rpm_exchange_cpp.cpp \
+            /tmp/rpm-exchange.o /tmp/rpm-message.o -o /tmp/test-rpm-exchange-cpp
+          /tmp/test-rpm-exchange-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_exchange.c -o /tmp/rpm-exchange-arm64.o

@@ -1,0 +1,14 @@
+{
+  "reference_implementation": "LineageOS/android_kernel_qcom_sdm660/drivers/rpmsg/rpm-smd.c",
+  "reference_revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+  "reference_provenance": "../rpm-codec-reference.json",
+  "codec_sha256": "c1f1574892fc2dec9e0d21bbd9d8c8fca54144e74b9813838ac1a65242460b32",
+  "differences": [
+    "本库新写有界等待，不照搬wait_for_completion无限等待",
+    "未知/迟到消息ID不作为成功",
+    "ID消耗后不回收、不回绕，重连代次变化终止请求",
+    "完整匹配NACK明确返回远端失败"
+  ],
+  "scope": "专用单请求消息通道的等待状态机；无真实GLINK或供电提供者",
+  "hardware_verified": false
+}
