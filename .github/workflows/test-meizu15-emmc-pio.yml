@@ -276,3 +276,27 @@ jobs:
           /tmp/test-fifo-rx-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_fifo_rx.c -o /tmp/rpm-glink-fifo-rx-arm64.o
+
+      - name: 验证真实GLINK收发握手与RPM等待器完整连接
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_glink_transport.c \
+            kernel/storage/emmc/rpm_glink_fifo_rx.c kernel/storage/emmc/rpm_glink_fifo_tx.c \
+            kernel/storage/emmc/rpm_glink_frame.c kernel/storage/emmc/rpm_glink_layout.c \
+            kernel/storage/emmc/rpm_glink_channel.c kernel/storage/emmc/rpm_exchange.c \
+            kernel/storage/emmc/rpm_message_codec.c tests/emmc/test_glink_transport.c -o /tmp/test-glink-transport
+          /tmp/test-glink-transport
+      - name: 验证GLINK传输连接接口的C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_transport.c -o /tmp/rpm-glink-transport.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_glink_transport_cpp.cpp /tmp/rpm-glink-transport.o \
+            /tmp/rpm-glink-fifo-rx.o /tmp/rpm-glink-fifo-tx.o \
+            /tmp/rpm-glink-frame.o /tmp/rpm-glink-channel.o /tmp/rpm-glink-layout.o \
+            -o /tmp/test-glink-transport-cpp
+          /tmp/test-glink-transport-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_transport.c -o /tmp/rpm-glink-transport-arm64.o
