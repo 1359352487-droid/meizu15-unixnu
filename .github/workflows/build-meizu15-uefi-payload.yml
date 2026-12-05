@@ -47,6 +47,7 @@ on:
       - 'scripts/ci/**'
       - 'inputs/**'
       - 'tests/diagnostics/**'
+      - 'tools/console-user-probe/**'
       - '.github/workflows/build-meizu15-uefi-payload.yml'
 
 jobs:
@@ -59,6 +60,21 @@ jobs:
         with:
           path: meizu15
 
+      - uses: actions/cache/restore@v4
+        with:
+          path: /opt/unixnu-linux
+          key: unixnu-linux-toolchain-Linux-v1
+          fail-on-cache-miss: true
+      - name: 构建并验证真实控制台用户程序
+        run: |
+          set -euxo pipefail
+          compiler=/opt/unixnu-linux/CommandLineTools/usr/bin/clang
+          linker=/opt/unixnu-linux/CommandLineTools/usr/bin/ld
+          "$compiler" -target arm64-apple-ios16.0 -c meizu15/tools/console-user-probe/user-console-probe.S -o /tmp/console-probe.o
+          "$linker" -arch arm64 -static -e _start -platform_version ios 16.0 16.0 -adhoc_codesign -o meizu15/inputs/launchd.macho /tmp/console-probe.o
+          python3 meizu15/tools/console-user-probe/verify_user_probe.py meizu15/inputs/launchd.macho --output /tmp/console-probe-signature.json
+          python3 -m pip install --quiet --break-system-packages unicorn==2.1.4
+          python3 meizu15/tools/console-user-probe/test_probe_execution.py meizu15/inputs/launchd.macho --output /tmp/console-probe-execution.json
       - name: 验证实际系统调用日志窗口边界
         run: |
           cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
@@ -243,6 +259,21 @@ jobs:
         with:
           path: meizu15
 
+      - uses: actions/cache/restore@v4
+        with:
+          path: /opt/unixnu-linux
+          key: unixnu-linux-toolchain-Linux-v1
+          fail-on-cache-miss: true
+      - name: 构建并验证真实控制台用户程序
+        run: |
+          set -euxo pipefail
+          compiler=/opt/unixnu-linux/CommandLineTools/usr/bin/clang
+          linker=/opt/unixnu-linux/CommandLineTools/usr/bin/ld
+          "$compiler" -target arm64-apple-ios16.0 -c meizu15/tools/console-user-probe/user-console-probe.S -o /tmp/console-probe.o
+          "$linker" -arch arm64 -static -e _start -platform_version ios 16.0 16.0 -adhoc_codesign -o meizu15/inputs/launchd.macho /tmp/console-probe.o
+          python3 meizu15/tools/console-user-probe/verify_user_probe.py meizu15/inputs/launchd.macho --output /tmp/console-probe-signature.json
+          python3 -m pip install --quiet --break-system-packages unicorn==2.1.4
+          python3 meizu15/tools/console-user-probe/test_probe_execution.py meizu15/inputs/launchd.macho --output /tmp/console-probe-execution.json
       - name: 验证实际系统调用日志窗口边界
         run: |
           cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
