@@ -25,6 +25,7 @@ assert hashlib.sha256(clean.encode()).hexdigest()==expected
 assert clean.count('\tIOLibInit();\n')==1 and clean.count('\tOSlibkernInit();\n')==1
 generic=m.find(root,'iokit/Kernel/GenericARMPE.cpp').read_text(encoding='utf-8')
 assert all(line not in generic for line in m.MEIZU_MINI_STARTS)
+generic=''.join(line for line in generic.splitlines(True) if not re.fullmatch(r'[ \t]*loader_checkpoint\((?:49[5-9]|5[0-2][0-9])\);\n',line) and line!='extern "C" void loader_checkpoint(uint64_t);\n')
 assert hashlib.sha256(generic.encode()).hexdigest()=='8794042c6e6b3663cc14ab86adba470bfdcbbe01f0621718eb1d2329260f5497'
 assert 'registerService();' in generic and 'ml_processor_register' in generic and 'processor_start' in generic
 print('PASS actual native IOKit restoration: one cold runtime/DT owner, matching after lockdown, native InitIOKit unchanged except markers, only Mini startup calls removed; no runtime proof')

@@ -3064,6 +3064,91 @@ def propagate_meizu_cpu_start_status(path):
 MEIZU_SECUREDT_PREVIOUS = '\tarm_vm_physmap_slide(temp_ptov_table, (args->topOfKernelData - gPhysBase + gVirtBase),\n\t    real_avail_end - args->topOfKernelData, AP_RWNA, ARM64_GRANULE_ALLOW_BLOCK | ARM64_GRANULE_ALLOW_HINT); // rest of physmem\n\t/*\n\t * No PE_slide_devicetree() in this (non-XNU_MONITOR) arm, so nothing rebased the\n\t * blob the loader handed over as a physical address. Point SecureDT at the\n\t * physmap alias: args->deviceTreeP is that physical address, and\n\t * gVirtBase - gPhysBase is the offset phystokv() uses.\n\t */\n\tSecureDTInit((void const *)((uintptr_t)args->deviceTreeP + (gVirtBase - gPhysBase)),\n\t    (size_t)args->deviceTreeLength);\n'
 SECUREDT_PATCH = '\tarm_vm_physmap_slide(temp_ptov_table, (args->topOfKernelData - gPhysBase + gVirtBase),\n\t    real_avail_end - args->topOfKernelData, AP_RWNA, ARM64_GRANULE_ALLOW_BLOCK | ARM64_GRANULE_ALLOW_HINT); // rest of physmem\n\t/* 同步平台专家与SecureDT两处基址，保持原生IOKit的DT输入有效。 */\n\tPE_slide_devicetree((vm_offset_t)(gVirtBase - gPhysBase));\n'
 
+MEIZU_MATCHING_MARKERS = {
+ 'start': [
+  (495, 'void\nStartIOKitMatching(void)\n{\n', 'after'),
+  (496, '\tbool ok = gRootNub->startIOServiceMatching();\n', 'before'),
+  (497, '\tbool ok = gRootNub->startIOServiceMatching();\n', 'after'),
+ ],
+ 'device': [
+  (499, 'bool\nIOPlatformExpertDevice::startIOServiceMatching(void)\n{\n', 'after'),
+  (500, '\tworkLoop = IOWorkLoop::workLoop();\n', 'after'),
+  (501, '\tregisterService();\n', 'before'),
+  (502, '\tregisterService();\n', 'after'),
+ ],
+ 'platform': [
+  (503, 'bool\nGenericARMPE::start(IOService * provider)\n{\n', 'after'),
+  (504, '\tIOLog("GenericARMPE: platform \\"%s\\"\\n", provider->getName());\n', 'before'),
+  (505, '\tOSIterator * iter = getChildIterator(gIOServicePlane);\n', 'before'),
+  (506, '\tOSIterator * iter = getChildIterator(gIOServicePlane);\n', 'after'),
+  (507, '\t\t\t\tif (cpu->start(nub)) {\n', 'before'),
+  (508, '\t\t\t\t\tcount++;\n', 'after'),
+  (509, '\t\tml_set_max_cpus(count);\n', 'before'),
+  (510, '\t\tml_set_max_cpus(count);\n', 'after'),
+  (511, '\t\t\tpsci_smp_init();\n', 'before'),
+  (512, '\t\t\tpsci_smp_init();\n', 'after'),
+  (513, '\t\tcpus[master_cpu]->run();\n', 'before'),
+  (514, '\t\tcpus[master_cpu]->run();\n', 'after'),
+  (517, '\tregisterService();\n', 'before'),
+  (518, '\tregisterService();\n', 'after'),
+  (519, '\treturn true;\n', 'before'),
+ ],
+ 'cpu': [
+  (520, 'bool\nGenericARMCPU::start(IOService * provider)\n{\n', 'after'),
+  (521, '\tconst ml_topology_cpu_t * topology = &ml_get_topology_info()->cpus[cpu];\n', 'before'),
+  (522, '\tif (ml_processor_register(&info, &machProcessor, &ipi_handler, &pmi_handler) != KERN_SUCCESS) {\n', 'before'),
+  (523, '\tsetCPUState(kIOCPUStateUninitalized);\n', 'before'),
+  (524, '\tregisterService();\n', 'before'),
+  (525, '\tregisterService();\n', 'after'),
+ ],
+ 'run': [
+  (526, '\tprocessor_start(machProcessor);\n', 'before'),
+  (527, '\tprocessor_start(machProcessor);\n', 'after'),
+ ],
+ 'initcpu': [
+  (528, 'void\nGenericARMCPU::initCPU(bool boot)\n{\n', 'after'),
+  (529, '\tsetCPUState(kIOCPUStateRunning);\n', 'after'),
+ ],
+}
+
+def trace_meizu_native_matching(iostart, platform, generic):
+    """只添加真实匹配/平台/CPU边界，不改返回值、启动策略或线程模型。"""
+    def region(path, signature, closing, markers, secondary=False):
+        text=path.read_text(encoding='utf-8');old=text
+        start=text.index(signature);end=text.index(closing,start)
+        body=text[start:end]
+        for number,anchor,where in markers:
+            assert body.count(anchor)==1,(number,body.count(anchor))
+            indent='\t' if '::' in anchor or anchor.startswith('void\n') else anchor[:len(anchor)-len(anchor.lstrip())]
+            marker=indent+'loader_checkpoint(%d);\n' % number
+            patched=anchor+marker if where=='after' else marker+anchor
+            if patched in body:continue
+            assert marker not in body
+            body=body.replace(anchor,patched,1)
+        if secondary:
+            lines=[line for line in body.splitlines(True) if line.strip()=='cpus[number]->run();']
+            assert len(lines)==2
+            for line in lines:
+                indent=line[:len(line)-len(line.lstrip())]
+                before=indent+'loader_checkpoint(515);\n';after=indent+'loader_checkpoint(516);\n'
+                if before+line+after not in body:body=body.replace(line,before+line+after,1)
+        text=text[:start]+body+text[end:]
+        declaration='extern "C" void loader_checkpoint(uint64_t);\n'
+        if declaration not in text:
+            include='#include <IOKit/IOPlatformExpert.h>\n'
+            assert text.count(include)==1
+            text=text.replace(include,include+declaration,1)
+        if text==old:return False
+        path.write_text(text,encoding='utf-8');return True
+    changed=region(iostart,'void\nStartIOKitMatching(void)\n{\n','\nvoid\nIORegistrySetOSBuildVersion',MEIZU_MATCHING_MARKERS['start'])
+    changed|=region(platform,'bool\nIOPlatformExpertDevice::startIOServiceMatching(void)\n{\n','\nIOWorkLoop *\nIOPlatformExpertDevice::getWorkLoop',MEIZU_MATCHING_MARKERS['device'])
+    changed|=region(generic,'bool\nGenericARMPE::start(IOService * provider)\n{\n','\n/*\n * The time of day.',MEIZU_MATCHING_MARKERS['platform'],True)
+    changed|=region(generic,'bool\nGenericARMCPU::start(IOService * provider)\n{\n','\n/*\n * The boot processor:',MEIZU_MATCHING_MARKERS['cpu'])
+    changed|=region(generic,'void\nGenericARMCPU::run(void)\n{\n','\n/* On the processor itself, with its interrupts off',MEIZU_MATCHING_MARKERS['run'])
+    changed|=region(generic,'void\nGenericARMCPU::initCPU(bool boot)\n{\n','\n/* On the processor itself, at the end',MEIZU_MATCHING_MARKERS['initcpu'])
+    return changed
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3178,6 +3263,7 @@ def main(argv):
     changed += add_meizu_secure_root(iofind)
     changed += restore_meizu_native_iokit(kstartup, find(root, "iokit/Kernel/IOStartIOKit.cpp"), find(root, "iokit/Kernel/GenericARMPE.cpp"))
     changed += propagate_meizu_cpu_start_status(cpu)
+    changed += trace_meizu_native_matching(find(root, "iokit/Kernel/IOStartIOKit.cpp"), find(root, "iokit/Kernel/IOPlatformExpert.cpp"), find(root, "iokit/Kernel/GenericARMPE.cpp"))
     changed += add_meizu_mount_dispatch(find(root, "bsd/vfs/vfs_subr.c"))
     changed += add_meizu_mount_tail(find(root, "bsd/vfs/vfs_subr.c"))
     changed += patch_loader_checkpoint(lret)
