@@ -1,10 +1,11 @@
-"""执行真实Mach-O机器码，在SVC边界注入内核返回；不模拟为真机结果。"""
+"""执行实际Mach-O机器码验证控制流与ABI；注入返回不代表真机休眠或稳定性。"""
 from pathlib import Path
 import argparse
+import hashlib
 import json
 import struct
 from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM, UC_HOOK_INTR, UC_HOOK_CODE
-from unicorn.arm64_const import UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2, UC_ARM64_REG_X16, UC_ARM64_REG_PC, UC_ARM64_REG_SP, UC_ARM64_REG_NZCV
+from unicorn.arm64_const import UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X4, UC_ARM64_REG_X16, UC_ARM64_REG_SP, UC_ARM64_REG_NZCV
 
 
 def image(path):
@@ -22,58 +23,83 @@ def image(path):
     return segments,pc
 
 
-def execute(path,opened_fd,open_errno=0,dup_errno=0,write_errno=0):
+def execute(path, fd=0, failure=None):
     segments,pc=image(path);uc=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
     for address,span,raw in segments:
         uc.mem_map(address,span);uc.mem_write(address,raw)
     uc.mem_map(0x700000000,0x10000);uc.reg_write(UC_ARM64_REG_SP,0x70000fff0)
-    calls=[];stopped=[]
-    def result(value,error):
-        uc.reg_write(UC_ARM64_REG_X0,value)
-        uc.reg_write(UC_ARM64_REG_X1,0)
-        uc.reg_write(UC_ARM64_REG_NZCV,(1<<29) if error else 0)
+    calls=[];writes=[];counts={};stopped=[];faults=[]
+    regs=(UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3,UC_ARM64_REG_X4)
     def syscall(_uc,interrupt,_context):
         assert interrupt==2
         number=uc.reg_read(UC_ARM64_REG_X16)
-        args=tuple(uc.reg_read(reg) for reg in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2))
-        calls.append((number,args))
+        args=tuple(uc.reg_read(reg) for reg in regs)
+        counts[number]=counts.get(number,0)+1
+        occurrence=counts[number];calls.append(number)
         if number==5:
             assert len(calls)==1 and bytes(uc.mem_read(args[0],13))==b'/dev/console\0'
-            assert args[1:]==(1,0)
-            result(open_errno if open_errno else opened_fd,open_errno)
+            assert args[1:3]==(1,0)
+            value=fd
         elif number==90:
-            assert not open_errno and args[:2]==(opened_fd,1)
-            result(dup_errno if dup_errno else 1,dup_errno)
+            assert args[:2]==(fd,1);value=1
+        elif number==20:
+            assert calls==[5,90,20];value=1
         elif number==4:
-            if open_errno:assert args==((1<<64)-1,open_errno,0)
-            elif dup_errno:assert args==((1<<64)-2,dup_errno,0)
-            else:
-                assert args[0]==1 and args[2]==6
-                assert bytes(uc.mem_read(args[1],6))==b'M15OK\n'
-            result(write_errno if write_errno else 6,write_errno)
-        else:raise AssertionError(('禁止未声明调用或PID1退出',number,args))
+            assert args[0]==1 and args[2] in (11,26)
+            payload=bytes(uc.mem_read(args[1],args[2]));writes.append(payload);value=args[2]
+        elif number==93:
+            assert args[:4]==(0,0,0,0) and args[4]!=0
+            assert bytes(uc.mem_read(args[4],16))==struct.pack('<QQ',1,0)
+            # 模拟内核可能消耗用户结构，下一次调用必须重新初始化。
+            uc.mem_write(args[4],bytes(16));value=0
+        else:raise AssertionError(('禁止额外调用或PID1退出',number,args))
+        error=False
+        if failure and (number,occurrence)==failure[:2]:
+            value,error=failure[2:];faults.append((number,occurrence))
+        # 干扰临时寄存器以验证程序不依赖跨系统调用保存的临时值。
+        for reg in regs[1:]:uc.reg_write(reg,0xdeadbeef)
+        uc.reg_write(UC_ARM64_REG_X0,value)
+        uc.reg_write(UC_ARM64_REG_X1,0)
+        uc.reg_write(UC_ARM64_REG_NZCV,(1<<29) if error else 0)
     def loop(_uc,address,size,_context):
-        if calls and calls[-1][0]==4:
-            instruction=bytes(uc.mem_read(address,size))
-            assert instruction==b'\x00\x00\x00\x14','write之后应进入用户态驻留循环'
+        if bytes(uc.mem_read(address,size))==b'\x00\x00\x00\x14':
             stopped.append(address);uc.emu_stop()
     uc.hook_add(UC_HOOK_INTR,syscall);uc.hook_add(UC_HOOK_CODE,loop)
-    uc.emu_start(pc,0,count=128)
-    assert stopped and calls[-1][0]==4
-    expected=[5,4] if open_errno else [5,90,4]
-    assert [call[0] for call in calls]==expected
-    return {'opened_fd':opened_fd,'open_errno':open_errno,'dup_errno':dup_errno,
-            'write_errno':write_errno,'syscalls':expected,'write_entry':hex(stopped[0]-4),
-            'write_saved_PC':hex(stopped[0]),'PID1_exit':False}
+    uc.emu_start(pc,0,count=30000)
+    assert stopped,'必须进入用户态驻留，不能退出PID1或无限打印'
+    if failure:
+        assert len(faults)==1
+        assert writes[-1].startswith(b'M15ERR ') and writes[-1].endswith(b'\n')
+        stage={5:b'O',90:b'D',20:b'P',4:b'W',93:b'S'}[failure[0]]
+        assert writes[-1]==b'M15ERR '+stage+b' '+f'{failure[2]:016x}'.encode()+b'\n'
+        assert not any(w==b'M15PASS 60\n' for w in writes[:-1]) or failure[:2]==(4,62)
+        # 失败之后仅能尝试一次诊断输出，不得继续计数、休眠或宣称通过。
+        failed_at=None
+        seen=0
+        for i,n in enumerate(calls):
+            if n==failure[0]:seen+=1
+            if n==failure[0] and seen==failure[1]:failed_at=i;break
+        assert calls[failed_at+1:]==[4]
+    else:
+        assert calls[:3]==[5,90,20] and counts[93]==60 and counts[4]==62
+        assert writes==[f'M15LIVE {n:02d}\n'.encode() for n in range(61)]+[b'M15PASS 60\n']
+        assert calls[3:]==[v for _ in range(60) for v in (4,93)]+[4,4]
+    return {'fd':fd,'injected_failure':failure,'calls':len(calls),
+            'sleep_requests':counts.get(93,0),'last_output':writes[-1].decode().strip(),
+            'PID1_exit':False,'native_time_verified':False}
 
 
 def verify(path):
-    cases=[execute(path,fd) for fd in (0,1,2,7,100)]
-    cases.extend(execute(path,0,open_errno=error) for error in (2,6,13,19,24))
-    cases.extend(execute(path,0,dup_errno=error) for error in (9,13,24))
-    cases.extend(execute(path,0,write_errno=error) for error in (5,6,9))
-    print('PASS console probe machine code: open/dup2/write, fd0/fd1/other, carry errors, exact arguments, no PID1 exit')
-    return {'cases':cases,'machine_code_execution':True,'hardware_verified':False}
+    cases=[execute(path,fd=fd) for fd in (0,1,7,100)]
+    failures=[(5,1,13,True),(90,1,9,True),(90,1,2,False),
+        (20,1,38,True),(20,1,2,False),(4,1,9,True),(4,1,10,False),
+        (4,2,5,True),(4,61,10,False),(4,62,5,True),(4,62,10,False),
+        (93,1,4,True),(93,1,22,True),(93,1,1,False),(93,30,4,True),(93,60,4,True)]
+    cases.extend(execute(path,failure=f) for f in failures)
+    print('PASS live probe machine code: checked PID1, exact select93 ABI, 60 waits, 61 ordered markers, errno/short-write rejection, no PID1 exit')
+    return {'sha256':hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+        'cases':cases,'machine_code_execution':True,'hardware_verified':False,
+        'scope':'只验证实际机器码在注入系统调用返回时的控制流，真实时间、中断、调度和稳定性须真机确认'}
 
 
 if __name__=='__main__':
