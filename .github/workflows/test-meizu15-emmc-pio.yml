@@ -300,3 +300,22 @@ jobs:
           /tmp/test-glink-transport-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_transport.c -o /tmp/rpm-glink-transport-arm64.o
+
+      - name: 验证真实TOC目录只读双捕获及失效隔离
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_glink_toc_capture.c \
+            kernel/storage/emmc/rpm_glink_layout.c tests/emmc/test_toc_capture.c -o /tmp/test-toc-capture
+          /tmp/test-toc-capture
+      - name: 验证TOC捕获接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_toc_capture.c -o /tmp/rpm-glink-toc-capture.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_toc_capture_cpp.cpp /tmp/rpm-glink-toc-capture.o \
+            /tmp/rpm-glink-layout.o -o /tmp/test-toc-capture-cpp
+          /tmp/test-toc-capture-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_toc_capture.c -o /tmp/rpm-glink-toc-capture-arm64.o
