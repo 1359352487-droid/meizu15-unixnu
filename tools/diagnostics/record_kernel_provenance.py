@@ -7,7 +7,7 @@ SOURCE_PATHS=(
  'bsd/kern/bsd_init.c','bsd/vfs/vfs_subr.c','bsd/vfs/vfs_init.c',
  'bsd/miscfs/devfs/devfs_vfsops.c','bsd/miscfs/mockfs/mockfs_vfsops.c',
  'iokit/Kernel/IODeviceTreeSupport.cpp','iokit/bsddev/IOKitBSDInit.cpp',
- 'iokit/Kernel/IOStartIOKit.cpp','iokit/Kernel/GenericARMPE.cpp',
+ 'iokit/Kernel/IOStartIOKit.cpp','iokit/Kernel/GenericARMPE.cpp','iokit/Kernel/IOPlatformExpert.cpp',
  'osfmk/arm64/gic_v3_irq.c','osfmk/arm64/loader_return.c','osfmk/kern/startup.c',
  'osfmk/arm64/cpu.c','osfmk/arm64/arm_vm_init.c','pexpert/arm/pe_init.c',
  'osfmk/mach/arm/vm_param.h','pexpert/pexpert/arm64/board_config.h',
