@@ -1662,31 +1662,28 @@ BSD_AUTOCONF_STOPS = [
 #   pseudo-device initializers, IOKitBSDInit, dtrace_postinit, ... , inittodr,
 #   checkpoint(149), ... VFS_ROOT ..., checkpoint(151), vfs_mountroot
 #
-# bsd_autoconf() is inlined into that stream. The pre-skip image calls kminit()
-# immediately before 175; the post-skip image still contains 175. kminit()
-# loads kernel modules, and the mockfs test root does not need any.
-def skip_kminit(path):
-    """Leave kminit() out of bsd_init()."""
-    text = path.read_text(encoding="utf-8")
-    if "meizu15: kminit() never returns" in text:
-        print("  kminit already skipped")
-        return False
-    old = "\tkminit();\n"
-    if text.count(old) != 1:
-        print("  kminit skip: anchor found %d time(s), left alone" % text.count(old))
-        return False
-    new = """\t/*
-\t * meizu15: kminit() never returns here.
-\t *
-\t * The call map puts kminit() immediately before checkpoint 175.
-\t * Keeping the probe lets us test whether bypassing the module loader
-\t * advances this mockfs bring-up.
-\t */
-\t/* kminit(); */
+# kminit在ARM实现中分配默认控制台tty，并非模块加载器。
+# 恢复原始调用；早期未返回的历史观察不能作为永久跳过初始化的依据。
+def restore_meizu_kminit(path):
+    """恢复唯一的原生kminit调用，保留既有175返回后检查点。"""
+    text=path.read_text(encoding='utf-8')
+    legacy="""	/*
+	 * meizu15: kminit() never returns here.
+	 *
+	 * The call map puts kminit() immediately before checkpoint 175.
+	 * Keeping the probe lets us test whether bypassing the module loader
+	 * advances this mockfs bring-up.
+	 */
+	/* kminit(); */
 """
-    path.write_text(text.replace(old, new, 1), encoding="utf-8")
-    print("  kminit() skipped in bsd_init()")
-    return True
+    call='\tkminit();\n'
+    if legacy in text:
+        assert text.count(legacy)==1 and text.count(call)==0
+        text=text.replace(legacy,call,1)
+        path.write_text(text,encoding='utf-8')
+        return True
+    assert text.count(call)==1,'必须保留唯一的原生kminit调用，不接受未知替代实现'
+    return False
 
 
 def add_bsd_autoconf_stops(path):
@@ -3305,7 +3302,7 @@ def main(argv):
         changed += skip_decmpfs_init(vfsinit)
     if bsd is not None:
         changed += add_bsd_autoconf_stops(bsd)
-        changed += skip_kminit(bsd)
+        changed += restore_meizu_kminit(bsd)
     changed += skip_pe_lockdown_iokit(kstartup)
     changed += keep_loader_log_memory(avm)
     changed += skip_kperf_init_early(kstartup)

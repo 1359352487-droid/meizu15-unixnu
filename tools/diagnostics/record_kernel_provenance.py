@@ -6,6 +6,7 @@ import argparse,subprocess,hashlib,json,re,struct
 SOURCE_PATHS=(
  'bsd/kern/bsd_init.c','bsd/vfs/vfs_subr.c','bsd/vfs/vfs_init.c',
  'bsd/kern/kern_exec.c','bsd/dev/arm/systemcalls.c',
+ 'bsd/dev/arm/cons.c','bsd/dev/arm/km.c',
  'bsd/miscfs/devfs/devfs_vfsops.c','bsd/miscfs/mockfs/mockfs_vfsops.c',
  'iokit/Kernel/IODeviceTreeSupport.cpp','iokit/bsddev/IOKitBSDInit.cpp',
  'iokit/Kernel/IOStartIOKit.cpp','iokit/Kernel/GenericARMPE.cpp','iokit/Kernel/IOPlatformExpert.cpp',
