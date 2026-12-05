@@ -659,17 +659,17 @@ def add_sp_measure(path):
 
 
 def add_secure_dt_reinit(path):
-    """Point SecureDT at the physmap alias once the physmap exists."""
-    text = path.read_text(encoding="utf-8")
-    if "SecureDTInit((void const *)((uintptr_t)args->deviceTreeP" in text:
-        print("  SecureDT reinit already present")
-        return False
-    if text.count(SECUREDT_ANCHOR) != 1:
-        raise SystemExit("%s: expected one PE_slide_devicetree block, found %d"
-                         % (path, text.count(SECUREDT_ANCHOR)))
-    path.write_text(text.replace(SECUREDT_ANCHOR, SECUREDT_PATCH, 1), encoding="utf-8")
-    print("  SecureDTInit() after PE_slide_devicetree()")
-    return True
+    """非监控构建也保持PE与SecureDT共享同一个物理映射根地址。"""
+    text=path.read_text(encoding='utf-8')
+    if SECUREDT_PATCH in text:return False
+    if MEIZU_SECUREDT_PREVIOUS in text:
+        assert text.count(MEIZU_SECUREDT_PREVIOUS)==1
+        text=text.replace(MEIZU_SECUREDT_PREVIOUS,SECUREDT_PATCH,1)
+    else:
+        assert text.count(SECUREDT_ANCHOR)==1
+        assert 'SecureDTInit((void const *)((uintptr_t)args->deviceTreeP' not in text
+        text=text.replace(SECUREDT_ANCHOR,SECUREDT_PATCH,1)
+    path.write_text(text,encoding='utf-8');return True
 
 
 # osfmk/arm/arm_init.c, the stretch between checkpoint 20 (PE_create_console) and
@@ -3059,6 +3059,10 @@ def propagate_meizu_cpu_start_status(path):
     body=body.replace(MEIZU_CPU_START_OLD,MEIZU_CPU_START_NEW,1)
     path.write_text(text[:start]+body+text[end:],encoding='utf-8');return True
 
+
+# 非监控构建同样使用原生双基址重定位；不能只更新SecureDT。
+MEIZU_SECUREDT_PREVIOUS = '\tarm_vm_physmap_slide(temp_ptov_table, (args->topOfKernelData - gPhysBase + gVirtBase),\n\t    real_avail_end - args->topOfKernelData, AP_RWNA, ARM64_GRANULE_ALLOW_BLOCK | ARM64_GRANULE_ALLOW_HINT); // rest of physmem\n\t/*\n\t * No PE_slide_devicetree() in this (non-XNU_MONITOR) arm, so nothing rebased the\n\t * blob the loader handed over as a physical address. Point SecureDT at the\n\t * physmap alias: args->deviceTreeP is that physical address, and\n\t * gVirtBase - gPhysBase is the offset phystokv() uses.\n\t */\n\tSecureDTInit((void const *)((uintptr_t)args->deviceTreeP + (gVirtBase - gPhysBase)),\n\t    (size_t)args->deviceTreeLength);\n'
+SECUREDT_PATCH = '\tarm_vm_physmap_slide(temp_ptov_table, (args->topOfKernelData - gPhysBase + gVirtBase),\n\t    real_avail_end - args->topOfKernelData, AP_RWNA, ARM64_GRANULE_ALLOW_BLOCK | ARM64_GRANULE_ALLOW_HINT); // rest of physmem\n\t/* 同步平台专家与SecureDT两处基址，保持原生IOKit的DT输入有效。 */\n\tPE_slide_devicetree((vm_offset_t)(gVirtBase - gPhysBase));\n'
 
 def main(argv):
     if len(argv) < 2:
