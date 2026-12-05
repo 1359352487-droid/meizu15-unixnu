@@ -141,3 +141,22 @@ jobs:
           /tmp/test-emmc-power-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdm660_power.c -o /tmp/emmc-power-arm64.o
+
+      - name: 验证RPM双版本请求与匹配应答编解码
+        run: |
+          set -euxo pipefail
+          python3 tests/emmc/make_rpm_fixtures.py
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_message_codec.c \
+            tests/emmc/test_rpm_message.c -o /tmp/test-rpm-message
+          /tmp/test-rpm-message
+      - name: 验证RPM接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_message_codec.c -o /tmp/rpm-message.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_rpm_cpp.cpp /tmp/rpm-message.o -o /tmp/test-rpm-cpp
+          /tmp/test-rpm-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_message_codec.c -o /tmp/rpm-message-arm64.o
