@@ -3160,10 +3160,10 @@ MEIZU_EXEC_STAGES = [
  (533, '\tscratch_addr = USER_ADDR_ALIGN(scratch_addr + path_length, sizeof(user_addr_t));\n', 'before'),
  (534, '\tset_security_token(p);\n', 'after'),
 ]
-MEIZU_USER_SCOPE = '(loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539 && pid == 1 && is_saved_state64(state) && (syscode == SYS_write || syscode == SYS_exit || syscode == SYS_open || syscode == SYS_dup2))'
+MEIZU_USER_SCOPE = '(((loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539 && (syscode == SYS_write || syscode == SYS_exit || syscode == SYS_open || syscode == SYS_dup2)) || (loader_stub_slot[2] == 552 && syscode == SYS_dup2) || (loader_stub_slot[2] == 553 && syscode == SYS_write)) && pid == 1 && is_saved_state64(state))'
 MEIZU_USER_ENTRY = '\tif '+MEIZU_USER_SCOPE+' {\n\t\tloader_log_number("user pid ", (uint32_t)pid);\n\t\tloader_log_number("user syscall ", syscode);\n\t\tloader_log_number("user pc ", saved_state64(state)->pc);\n\t\tloader_log_number("user x0 ", saved_state64(state)->x[0]);\n\t\tloader_log_number("user x1 ", saved_state64(state)->x[1]);\n\t\tloader_log_number("user x2 ", saved_state64(state)->x[2]);\n\t\tloader_checkpoint(536);\n\t\tif (syscode == SYS_exit) loader_checkpoint(539);\n\t}\n'
 MEIZU_USER_BEFORE = '\tif '+MEIZU_USER_SCOPE+' loader_checkpoint(537);\n'
-MEIZU_USER_AFTER = '\tif '+MEIZU_USER_SCOPE+' {\n\t\tloader_log_number("user errno ", (uint32_t)error);\n\t\tloader_log_number("user rval0 ", (uint32_t)uthread->uu_rval[0]);\n\t\tloader_checkpoint(538);\n\t}\n'
+MEIZU_USER_AFTER = '\tif '+MEIZU_USER_SCOPE+' {\n\t\tloader_log_number("user errno ", (uint32_t)error);\n\t\tloader_log_number("user rval0 ", (uint32_t)uthread->uu_rval[0]);\n\t\tloader_checkpoint(538);\n\t\tif (loader_stub_slot[2] == 552 && syscode == SYS_dup2) loader_checkpoint(552);\n\t\tif (loader_stub_slot[2] == 553 && syscode == SYS_write) loader_checkpoint(553);\n\t}\n'
 
 def trace_meizu_init_exec(exec_path, syscall_path):
     """保留真实exec/系统调用返回和安全策略，只按请求观察PID1边界。"""
