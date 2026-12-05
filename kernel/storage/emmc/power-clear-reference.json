@@ -1,0 +1,21 @@
+{
+  "repository": "LineageOS/android_kernel_qcom_sdm660",
+  "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+  "driver_source": {
+    "path": "drivers/mmc/host/sdhci-msm.c",
+    "blob": "2150d54d2b1454d49bbedb3f7368c24f4b685d47",
+    "sha256": "435931a15e6c249f5275bf03ea744a0937214b8f9f59ad74a38526678467b9d8",
+    "bytes": 183697
+  },
+  "controller_compatible": "qcom,sdhci-msm-v5",
+  "hc_mem_base": "0x0c0c4000",
+  "read_status_offset": "0x240",
+  "write_clear_offset": "0x248",
+  "access_width_bits": 8,
+  "maximum_clear_attempts": 10,
+  "delay_after_clear_us": 10,
+  "clears_only_captured_bits": true,
+  "original_power_provider_still_required": true,
+  "hardware_verified": false,
+  "scope": "参考清除脉冲及有界重试行为，新写代码不实现供电或成功确认"
+}
