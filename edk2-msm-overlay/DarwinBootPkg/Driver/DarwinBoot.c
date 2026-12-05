@@ -768,6 +768,30 @@ DiagDrawRaw (
   address. Nothing has been printed since ExitBootServices, so this is the first
   and only chance to put it on the panel.
 **/
+// 只在系统调用诊断返回后选择最近完整参数记录；逐字节有界读取。
+STATIC
+UINTN
+DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reason, UINT64 Checkpoint)
+{
+  CONST CHAR8 Marker[] = "user pid ";
+  UINTN Index;
+  UINTN Match;
+  UINTN Start;
+  if ((Reason != 2) || (Checkpoint < 536) || (Checkpoint > 539)) {
+    return Fallback;
+  }
+  Start = Fallback;
+  for (Index = Fallback; Index < Length; Index++) {
+    if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
+    if (Length - Index < sizeof (Marker) - 1) { continue; }
+    for (Match = 0; Match < sizeof (Marker) - 1; Match++) {
+      if (Log[Index + Match] != (UINT8)Marker[Match]) { break; }
+    }
+    if (Match == sizeof (Marker) - 1) { Start = Index; }
+  }
+  return Start;
+}
+
 STATIC
 VOID
 DarwinShowKernelLog (
@@ -834,6 +858,7 @@ DarwinShowKernelLog (
       Start = Index;
     }
   }
+  Start = DarwinUserLogStart (Log, Length, Start, DarwinSavedContext.Reason, DarwinSavedContext.FaultX3);
   DiagDrawRaw (Video, Log + Start, Length - Start, 6);
 }
 

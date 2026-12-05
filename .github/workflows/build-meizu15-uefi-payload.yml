@@ -58,6 +58,11 @@ jobs:
         with:
           path: meizu15
 
+      - name: 验证实际系统调用日志窗口边界
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            meizu15/tests/diagnostics/test_user_log_start.c -o /tmp/test-user-log-start
+          /tmp/test-user-log-start
       - name: Install toolchain
         run: |
           set -eux
@@ -237,6 +242,11 @@ jobs:
         with:
           path: meizu15
 
+      - name: 验证实际系统调用日志窗口边界
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            meizu15/tests/diagnostics/test_user_log_start.c -o /tmp/test-user-log-start
+          /tmp/test-user-log-start
       - name: Install toolchain
         run: |
           set -eux
