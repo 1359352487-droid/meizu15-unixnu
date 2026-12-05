@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #define STATIC static
+#define CONST const
 typedef unsigned char UINT8;
 typedef char CHAR8;
 typedef size_t UINTN;

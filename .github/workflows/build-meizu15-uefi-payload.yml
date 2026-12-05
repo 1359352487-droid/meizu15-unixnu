@@ -46,6 +46,7 @@ on:
       - 'scripts/build-esp.sh'
       - 'scripts/ci/**'
       - 'inputs/**'
+      - 'tests/diagnostics/**'
       - '.github/workflows/build-meizu15-uefi-payload.yml'
 
 jobs:
