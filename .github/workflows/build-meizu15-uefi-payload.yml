@@ -76,6 +76,14 @@ jobs:
           python3 meizu15/tools/console-user-probe/verify_user_probe.py meizu15/inputs/launchd.macho --output /tmp/console-probe-signature.json
           python3 -m pip install --quiet --break-system-packages unicorn==2.1.4
           python3 meizu15/tools/console-user-probe/test_probe_execution.py meizu15/inputs/launchd.macho --output /tmp/console-probe-execution.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meizu15-console-live-${{ github.job }}-${{ strategy.job-index }}
+          path: |
+            meizu15/inputs/launchd.macho
+            /tmp/console-probe-signature.json
+            /tmp/console-probe-execution.json
+          if-no-files-found: error
       - name: 验证实际系统调用日志窗口边界
         run: |
           cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
@@ -276,6 +284,14 @@ jobs:
           python3 meizu15/tools/console-user-probe/verify_user_probe.py meizu15/inputs/launchd.macho --output /tmp/console-probe-signature.json
           python3 -m pip install --quiet --break-system-packages unicorn==2.1.4
           python3 meizu15/tools/console-user-probe/test_probe_execution.py meizu15/inputs/launchd.macho --output /tmp/console-probe-execution.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meizu15-console-live-${{ github.job }}-${{ strategy.job-index }}
+          path: |
+            meizu15/inputs/launchd.macho
+            /tmp/console-probe-signature.json
+            /tmp/console-probe-execution.json
+          if-no-files-found: error
       - name: 验证实际系统调用日志窗口边界
         run: |
           cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
