@@ -105,3 +105,21 @@ jobs:
           set -euxo pipefail
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_gpt.c -o /tmp/emmc-gpt-arm64.o
+
+      - name: 验证SDCC1引脚共享寄存器更新、回读及恢复
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/emmc_sdm660_pins.c \
+            tests/emmc/test_emmc_pins.c -o /tmp/test-emmc-pins
+          /tmp/test-emmc-pins
+      - name: 验证引脚接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdm660_pins.c -o /tmp/emmc-pins.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_emmc_pins_cpp.cpp /tmp/emmc-pins.o -o /tmp/test-emmc-pins-cpp
+          /tmp/test-emmc-pins-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdm660_pins.c -o /tmp/emmc-pins-arm64.o
