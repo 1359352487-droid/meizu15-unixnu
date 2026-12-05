@@ -56,7 +56,8 @@ static void reply(struct peer *p,uint32_t id)
     /* 独立构造RPM黄金应答，检查真实请求内容，不由被测等待器生成。 */
     if(p->format) {
         put32(rpm,p->nack?0x01040008:0x01030004);put32(rpm+4,id);
-        if(p->nack)put32(rpm+8,0x1234);bytes=p->nack?12:8;
+        if(p->nack)put32(rpm+8,0x1234);
+        bytes=p->nack?12:8;
     } else {
         memcpy(rpm,"req\0",4);put32(rpm+4,p->nack?24:12);
         memcpy(rpm+8,"msg#",4);put32(rpm+12,4);put32(rpm+16,id);bytes=20;
