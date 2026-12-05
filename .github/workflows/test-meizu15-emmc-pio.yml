@@ -123,3 +123,21 @@ jobs:
           /tmp/test-emmc-pins-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdm660_pins.c -o /tmp/emmc-pins-arm64.o
+
+      - name: 验证v5电源请求捕获位清除、边界及错误报告
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/emmc_sdm660_power.c \
+            tests/emmc/test_emmc_power.c -o /tmp/test-emmc-power
+          /tmp/test-emmc-power
+      - name: 验证电源清除接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdm660_power.c -o /tmp/emmc-power.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_emmc_power_cpp.cpp /tmp/emmc-power.o -o /tmp/test-emmc-power-cpp
+          /tmp/test-emmc-power-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/emmc_sdm660_power.c -o /tmp/emmc-power-arm64.o
