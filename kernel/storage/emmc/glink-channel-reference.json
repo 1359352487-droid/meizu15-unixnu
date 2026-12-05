@@ -1,0 +1,33 @@
+{
+  "reference": {
+    "repository": "LineageOS/android_kernel_qcom_sdm660",
+    "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+    "path": "drivers/rpmsg/qcom_glink_native.c",
+    "git_blob": "08ba686be096f3b76c2cdd6aecc83c3f7a417e1b",
+    "sha256": "f416a1caf166d2c543ba789d82fb6b844c3b8cd4310ae8bf0ead7ff24e047cda"
+  },
+  "scope": "固定公开GLINK双向OPEN/CID语义依据，非本机固件兼容性证据",
+  "supported_protocol": {
+    "version": 1,
+    "features": 0,
+    "channel_name": "rpm_requests",
+    "data_mode": "已由板级确认的intentless整包"
+  },
+  "readiness_requires": [
+    "本地VERSION实际提交",
+    "远端VERSION提议被接收",
+    "本地VERSION_ACK实际提交",
+    "远端VERSION_ACK确认0特性",
+    "本地OPEN实际提交",
+    "远端OPEN_ACK匹配local CID",
+    "远端OPEN名字和CID匹配",
+    "本地OPEN_ACK实际提交到远端CID"
+  ],
+  "commit_semantics": [
+    "prepare只生成帧和token",
+    "SENT代表提供者已完成完整FIFO索引提交",
+    "NOT_SENT仅允许确定无副作用",
+    "UNCERTAIN终止通道，禁止自动重发"
+  ],
+  "hardware_verified": false
+}
