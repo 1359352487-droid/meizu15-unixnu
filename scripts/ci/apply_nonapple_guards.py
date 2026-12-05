@@ -3149,6 +3149,55 @@ def trace_meizu_native_matching(iostart, platform, generic):
     return changed
 
 
+MEIZU_EXEC_DECLARATIONS = 'extern void loader_checkpoint(uint64_t);\nextern void loader_log_number(const char *, uint64_t);\nextern uint64_t loader_stub_slot[4];\n'
+MEIZU_EXEC_RETURN_OLD = '\treturn execve(p, &init_exec_args, retval);\n'
+MEIZU_EXEC_RETURN_NEW = '\terror = execve(p, &init_exec_args, retval);\n\tif (loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539) {\n\t\tloader_log_number("init exec errno ", (uint32_t)error);\n\t\tloader_checkpoint(535);\n\t}\n\treturn error;\n'
+MEIZU_EXEC_STAGES = [
+ (530, 'void\nload_init_program(proc_t p)\n{\n', 'after'),
+ (531, '\t(void) mach_vm_allocate_kernel(map, &scratch_addr, map_page_size, VM_FLAGS_ANYWHERE, VM_KERN_MEMORY_NONE);\n', 'after'),
+ (532, '\tassert(path);\n', 'after'),
+ (533, '\tscratch_addr = USER_ADDR_ALIGN(scratch_addr + path_length, sizeof(user_addr_t));\n', 'before'),
+ (534, '\tset_security_token(p);\n', 'after'),
+]
+MEIZU_USER_SCOPE = '(loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539 && pid == 1 && is_saved_state64(state) && (syscode == SYS_write || syscode == SYS_exit))'
+MEIZU_USER_ENTRY = '\tif '+MEIZU_USER_SCOPE+' {\n\t\tloader_log_number("user pid ", (uint32_t)pid);\n\t\tloader_log_number("user syscall ", syscode);\n\t\tloader_log_number("user pc ", saved_state64(state)->pc);\n\t\tloader_log_number("user x0 ", saved_state64(state)->x[0]);\n\t\tloader_log_number("user x1 ", saved_state64(state)->x[1]);\n\t\tloader_log_number("user x2 ", saved_state64(state)->x[2]);\n\t\tloader_checkpoint(536);\n\t\tif (syscode == SYS_exit) loader_checkpoint(539);\n\t}\n'
+MEIZU_USER_BEFORE = '\tif '+MEIZU_USER_SCOPE+' loader_checkpoint(537);\n'
+MEIZU_USER_AFTER = '\tif '+MEIZU_USER_SCOPE+' {\n\t\tloader_log_number("user errno ", (uint32_t)error);\n\t\tloader_log_number("user rval0 ", (uint32_t)uthread->uu_rval[0]);\n\t\tloader_checkpoint(538);\n\t}\n'
+
+def trace_meizu_init_exec(exec_path, syscall_path):
+    """保留真实exec/系统调用返回和安全策略，只按请求观察PID1边界。"""
+    text=exec_path.read_text(encoding='utf-8');old=text
+    for number,anchor,where in MEIZU_EXEC_STAGES:
+        assert text.count(anchor)==1,(number,text.count(anchor))
+        marker='\tif (loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539) loader_checkpoint(%d);\n' % number
+        patched=anchor+marker if where=='after' else marker+anchor
+        if patched in text:continue
+        assert marker not in text;text=text.replace(anchor,patched,1)
+    if MEIZU_EXEC_RETURN_NEW not in text:
+        assert text.count(MEIZU_EXEC_RETURN_OLD)==1
+        text=text.replace(MEIZU_EXEC_RETURN_OLD,MEIZU_EXEC_RETURN_NEW,1)
+    include='#include <sys/param.h>\n'
+    if MEIZU_EXEC_DECLARATIONS not in text:
+        assert text.count(include)==1;text=text.replace(include,include+MEIZU_EXEC_DECLARATIONS,1)
+    changed=text!=old
+    if changed:exec_path.write_text(text,encoding='utf-8')
+    text=syscall_path.read_text(encoding='utf-8');old=text
+    stop=text.index('void\nunix_syscall_return(int error)');tail=text[stop:];text=text[:stop]
+    for anchor,block,where in [
+        ('\tpid = proc_pid(proc);\n',MEIZU_USER_ENTRY,'after'),
+        ('\terror = (*(callp->sy_call))(proc, &uthread->uu_arg[0], &(uthread->uu_rval[0]));\n',MEIZU_USER_BEFORE,'before'),
+        ('\tAUDIT_SYSCALL_EXIT(code, proc, uthread, error);\n',MEIZU_USER_AFTER,'after')]:
+        assert text.count(anchor)==1
+        patched=anchor+block if where=='after' else block+anchor
+        if patched not in text:text=text.replace(anchor,patched,1)
+    include='#include <sys/systm.h>\n'
+    if MEIZU_EXEC_DECLARATIONS not in text:
+        assert text.count(include)==1;text=text.replace(include,include+MEIZU_EXEC_DECLARATIONS,1)
+    text+=tail
+    if text!=old:syscall_path.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3266,6 +3315,7 @@ def main(argv):
     changed += trace_meizu_native_matching(find(root, "iokit/Kernel/IOStartIOKit.cpp"), find(root, "iokit/Kernel/IOPlatformExpert.cpp"), find(root, "iokit/Kernel/GenericARMPE.cpp"))
     changed += add_meizu_mount_dispatch(find(root, "bsd/vfs/vfs_subr.c"))
     changed += add_meizu_mount_tail(find(root, "bsd/vfs/vfs_subr.c"))
+    changed += trace_meizu_init_exec(find(root, "bsd/kern/kern_exec.c"), find(root, "bsd/dev/arm/systemcalls.c"))
     changed += patch_loader_checkpoint(lret)
 
     vm_text = vm.read_text(encoding="utf-8")
