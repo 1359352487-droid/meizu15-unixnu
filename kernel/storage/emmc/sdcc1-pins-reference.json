@@ -1,0 +1,172 @@
+{
+  "board_fdt_sha256": "58b1ccff6d54323a1101fdcbc2a35fc5f8ef0c0b5571000dd93e8ff0defdbb13",
+  "controller_compatible": "qcom,sdhci-msm-v5",
+  "tlmm_base": "0x03000000",
+  "control_offset": "0x99a000",
+  "pin_states": {
+    "active": [
+      {
+        "pin": "sdc1_clk",
+        "node": "/soc/pinctrl@03000000/sdc1_clk_on/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 13,
+        "drive_bit": 6,
+        "requested_properties": {
+          "pins": [
+            "sdc1_clk"
+          ],
+          "bias-disable": true,
+          "drive-strength": [
+            "0x10"
+          ]
+        }
+      },
+      {
+        "pin": "sdc1_cmd",
+        "node": "/soc/pinctrl@03000000/sdc1_cmd_on/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 11,
+        "drive_bit": 3,
+        "requested_properties": {
+          "pins": [
+            "sdc1_cmd"
+          ],
+          "bias-pull-up": true,
+          "drive-strength": [
+            "0xa"
+          ]
+        }
+      },
+      {
+        "pin": "sdc1_data",
+        "node": "/soc/pinctrl@03000000/sdc1_data_on/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 9,
+        "drive_bit": 0,
+        "requested_properties": {
+          "pins": [
+            "sdc1_data"
+          ],
+          "bias-pull-up": true,
+          "drive-strength": [
+            "0xa"
+          ]
+        }
+      },
+      {
+        "pin": "sdc1_rclk",
+        "node": "/soc/pinctrl@03000000/sdc1_rclk_on/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 15,
+        "drive_bit": 0,
+        "requested_properties": {
+          "pins": [
+            "sdc1_rclk"
+          ],
+          "bias-pull-down": true
+        }
+      }
+    ],
+    "sleep": [
+      {
+        "pin": "sdc1_clk",
+        "node": "/soc/pinctrl@03000000/sdc1_clk_off/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 13,
+        "drive_bit": 6,
+        "requested_properties": {
+          "pins": [
+            "sdc1_clk"
+          ],
+          "bias-disable": true,
+          "drive-strength": [
+            "0x2"
+          ]
+        }
+      },
+      {
+        "pin": "sdc1_cmd",
+        "node": "/soc/pinctrl@03000000/sdc1_cmd_off/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 11,
+        "drive_bit": 3,
+        "requested_properties": {
+          "pins": [
+            "sdc1_cmd"
+          ],
+          "num-grp-pins": [
+            "0x1"
+          ],
+          "bias-pull-up": true,
+          "drive-strength": [
+            "0x2"
+          ]
+        }
+      },
+      {
+        "pin": "sdc1_data",
+        "node": "/soc/pinctrl@03000000/sdc1_data_off/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 9,
+        "drive_bit": 0,
+        "requested_properties": {
+          "pins": [
+            "sdc1_data"
+          ],
+          "bias-pull-up": true,
+          "drive-strength": [
+            "0x2"
+          ]
+        }
+      },
+      {
+        "pin": "sdc1_rclk",
+        "node": "/soc/pinctrl@03000000/sdc1_rclk_off/config",
+        "control_offset": "0x99a000",
+        "control_address": "0x399a000",
+        "pull_bit": 15,
+        "drive_bit": 0,
+        "requested_properties": {
+          "pins": [
+            "sdc1_rclk"
+          ],
+          "bias-pull-down": true
+        }
+      }
+    ]
+  },
+  "computed": {
+    "active": {
+      "mask": 131071,
+      "fields": 40932
+    },
+    "sleep": {
+      "mask": 131071,
+      "fields": 40448
+    }
+  },
+  "sources": [
+    {
+      "repository": "LineageOS/android_kernel_qcom_sdm660",
+      "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+      "path": "drivers/pinctrl/qcom/pinctrl-sdm660.c",
+      "git_blob": "2d900b4d7c7005082d6b13e55e4972562a789943",
+      "sha256": "6fb355eeef1cc42c5b20c1dda61ca0c8bd9e72c788ce306cf01b64e769381d35"
+    },
+    {
+      "repository": "LineageOS/android_kernel_qcom_sdm660",
+      "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+      "path": "drivers/pinctrl/qcom/pinctrl-msm.c",
+      "git_blob": "f8ce0eac1ae8af537e27d6883069cc4488c0fb3b",
+      "sha256": "c6cc98c2988eb5fe56b30cfb091ebad28eb1b327bd8cf97039957e394090eebc"
+    }
+  ],
+  "scope": "固定源码与保存FDT推导；非真机MMIO/引脚状态证据"
+}
