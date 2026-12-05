@@ -319,3 +319,22 @@ jobs:
           /tmp/test-toc-capture-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_toc_capture.c -o /tmp/rpm-glink-toc-capture-arm64.o
+
+      - name: 核对LDO线上有效投票与原厂机器码黄金结果
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_ldo_votes.c \
+            kernel/storage/emmc/rpm_message_codec.c tests/emmc/test_ldo_votes.c -o /tmp/test-ldo-votes
+          /tmp/test-ldo-votes
+      - name: 验证LDO投票接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_ldo_votes.c -o /tmp/rpm-ldo-votes.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_ldo_votes_cpp.cpp /tmp/rpm-ldo-votes.o \
+            -o /tmp/test-ldo-votes-cpp
+          /tmp/test-ldo-votes-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_ldo_votes.c -o /tmp/rpm-ldo-votes-arm64.o
