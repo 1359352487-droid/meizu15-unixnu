@@ -207,3 +207,12 @@ incoming OPEN_ACK使用local CID；remote OPEN/DATA/SIGNALS/CLOSE使用remote CI
 本模块仅纯状态/编码，不读写真实共享内存、提交索引或通知中断，不建立XNU通道线程或RPM资源。超时仅在调用方传入now_us时检查，不会自行运行计时器；冻结时钟/调度失效还需外层有界轮询。通道ready不证明本机固件已握手、RPM应答或电压稳定。
 
 实际ASan/UBSan测试联合GLINK帧及RPM应答编解码，覆盖本地/远端发起、OPEN与ACK交错顺序、尚未commit禁止ready、NOT_SENT重计划token不复用、UNCERTAIN失败、错CID、早到ACK、旧代次、不完整消息、超时/时钟回绕及长时间运行后关闭。C/C++链接、ARM64编译和原全部存储模型回归一同执行。实际Device映射/缓存/索引发布与门铃中断仍未接入。
+
+
+## FIFO完整发送与不确定提交隔离
+
+rpm_glink_fifo_tx.h/c用提供者回调执行普通完整帧发送：核对独占head和远端tail、保留16字节、按小端32位写数据（允许环绕）、屏障、发布head、屏障、回读head、通知，再检查代次。调用成功才可给通道状态机commit SENT；任何可能写入后的失败都封锁session，必须按UNCERTAIN处理，通知失败也禁止重发。BUSY零写。无效参数/不完整帧不回调，保持输出；READ_NOTIF专用保留区发送不支持。
+
+session初始head只能在已隔离生命周期中真实捕获，不清空远端FIFO。所有对象互不重叠，输入帧稳定；唯一TX写者、Device映射、缓存/屏障、回调有界和异常报告由板级保证。生命周期变化与调用互斥，generation是失效检测，不能作为与远端重启互斥的锁。索引回读仅证明本地发布；notify成功不代表远端ACK、RPM成功或供电稳定。失败后的数据即便尚未发布也按不确定副作用封锁，库不做回滚或自动重试。
+
+ASan/UBSan逐字节独立模型覆盖全部1至256负载和64个环起点（16384组），逐回调IO/代次变化、16字节保留紧边界、索引损坏/发布未生效、拒绝输入输出保持以及真实通道prepare/send/commit衔接。C/C++链接、ARM64编译和既有存储回归一同执行。本模块仍无真实MMIO回调、RX、门铃提供者或XNU连接，未访问手机。

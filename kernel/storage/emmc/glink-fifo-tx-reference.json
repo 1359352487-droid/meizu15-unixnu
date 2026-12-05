@@ -1,0 +1,10 @@
+{
+  "scope": "回调驱动FIFO发送，不包含手机MMIO映射、RX或中断提供者",
+  "reference": "继承GLINK布局/帧固定旧绑定来源，屏障后发布write_index再send_irq",
+  "reference_sha256": "2b979ca9db4e61a4d126fecb7f2c2b2cffc5773b960f5facadc72c0e3782d70c",
+  "ordinary_tx_reserve": 16,
+  "max_frame_bytes": 272,
+  "lifecycle": "唯一TX写者；生命周期切换与调用互斥，generation只检测失效",
+  "partial_failure": "任何可能写入后失败都poison，通知错误也禁止重发",
+  "hardware_verified": false
+}

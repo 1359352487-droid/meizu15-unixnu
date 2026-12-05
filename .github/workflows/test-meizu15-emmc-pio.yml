@@ -236,3 +236,23 @@ jobs:
           /tmp/test-glink-channel-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_channel.c -o /tmp/rpm-glink-channel-arm64.o
+
+      - name: 验证GLINK FIFO完整发送顺序及逐回调故障隔离
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_glink_frame.c \
+            kernel/storage/emmc/rpm_glink_channel.c kernel/storage/emmc/rpm_glink_layout.c \
+            kernel/storage/emmc/rpm_glink_fifo_tx.c tests/emmc/test_fifo_tx.c -o /tmp/test-fifo-tx
+          /tmp/test-fifo-tx
+      - name: 验证GLINK FIFO接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_fifo_tx.c -o /tmp/rpm-glink-fifo-tx.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_fifo_tx_cpp.cpp /tmp/rpm-glink-fifo-tx.o \
+            /tmp/rpm-glink-frame.o /tmp/rpm-glink-layout.o -o /tmp/test-fifo-tx-cpp
+          /tmp/test-fifo-tx-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_fifo_tx.c -o /tmp/rpm-glink-fifo-tx-arm64.o
