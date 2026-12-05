@@ -7,22 +7,33 @@ on:
       - '.github/workflows/test-meizu15-user-entry-probe.yml'
 jobs:
   executable:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: toolchain
+        with:
+          path: /opt/unixnu-linux
+          key: unixnu-linux-toolchain-Linux-v1
+          fail-on-cache-miss: true
       - name: 编译静态ARM64测试入口并生成真实ad-hoc签名
         run: |
           set -euxo pipefail
           mkdir -p /tmp/meizu-user-entry
-          xcrun --sdk iphoneos clang -target arm64-apple-ios16.0 -c tools/user-entry-probe/user-entry-probe.S -o /tmp/meizu-user-entry/probe.o
-          xcrun --sdk iphoneos ld -arch arm64 -static -e _start -platform_version ios 16.0 16.0 -o /tmp/meizu-user-entry/launchd.macho /tmp/meizu-user-entry/probe.o
-          codesign --force --sign - --identifier meizu15.user-entry-test /tmp/meizu-user-entry/launchd.macho
-          codesign --verify --strict --verbose=2 /tmp/meizu-user-entry/launchd.macho
-          xcrun otool -l /tmp/meizu-user-entry/launchd.macho > /tmp/meizu-user-entry/otool.txt
-          xcrun otool -tvV /tmp/meizu-user-entry/launchd.macho > /tmp/meizu-user-entry/disassembly.txt
+          compiler=/opt/unixnu-linux/CommandLineTools/usr/bin/clang
+          linker=/opt/unixnu-linux/CommandLineTools/usr/bin/ld
+          inspect=/opt/unixnu-linux/CommandLineTools/usr/bin/otool
+          test -x "$compiler"
+          test -x "$linker"
+          "$compiler" --version
+          "$linker" -v
+          "$compiler" -target arm64-apple-ios16.0 -c tools/user-entry-probe/user-entry-probe.S -o /tmp/meizu-user-entry/probe.o
+          "$linker" -arch arm64 -static -e _start -platform_version ios 16.0 16.0 -adhoc_codesign -o /tmp/meizu-user-entry/launchd.macho /tmp/meizu-user-entry/probe.o
+          "$inspect" -l /tmp/meizu-user-entry/launchd.macho > /tmp/meizu-user-entry/otool.txt
+          "$inspect" -tvV /tmp/meizu-user-entry/launchd.macho > /tmp/meizu-user-entry/disassembly.txt
       - name: 拒绝旧未对齐输入并核验新入口与签名页哈希
         run: |
           set -euxo pipefail
