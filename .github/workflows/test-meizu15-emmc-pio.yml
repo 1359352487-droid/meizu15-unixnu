@@ -216,3 +216,23 @@ jobs:
           /tmp/test-glink-frame-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_frame.c -o /tmp/rpm-glink-frame-arm64.o
+
+      - name: 验证GLINK通道双向握手及真实提交边界
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_glink_frame.c \
+            kernel/storage/emmc/rpm_glink_channel.c kernel/storage/emmc/rpm_message_codec.c \
+            tests/emmc/test_glink_channel.c -o /tmp/test-glink-channel
+          /tmp/test-glink-channel
+      - name: 验证GLINK通道接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_channel.c -o /tmp/rpm-glink-channel.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_glink_channel_cpp.cpp \
+            /tmp/rpm-glink-channel.o /tmp/rpm-glink-frame.o -o /tmp/test-glink-channel-cpp
+          /tmp/test-glink-channel-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_channel.c -o /tmp/rpm-glink-channel-arm64.o

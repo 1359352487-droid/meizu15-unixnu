@@ -194,3 +194,16 @@ rpm_glink_frame.h/c纯编码/解析版本1的VERSION/ACK、OPEN、OPEN_ACK、CLO
 此模块没有通道状态机、真实FIFO读写、head/tail提交、通知或硬件访问。OPEN双向握手、版本协商、CID映射、通道关闭/重启、硬件TOC确认及RPM协议/PMIC模式仍需提供者实现/确认。库只是为实际GLINK/RPM路径准备帧格式，不把编码成功当通道或供电成功。
 
 ASan/UBSan测试独立构造线头，对所有1至256字节负载、OPEN边界、控制命令、截断精确大小分配、未对齐输入、畸形/未支持帧和失败输出保持进行校验；联合真实RPM编解码及环计划，演示RPM帧封装、跨FIFO尾部拆分/重建、解封和消息ID应答解析。另有C/C++链接与ARM64编译，所有既有存储回归一同执行。
+
+
+## 单个RPM通道的GLINK握手状态机
+
+rpm_glink_channel.h/c联合真实帧编解码，维护专用rpm_requests通道的版本1/零特性、local/remote CID与双向OPEN/ACK状态。零特性是明确支持的保守子集，不回显未实现特性；intentless须由板级提供者事先实际确认。解析VERSION/ACK、编码OPEN或收到一方OPEN_ACK都不等于ready，须本地VERSION/ACK实际提交、远端双方版本确认、本地OPEN实际提交且被确认、远端OPEN已接收并由本地OPEN_ACK实际提交。
+
+prepare生成下一控制帧和不可复用token，只登记pending，不标成已发送；FIFO资源不足可确定无副作用后NOT_SENT取消，完整数据和索引真实提交后才SENT。部分写/索引提交/通知结果不确定时UNCERTAIN使通道失败，不自动重发。提供者必须全程独占并正确报告提交结果，状态机不能核实虚构的SENT回报。
+
+incoming OPEN_ACK使用local CID；remote OPEN/DATA/SIGNALS/CLOSE使用remote CID。未ready的DATA、错误CID/名字/顺序、未支持特性/版本或畸形消息使通道失败，输入不完整MORE不推进；旧generation事件只返回STALE，不污染当前状态。关闭立即禁用DATA并生成匹配remote CID的CLOSE_ACK，关闭ACK有独立时限起点，不会因通道已运行超过原握手预算而立即超时。token、代次与CID分配由提供者契约约束，远端重启必须改变可靠代次，不能重新初始化掩盖旧帧。
+
+本模块仅纯状态/编码，不读写真实共享内存、提交索引或通知中断，不建立XNU通道线程或RPM资源。超时仅在调用方传入now_us时检查，不会自行运行计时器；冻结时钟/调度失效还需外层有界轮询。通道ready不证明本机固件已握手、RPM应答或电压稳定。
+
+实际ASan/UBSan测试联合GLINK帧及RPM应答编解码，覆盖本地/远端发起、OPEN与ACK交错顺序、尚未commit禁止ready、NOT_SENT重计划token不复用、UNCERTAIN失败、错CID、早到ACK、旧代次、不完整消息、超时/时钟回绕及长时间运行后关闭。C/C++链接、ARM64编译和原全部存储模型回归一同执行。实际Device映射/缓存/索引发布与门铃中断仍未接入。
