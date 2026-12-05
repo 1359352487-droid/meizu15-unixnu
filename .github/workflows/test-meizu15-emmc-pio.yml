@@ -338,3 +338,23 @@ jobs:
           /tmp/test-ldo-votes-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_ldo_votes.c -o /tmp/rpm-ldo-votes-arm64.o
+
+      - name: 验证LDO逐集合真实应答确认与部分失败隔离
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_ldo_apply.c \
+            kernel/storage/emmc/rpm_ldo_votes.c kernel/storage/emmc/rpm_exchange.c \
+            kernel/storage/emmc/rpm_message_codec.c tests/emmc/test_ldo_apply.c -o /tmp/test-ldo-apply
+          /tmp/test-ldo-apply
+      - name: 验证LDO应答状态接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_ldo_apply.c -o /tmp/rpm-ldo-apply.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_ldo_apply_cpp.cpp /tmp/rpm-ldo-apply.o \
+            /tmp/rpm-ldo-votes.o /tmp/rpm-exchange.o /tmp/rpm-message.o -o /tmp/test-ldo-apply-cpp
+          /tmp/test-ldo-apply-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_ldo_apply.c -o /tmp/rpm-ldo-apply-arm64.o
