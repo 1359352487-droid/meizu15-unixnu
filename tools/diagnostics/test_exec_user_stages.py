@@ -42,7 +42,7 @@ sysblock='static void modeled_syscall(int pid,unsigned short syscode,struct save
 main=r'''
 int main(void)
 {
- const uint64_t requests[]={0,152,529,530,535,538,539,540,UINT64_MAX};
+ const uint64_t requests[]={0,152,529,530,535,538,539,540,551,552,553,554,UINT64_MAX};
  const unsigned short codes[]={0,1,4,5,6,90,65535};
  const int errors[]={0,2,8,13,-1,-2};
  for(unsigned r=0;r<sizeof(requests)/sizeof(requests[0]);++r){
@@ -58,12 +58,15 @@ int main(void)
    struct saved state={0},before;struct userthread thread={{7,8}},saved_thread=thread;
    state.pc=0x100003fecULL;state.x[0]=1;state.x[1]=0x100003ff8ULL;state.x[2]=5;state.is64=(int)bit;before=state;
    calls=logs=0;modeled_syscall((int)pid,codes[c],&state,9,&thread);
-   unsigned scoped=requests[r]>=530 && requests[r]<=539 && pid==1 && bit && (codes[c]==1 || codes[c]==4 || codes[c]==5 || codes[c]==90);
+   unsigned scoped=pid==1 && bit && ((requests[r]>=530 && requests[r]<=539 && (codes[c]==1 || codes[c]==4 || codes[c]==5 || codes[c]==90)) || (requests[r]==552 && codes[c]==90) || (requests[r]==553 && codes[c]==4));
    assert(!memcmp(&state,&before,sizeof(state)) && !memcmp(&thread,&saved_thread,sizeof(thread)));
    if(!scoped)assert(!calls && !logs);
    else {assert(logs==8);assert(stages[0]==536);unsigned at=1;
     if(codes[c]==1)assert(stages[at++]==539);
-    assert(stages[at++]==537 && stages[at++]==538 && calls==at);
+    assert(stages[at++]==537 && stages[at++]==538);
+    if(requests[r]==552 && codes[c]==90)assert(stages[at++]==552);
+    if(requests[r]==553 && codes[c]==4)assert(stages[at++]==553);
+    assert(calls==at);
    }
   }
  }
@@ -79,4 +82,4 @@ with tempfile.TemporaryDirectory(prefix='meizu-exec-stages-') as folder:
     source=folder/'model.c';source.write_text(preamble+exec_block+sysblock+main,encoding='utf-8');exe=folder/'model'
     subprocess.run(json.loads(os.environ.get('MEIZU_DIAGNOSTIC_COMPILER','["cc"]'))+['-std=c11','-Wall','-Wextra','-Werror','-g','-fsanitize='+os.environ.get('MEIZU_DIAGNOSTIC_SANITIZERS','address,undefined'),str(source),'-o',str(exe)],check=True,timeout=60)
     subprocess.run([str(exe)],check=True,timeout=20)
-print('PASS actual exec/user stages: requests530-539 only, PID1 ARM64 open/dup2/write/exit only, real exec errno preserved, registers/rvals read-only, exact source roundtrip and idempotence')
+print('PASS actual exec/user stages: requests530-539 plus552dup2/553write, PID1 ARM64 only, real exec errno preserved, registers/rvals read-only, exact source roundtrip and idempotence')
