@@ -773,21 +773,26 @@ STATIC
 UINTN
 DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reason, UINT64 Checkpoint)
 {
-  CONST CHAR8 Marker[] = "user pid ";
+  CONST CHAR8 SyscallMarker[] = "user pid ";
+  CONST CHAR8 ExceptionMarker[] = "user exception ";
+  CONST CHAR8 *Marker;
+  UINTN MarkerLength;
   UINTN Index;
   UINTN Match;
   UINTN Start;
-  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553))) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554))) {
     return Fallback;
   }
+  Marker = (Checkpoint == 554) ? ExceptionMarker : SyscallMarker;
+  MarkerLength = (Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1;
   Start = Fallback;
   for (Index = Fallback; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
-    if (Length - Index < sizeof (Marker) - 1) { continue; }
-    for (Match = 0; Match < sizeof (Marker) - 1; Match++) {
+    if (Length - Index < MarkerLength) { continue; }
+    for (Match = 0; Match < MarkerLength; Match++) {
       if (Log[Index + Match] != (UINT8)Marker[Match]) { break; }
     }
-    if (Match == sizeof (Marker) - 1) { Start = Index; }
+    if (Match == MarkerLength) { Start = Index; }
   }
   return Start;
 }
