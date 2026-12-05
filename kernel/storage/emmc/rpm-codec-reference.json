@@ -1,0 +1,41 @@
+{
+  "source_files": [
+    {
+      "repository": "LineageOS/android_kernel_qcom_sdm660",
+      "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+      "path": "include/soc/qcom/rpm-smd.h",
+      "git_blob": "fc77bd4e048e10bb2c1b26ee63576bad92cd1571",
+      "sha256": "89eb43def77967b1d82b445846a57cc137b859b505b639af6e31bc9d35536c20"
+    },
+    {
+      "repository": "LineageOS/android_kernel_qcom_sdm660",
+      "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+      "path": "drivers/rpmsg/rpm-smd.c",
+      "git_blob": "a61c72bfc5fd2a990b32513c952018f155eafe41",
+      "sha256": "22c647f70534805fd77a48c235c66953cafe84ed6fa20c44517a6fad1385866c"
+    },
+    {
+      "repository": "LineageOS/android_kernel_qcom_sdm660",
+      "revision": "af5601cec903cc8bb58a1f96f0742716af98b021",
+      "path": "drivers/rpmsg/Makefile",
+      "git_blob": "8220b8db74cf3630a387c190b6de02e80f0b3712",
+      "sha256": "ce299ddf31a0be1458fe46449ff49ca545195e3cb29fcfd09dd663b5ff5f0722"
+    }
+  ],
+  "protocol_formats": [
+    "V0: req\u0000 + length + msg_id/set/resource_type/id/data_len",
+    "V1: length/type/version packed header + msg_id/resource_type + data_len/id/set packed details"
+  ],
+  "KVP_wire_value_width": 4,
+  "maximum_pairs_supported": 16,
+  "version_is_explicit_not_detected": true,
+  "ACK_variant_scope": "canonical V0 req+msg#及err KVP；V1 ACK/NACK，不兼容无来源的变体",
+  "notes": [
+    "MSM_RPM_SMD从drivers/rpmsg/rpm-smd.c构建，非通用smd-rpm.c",
+    "qcom,set=3是调压器active/sleep位掩码，线set仅0或1",
+    "请求ID0/1保留；调用方负责ID生命周期和错代应答",
+    "保存FDT缺qcom,rpm-smd专用版本节点及新驱动要求的LDO hw-type，不能据参考默认值替代现场版本/PMIC确认",
+    "该编解码不发送GLINK、不投票/调压、不宣称供电成功"
+  ],
+  "hardware_verified": false
+}
