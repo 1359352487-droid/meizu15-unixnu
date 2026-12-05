@@ -777,7 +777,7 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   UINTN Index;
   UINTN Match;
   UINTN Start;
-  if ((Reason != 2) || (Checkpoint < 536) || (Checkpoint > 539)) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553))) {
     return Fallback;
   }
   Start = Fallback;
