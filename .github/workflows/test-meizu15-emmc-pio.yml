@@ -160,3 +160,21 @@ jobs:
           /tmp/test-rpm-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_message_codec.c -o /tmp/rpm-message-arm64.o
+
+      - name: 验证RPM GLINK目录边界和独立穷举环形模型
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_glink_layout.c \
+            tests/emmc/test_glink_layout.c -o /tmp/test-glink-layout
+          /tmp/test-glink-layout
+      - name: 验证GLINK布局接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_layout.c -o /tmp/rpm-glink-layout.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_glink_cpp.cpp /tmp/rpm-glink-layout.o -o /tmp/test-glink-cpp
+          /tmp/test-glink-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_layout.c -o /tmp/rpm-glink-layout-arm64.o

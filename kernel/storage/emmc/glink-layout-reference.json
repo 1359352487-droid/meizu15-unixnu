@@ -1,0 +1,30 @@
+{
+  "fdt_sha256": "58b1ccff6d54323a1101fdcbc2a35fc5f8ef0c0b5571000dd93e8ff0defdbb13",
+  "node": "/soc/qcom,glink-smem-native-xprt-rpm@778000",
+  "message_ram_base": "0x00778000",
+  "message_ram_bytes": 28672,
+  "notification_register": "0x17911008",
+  "notification_mask": 1,
+  "incoming_GIC_INTID": 200,
+  "incoming_flags": 1,
+  "TOC_bytes": 256,
+  "TOC_offset": "0x6f00",
+  "TOC_format_magic": "0x67727430",
+  "table_size_field_is_payload_only": true,
+  "descriptor_bytes": 8,
+  "max_entries_supported": 20,
+  "normal_TX_reserved_bytes": 16,
+  "reference": {
+    "repository": "LineageOS/android_kernel_qcom_msm8998",
+    "resolved_from_branch": "lineage-20",
+    "revision": "d152ec623891d141ad5231ef5033c068e82ba1b1",
+    "path": "drivers/soc/qcom/glink_smem_native_xprt.c",
+    "git_blob": "0577ae8fd4a47bf66249f67c138ae3b4717f25c6",
+    "sha256": "2b979ca9db4e61a4d126fecb7f2c2b2cffc5773b960f5facadc72c0e3782d70c",
+    "scope": "MSM8998仓库的旧GLINK RPM绑定协议参考；不是SDM660魅族实际内核"
+  },
+  "hardware_TOC_captured": false,
+  "reference_layout_confirmed_on_phone": false,
+  "new_driver_binding_differs": "固定SDM660新驱动qcom,glink-rpm要求phandle qcom,rpm-msg-ram，而保存手机FDT为旧native-xprt内联reg绑定",
+  "scope": "板级声明与旧绑定参考支持离线布局验证；仍需实际TOC、通道握手与版本确认，不可直接上线"
+}
