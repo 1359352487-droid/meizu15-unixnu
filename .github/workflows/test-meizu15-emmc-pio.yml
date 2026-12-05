@@ -197,3 +197,22 @@ jobs:
           /tmp/test-rpm-exchange-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_exchange.c -o /tmp/rpm-exchange-arm64.o
+
+      - name: 联合RPM与环形模型验证GLINK帧编解码
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_glink_frame.c \
+            kernel/storage/emmc/rpm_message_codec.c kernel/storage/emmc/rpm_glink_layout.c \
+            tests/emmc/test_glink_frame.c -o /tmp/test-glink-frame
+          /tmp/test-glink-frame
+      - name: 验证GLINK帧接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_frame.c -o /tmp/rpm-glink-frame.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_glink_frame_cpp.cpp /tmp/rpm-glink-frame.o -o /tmp/test-glink-frame-cpp
+          /tmp/test-glink-frame-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_frame.c -o /tmp/rpm-glink-frame-arm64.o

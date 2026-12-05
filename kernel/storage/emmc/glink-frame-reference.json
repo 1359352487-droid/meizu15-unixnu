@@ -1,0 +1,20 @@
+{
+  "legacy_reference": {
+    "repository": "LineageOS/android_kernel_qcom_msm8998",
+    "resolved_from_branch": "lineage-20",
+    "revision": "d152ec623891d141ad5231ef5033c068e82ba1b1",
+    "path": "drivers/soc/qcom/glink_smem_native_xprt.c",
+    "git_blob": "0577ae8fd4a47bf66249f67c138ae3b4717f25c6",
+    "sha256": "2b979ca9db4e61a4d126fecb7f2c2b2cffc5773b960f5facadc72c0e3782d70c",
+    "scope": "MSM8998仓库的旧GLINK RPM绑定协议参考；不是SDM660魅族实际内核"
+  },
+  "new_reference": "../rpm-glink-transport/source-provenance.json",
+  "scope": "旧绑定wire格式参考，不代表魅族固件握手或兼容性已验证",
+  "version_supported": 1,
+  "max_payload": 256,
+  "intentless_only": true,
+  "complete_data_only": true,
+  "fragmented_or_riid_mode": "明确返回UNSUPPORTED，待现场/协议依据确认后扩展",
+  "OPEN_migration_bits": "未支持，长度高位不静默截断",
+  "hardware_verified": false
+}
