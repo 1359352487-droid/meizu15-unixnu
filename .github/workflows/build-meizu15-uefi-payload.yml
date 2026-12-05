@@ -52,6 +52,7 @@ on:
 
 jobs:
   firmware:
+    if: ${{ github.ref_name != 'codex/meizu15-console-open-kernel' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -241,6 +242,7 @@ jobs:
           if-no-files-found: warn
 
   debug:
+    if: ${{ github.ref_name != 'codex/meizu15-console-open-kernel' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
