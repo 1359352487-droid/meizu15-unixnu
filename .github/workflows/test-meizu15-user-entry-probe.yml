@@ -1,0 +1,39 @@
+name: test-meizu15-user-entry-probe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/user-entry-probe/**'
+      - '.github/workflows/test-meizu15-user-entry-probe.yml'
+jobs:
+  executable:
+    runs-on: macos-14
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 编译静态ARM64测试入口并生成真实ad-hoc签名
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/meizu-user-entry
+          xcrun --sdk iphoneos clang -target arm64-apple-ios16.0 -c tools/user-entry-probe/user-entry-probe.S -o /tmp/meizu-user-entry/probe.o
+          xcrun --sdk iphoneos ld -arch arm64 -static -e _start -platform_version ios 16.0 16.0 -o /tmp/meizu-user-entry/launchd.macho /tmp/meizu-user-entry/probe.o
+          codesign --force --sign - --identifier meizu15.user-entry-test /tmp/meizu-user-entry/launchd.macho
+          codesign --verify --strict --verbose=2 /tmp/meizu-user-entry/launchd.macho
+          xcrun otool -l /tmp/meizu-user-entry/launchd.macho > /tmp/meizu-user-entry/otool.txt
+          xcrun otool -tvV /tmp/meizu-user-entry/launchd.macho > /tmp/meizu-user-entry/disassembly.txt
+      - name: 拒绝旧未对齐输入并核验新入口与签名页哈希
+        run: |
+          set -euxo pipefail
+          python3 -B tools/user-entry-probe/verify_user_probe.py inputs/launchd.macho --expect-reject
+          python3 -B tools/user-entry-probe/verify_user_probe.py /tmp/meizu-user-entry/launchd.macho --output /tmp/meizu-user-entry/verification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meizu15-aligned-user-entry-probe
+          path: |
+            /tmp/meizu-user-entry/launchd.macho
+            /tmp/meizu-user-entry/verification.json
+            /tmp/meizu-user-entry/otool.txt
+            /tmp/meizu-user-entry/disassembly.txt
+          if-no-files-found: error
