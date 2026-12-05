@@ -14,21 +14,26 @@ STATIC
 UINTN
 DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reason, UINT64 Checkpoint)
 {
-  CONST CHAR8 Marker[] = "user pid ";
+  CONST CHAR8 SyscallMarker[] = "user pid ";
+  CONST CHAR8 ExceptionMarker[] = "user exception ";
+  CONST CHAR8 *Marker;
+  UINTN MarkerLength;
   UINTN Index;
   UINTN Match;
   UINTN Start;
-  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553))) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554))) {
     return Fallback;
   }
+  Marker = (Checkpoint == 554) ? ExceptionMarker : SyscallMarker;
+  MarkerLength = (Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1;
   Start = Fallback;
   for (Index = Fallback; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
-    if (Length - Index < sizeof (Marker) - 1) { continue; }
-    for (Match = 0; Match < sizeof (Marker) - 1; Match++) {
+    if (Length - Index < MarkerLength) { continue; }
+    for (Match = 0; Match < MarkerLength; Match++) {
       if (Log[Index + Match] != (UINT8)Marker[Match]) { break; }
     }
-    if (Match == sizeof (Marker) - 1) { Start = Index; }
+    if (Match == MarkerLength) { Start = Index; }
   }
   return Start;
 }
@@ -61,6 +66,19 @@ int main(void)
     UINT8 exact[length];memcpy(exact,log,length);
     size_t expected=length>=16?7:0;
     assert(DarwinUserLogStart(exact,length,0,2,538)==expected);
+  }
+  const UINT8 exception[]="prefix\nuser exception 1\nuser code0 1\nuser code1 4294983180\nuser pc 4294983180\nuser sp 6174015424\nuser cpsr 0\nuser x0 1\nuser x1 2\nuser x2 3\nuser x16 93\ncp 554\n";
+  assert(DarwinUserLogStart(exception,sizeof(exception)-1,0,2,554)==7);
+  assert(DarwinUserLogStart(exception,sizeof(exception)-1,0,0,554)==0);
+  assert(DarwinUserLogStart(exception,sizeof(exception)-1,0,2,553)==0);
+  const UINT8 mixed[]="user exception 1\nuser pid 1\nuser exception 2\nuser exception";
+  assert(DarwinUserLogStart(mixed,sizeof(mixed)-1,0,2,554)==28);
+  const UINT8 false_exception[]="xuser exception 1\nuser exception";
+  assert(DarwinUserLogStart(false_exception,sizeof(false_exception)-1,0,2,554)==0);
+  for(size_t length=1;length<sizeof(exception);length++) {
+    UINT8 exact[length];memcpy(exact,exception,length);
+    size_t expected=length>=22?7:0;
+    assert(DarwinUserLogStart(exact,length,0,2,554)==expected);
   }
   puts("PASS syscall viewport: actual firmware helper, complete lines, truncation, NUL, checkpoint scope");
   return 0;
