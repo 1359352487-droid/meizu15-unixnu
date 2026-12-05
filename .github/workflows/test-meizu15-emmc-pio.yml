@@ -256,3 +256,23 @@ jobs:
           /tmp/test-fifo-tx-cpp
           clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
             -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_fifo_tx.c -o /tmp/rpm-glink-fifo-tx-arm64.o
+
+      - name: 验证GLINK接收快照、消费提交和通知故障边界
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc kernel/storage/emmc/rpm_glink_frame.c \
+            kernel/storage/emmc/rpm_glink_layout.c kernel/storage/emmc/rpm_glink_channel.c \
+            kernel/storage/emmc/rpm_glink_fifo_rx.c tests/emmc/test_fifo_rx.c -o /tmp/test-fifo-rx
+          /tmp/test-fifo-rx
+      - name: 验证GLINK接收接口C和C++链接及ARM64编译
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_fifo_rx.c -o /tmp/rpm-glink-fifo-rx.o
+          c++ -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -Ikernel/storage/emmc tests/emmc/test_fifo_rx_cpp.cpp /tmp/rpm-glink-fifo-rx.o \
+            /tmp/rpm-glink-frame.o /tmp/rpm-glink-layout.o -o /tmp/test-fifo-rx-cpp
+          /tmp/test-fifo-rx-cpp
+          clang --target=aarch64-none-elf -ffreestanding -std=c11 -Wall -Wextra -Werror -O2 \
+            -Ikernel/storage/emmc -c kernel/storage/emmc/rpm_glink_fifo_rx.c -o /tmp/rpm-glink-fifo-rx-arm64.o
