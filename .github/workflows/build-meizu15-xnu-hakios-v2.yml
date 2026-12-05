@@ -291,7 +291,7 @@ jobs:
           [ -d hakios/xnu-src ] && ls hakios/xnu-src | head -10 || echo "(no xnu-src)"
 
       - name: Publish to a Release (the mirrors only accelerate Releases)
-        if: always()
+        if: ${{ always() && github.ref_name != 'codex/meizu15-console-open-kernel' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
