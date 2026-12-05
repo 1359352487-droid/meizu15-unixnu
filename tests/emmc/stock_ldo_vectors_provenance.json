@@ -1,0 +1,11 @@
+{
+  "stock_kernel_sha256": "027c0ae128a25387f4bab7d2db85ef89e4f169190a58268665021a7ffa3ade17",
+  "stock_function": "rpm_vreg_aggregate_params",
+  "original_address": "0xffffff80084e9fc8",
+  "function_bytes": 392,
+  "function_sha256": "01015442cf558b9c5799a387a9c063db50875be283a94d867fc6965c54880705",
+  "emulated_cases": 320,
+  "scope": "执行原厂纯数组聚合机器码，使用普通内存及模拟输入；无MMIO，不证明实际共享投票完整",
+  "golden_vector_file_sha256": "fee4e8f5d84703b5e806dd530afb9376c856ba44f5115bd9e53dbea55046db59",
+  "phone_accessed": false
+}
