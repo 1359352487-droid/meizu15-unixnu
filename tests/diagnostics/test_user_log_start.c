@@ -18,7 +18,7 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   UINTN Index;
   UINTN Match;
   UINTN Start;
-  if ((Reason != 2) || (Checkpoint < 536) || (Checkpoint > 539)) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553))) {
     return Fallback;
   }
   Start = Fallback;
@@ -45,6 +45,10 @@ int main(void)
   assert(DarwinUserLogStart(log,sizeof(log)-1,0,0,538)==0);
   assert(DarwinUserLogStart(log,sizeof(log)-1,0,2,535)==0);
   assert(DarwinUserLogStart(log,sizeof(log)-1,0,2,540)==0);
+  assert(DarwinUserLogStart(log,sizeof(log)-1,0,2,551)==0);
+  assert(DarwinUserLogStart(log,sizeof(log)-1,0,2,552)==7);
+  assert(DarwinUserLogStart(log,sizeof(log)-1,0,2,553)==7);
+  assert(DarwinUserLogStart(log,sizeof(log)-1,0,2,554)==0);
   assert(DarwinUserLogStart(log,sizeof(log)-1,8,2,538)==8);
   const UINT8 multiple[]="user pid 1\nuser pid 2\nuser pid";
   assert(DarwinUserLogStart(multiple,sizeof(multiple)-1,0,2,538)==11);
