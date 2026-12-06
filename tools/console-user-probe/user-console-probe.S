@@ -4,6 +4,10 @@
 .p2align 2
 .globl _start
 _start:
+    // Mach-O原始入口参数栈可能只按8字节对齐，先保留原指针再建立工作栈。
+    mov x23, sp
+    and x9, x23, #0xfffffffffffffff0
+    mov sp, x9
     sub sp, sp, #64
     adrp x0, console_path@PAGE
     add x0, x0, console_path@PAGEOFF

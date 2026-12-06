@@ -74,7 +74,7 @@ jobs:
           "$compiler" -target arm64-apple-ios16.0 -c meizu15/tools/console-user-probe/user-console-probe.S -o /tmp/console-probe.o
           "$linker" -arch arm64 -static -e _start -platform_version ios 16.0 16.0 -adhoc_codesign -o meizu15/inputs/launchd.macho /tmp/console-probe.o
           python3 meizu15/tools/console-user-probe/verify_user_probe.py meizu15/inputs/launchd.macho --output /tmp/console-probe-signature.json
-          python3 -m pip install --quiet --break-system-packages unicorn==2.1.4
+          python3 -m pip install --quiet --break-system-packages unicorn==2.1.4 capstone==5.0.6
           python3 meizu15/tools/console-user-probe/test_probe_execution.py meizu15/inputs/launchd.macho --output /tmp/console-probe-execution.json
       - uses: actions/upload-artifact@v4
         with:
@@ -282,7 +282,7 @@ jobs:
           "$compiler" -target arm64-apple-ios16.0 -c meizu15/tools/console-user-probe/user-console-probe.S -o /tmp/console-probe.o
           "$linker" -arch arm64 -static -e _start -platform_version ios 16.0 16.0 -adhoc_codesign -o meizu15/inputs/launchd.macho /tmp/console-probe.o
           python3 meizu15/tools/console-user-probe/verify_user_probe.py meizu15/inputs/launchd.macho --output /tmp/console-probe-signature.json
-          python3 -m pip install --quiet --break-system-packages unicorn==2.1.4
+          python3 -m pip install --quiet --break-system-packages unicorn==2.1.4 capstone==5.0.6
           python3 meizu15/tools/console-user-probe/test_probe_execution.py meizu15/inputs/launchd.macho --output /tmp/console-probe-execution.json
       - uses: actions/upload-artifact@v4
         with:
