@@ -22,6 +22,38 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   UINTN Index;
   UINTN Match;
   UINTN Start;
+  UINTN SearchStart;
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556))) {
+    return Fallback;
+  }
+  Marker = (Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker);
+  MarkerLength = (Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1);
+  Start = Fallback;
+  // 556原始目录包约750字节，需回看旧448字节尾窗之前的包头；其余请求保留原范围。
+  SearchStart = (Checkpoint == 556) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
+  for (Index = SearchStart; Index < Length; Index++) {
+    if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
+    if (Length - Index < MarkerLength) { continue; }
+    for (Match = 0; Match < MarkerLength; Match++) {
+      if (Log[Index + Match] != (UINT8)Marker[Match]) { break; }
+    }
+    if (Match == MarkerLength) { Start = Index; }
+  }
+  return Start;
+}
+
+STATIC
+UINTN
+LegacyDarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reason, UINT64 Checkpoint)
+{
+  CONST CHAR8 SyscallMarker[] = "user pid ";
+  CONST CHAR8 ExceptionMarker[] = "user exception ";
+  CONST CHAR8 RpmMarker[] = "rpm toc begin\n";
+  CONST CHAR8 *Marker;
+  UINTN MarkerLength;
+  UINTN Index;
+  UINTN Match;
+  UINTN Start;
   if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556))) {
     return Fallback;
   }
@@ -86,7 +118,7 @@ int main(void)
   assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,0,0,556)==0);
   assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,0,2,555)==0);
   assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,0,2,557)==0);
-  assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,8,2,556)==8);
+  assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,8,2,556)==7);
   const UINT8 rpm_multiple[]="rpm toc begin\nrpm toc begin\nrpm toc beg";
   assert(DarwinUserLogStart(rpm_multiple,sizeof(rpm_multiple)-1,0,2,556)==14);
   const UINT8 rpm_false[]="xrpm toc begin\nrpm toc beginX\n";
@@ -94,6 +126,30 @@ int main(void)
   for(size_t length=1;length<sizeof(rpm);length++) {
     UINT8 exact[length];memcpy(exact,rpm,length);
     assert(DarwinUserLogStart(exact,length,0,2,556)==(length>=21?7:0));
+  }
+  /* 原始完整目录包：模拟生产中Length-448作为Fallback，旧helper必须复现截头。 */
+  UINT8 full[6000];memset(full,'x',sizeof(full));full[4095]='\n';
+  size_t at=4096;
+  const char *head="rpm toc begin\nrpm pa 7831552\nrpm span 28672\nrpm mapped 1\nrpm diffs 0\nrpm words 64\n";
+  size_t n=strlen(head);memcpy(full+at,head,n);at+=n;
+  for(unsigned row=0;row<16;++row) {
+    int count=snprintf((char *)full+at,sizeof(full)-at,"rpm%x %08x %08x %08x %08x\n",row,row*4,row*4+1,row*4+2,row*4+3);
+    assert(count==41);at+=(size_t)count;
+  }
+  memcpy(full+at,"cp 556\n",7);at+=7;
+  size_t fallback=at-448;
+  assert(fallback>4096);
+  assert(LegacyDarwinUserLogStart(full,at,fallback,2,556)==fallback);
+  assert(DarwinUserLogStart(full,at,fallback,2,556)==4096);
+  assert(DarwinUserLogStart(full,at,fallback,2,553)==fallback);
+  assert(DarwinUserLogStart(full,at,fallback,0,556)==fallback);
+  assert(at-4096<1024 && at-4096>448);
+  /* 每个真实尾窗截断点都必须保留包头，并用恰好大小对象检查边界。 */
+  for(size_t length=4097;length<=at;++length) {
+    UINT8 exact[length];memcpy(exact,full,length);
+    size_t f=length-448;
+    size_t expected=(length>=4110)?4096:f;
+    assert(DarwinUserLogStart(exact,length,f,2,556)==expected);
   }
   puts("PASS syscall viewport: actual firmware helper, complete lines, truncation, NUL, checkpoint scope");
   return 0;
