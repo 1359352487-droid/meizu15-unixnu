@@ -1,4 +1,4 @@
-// 在同一原生内核上验证系统调用返回用户态、PID1身份和定时阻塞后的唤醒。
+// 正常编号以原生write_nocancel397写入日志；最终或错误用write4触发已验证的553返回。
 // select93 的64位 timeval 来自相同XNU版本；所有返回必须真实成功才继续计数。
 .section __TEXT,__text,regular,pure_instructions
 .p2align 2
@@ -46,7 +46,7 @@ loop_live:
     mov x0, #1
     mov x1, sp
     mov x2, #11
-    mov x16, #4
+    mov x16, #397
     svc #0x80
     b.cs fail_write
     cmp x0, #11
