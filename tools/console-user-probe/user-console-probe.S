@@ -154,6 +154,7 @@ fail_write:
     b failure
 fail_select:
     mov x22, #83
+    b failure
 fail_time:
     mov x22, #84
     b failure

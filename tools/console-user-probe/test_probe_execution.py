@@ -97,7 +97,8 @@ def execute(path,fd=0,initial_sp=0x16fdffe10,failure=None,numer=125,denom=3,
                 if n==failure[0] and seen==failure[1]:at=i;break
             assert at is not None and calls[at+1:]==[4]
         else:stage=b'T';value=math_error;assert calls[-1]==4
-        assert writes[-1]==b'M15ERR '+stage+b' '+f'{value:016x}'.encode()+b'\n'
+        expected_error=b'M15ERR '+stage+b' '+f'{value:016x}'.encode()+b'\n'
+        assert writes[-1]==expected_error,{'failure':failure,'expected':expected_error,'actual':writes[-1]}
         assert not any(w.startswith(b'M15PASS') for w in writes[:-1]) or (failure and failure[:2]==(4,1))
         elapsed=None
     else:
