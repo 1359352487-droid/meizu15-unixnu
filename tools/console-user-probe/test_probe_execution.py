@@ -59,7 +59,7 @@ def execute(path, fd=0, failure=None, initial_sp=0x16fdffe10):
             assert args[0]==1 and args[2] in (11,26)
             payload=bytes(uc.mem_read(args[1],args[2]));writes.append(payload);value=args[2]
             if number==397:assert payload.startswith(b'M15LIVE ') and args[2]==11
-            else:assert payload==b'M15PASS 60\n' or payload.startswith(b'M15ERR ')
+            else:assert payload==b'M15PASS 01\n' or payload.startswith(b'M15ERR ')
         elif number==93:
             assert args[:4]==(0,0,0,0) and args[4]!=0
             assert bytes(uc.mem_read(args[4],16))==struct.pack('<QQ',1,0)
@@ -96,7 +96,7 @@ def execute(path, fd=0, failure=None, initial_sp=0x16fdffe10):
         assert writes[-1].startswith(b'M15ERR ') and writes[-1].endswith(b'\n')
         stage={5:b'O',90:b'D',20:b'P',4:b'W',93:b'S',397:b'W'}[failure[0]]
         assert writes[-1]==b'M15ERR '+stage+b' '+f'{failure[2]:016x}'.encode()+b'\n'
-        assert not any(w==b'M15PASS 60\n' for w in writes[:-1]) or failure[:2]==(4,1)
+        assert not any(w==b'M15PASS 01\n' for w in writes[:-1]) or failure[:2]==(4,1)
         # 失败之后仅能尝试一次诊断输出，不得继续计数、休眠或宣称通过。
         failed_at=None
         seen=0
@@ -105,9 +105,9 @@ def execute(path, fd=0, failure=None, initial_sp=0x16fdffe10):
             if n==failure[0] and seen==failure[1]:failed_at=i;break
         assert calls[failed_at+1:]==[4]
     else:
-        assert calls[:3]==[5,90,20] and counts[93]==60 and counts[397]==61 and counts[4]==1
-        assert writes==[f'M15LIVE {n:02d}\n'.encode() for n in range(61)]+[b'M15PASS 60\n']
-        assert calls[3:]==[v for _ in range(60) for v in (397,93)]+[397,4]
+        assert calls[:3]==[5,90,20] and counts[93]==1 and counts[397]==2 and counts[4]==1
+        assert writes==[f'M15LIVE {n:02d}\n'.encode() for n in range(2)]+[b'M15PASS 01\n']
+        assert calls[3:]==[v for _ in range(1) for v in (397,93)]+[397,4]
     return {'initial_sp':hex(initial_sp),'working_sp':hex(expected_sp),'original_parameter_sp_preserved':True,
             'sp_memory_accesses_aligned':True,'fd':fd,'injected_failure':failure,'calls':len(calls),
             'sleep_requests':counts.get(93,0),'last_output':writes[-1].decode().strip(),
@@ -118,8 +118,8 @@ def verify(path):
     cases=[execute(path,fd=fd,initial_sp=sp) for sp in (0x16fdffe10,0x16fdffe08) for fd in (0,1,7,100)]
     failures=[(5,1,13,True),(90,1,9,True),(90,1,2,False),
         (20,1,38,True),(20,1,2,False),(397,1,9,True),(397,1,10,False),
-        (397,2,5,True),(397,61,10,False),(4,1,5,True),(4,1,10,False),
-        (93,1,4,True),(93,1,22,True),(93,1,1,False),(93,30,4,True),(93,60,4,True)]
+        (397,2,5,True),(397,2,10,False),(4,1,5,True),(4,1,10,False),
+        (93,1,4,True),(93,1,22,True),(93,1,1,False)]
     cases.extend(execute(path,failure=f,initial_sp=sp) for sp in (0x16fdffe10,0x16fdffe08) for f in failures)
     legacy=Path(__file__).with_name('legacy-unaligned.macho')
     assert hashlib.sha256(legacy.read_bytes()).hexdigest()=='ce193181dc9f0fa03e8375be5b31edd1cb4d6d5f6de814209d3c943f04dcf6ee'
@@ -128,9 +128,9 @@ def verify(path):
         assert fault.pc==0x100003e68 and fault.sp==0x16fdffdc8 and fault.instruction=='str x9, [sp]'
         regression={'pc':hex(fault.pc),'sp':hex(fault.sp),'instruction':fault.instruction,'matches_hardware_554':True}
     else:raise AssertionError('必须复现旧机器码在真机入口SP下的对齐故障')
-    print('PASS completion return553 machine code: write397 numbered logs, write4 final/error only; original SP preserved, both entry alignments, old SP fault reproduced; checked PID1, exact select93 ABI, 60 waits, 61 ordered markers, errno/short-write rejection, no PID1 exit')
+    print('PASS first-wait return553 machine code: write397 numbered logs, write4 final/error only; original SP preserved, both entry alignments, old SP fault reproduced; checked PID1, exact select93 ABI, one wait, two ordered markers, errno/short-write rejection, no PID1 exit')
     return {'sha256':hashlib.sha256(Path(path).read_bytes()).hexdigest(),
-        'final_write4_only_after_60_successful_waits_and_61_successful_numbered_writes':True,'legacy_alignment_regression':regression,'cases':cases,'machine_code_execution':True,'hardware_verified':False,
+        'final_write4_only_after_one_successful_wait_and_two_successful_numbered_writes':True,'legacy_alignment_regression':regression,'cases':cases,'machine_code_execution':True,'hardware_verified':False,
         'scope':'只验证实际机器码在注入系统调用返回时的控制流，真实时间、中断、调度和稳定性须真机确认'}
 
 
