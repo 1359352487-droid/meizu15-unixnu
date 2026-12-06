@@ -3287,9 +3287,52 @@ def add_meizu_rpm_index_readonly(bsd,lret):
         text=text.replace(anchor,anchor+MEIZU_RPM_INDEX_INCLUDE,1)
     if MEIZU_RPM_INDEX_BLOCK not in text:
         assert 'meizu_rpm_index_readonly_probe' not in text
-        text+=MEIZU_RPM_INDEX_BLOCK
+        version_block=globals().get('MEIZU_RPM_VERSION_BLOCK')
+        if version_block and version_block in text:
+            text=text.replace(version_block,MEIZU_RPM_INDEX_BLOCK+version_block,1)
+        else:text+=MEIZU_RPM_INDEX_BLOCK
     if text!=old:lret.write_text(text,encoding='utf-8');changed=True
     return changed
+
+MEIZU_RPM_VERSION_BLOCK = '\n/* 558为一次性主动诊断：仅VERSION，不建立可复用会话或发送供电请求。\n * 部署前须核对本次构建的全部RPM访问者。缺省参数检查只排除列明的六个入口参数，\n * 原子单次门仅保护本函数，均不构成跨固件或全系统的独占证明。\n */\nstruct meizu_rpm_once_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_once_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_once_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_once_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_rpm_once_io *io = context;\n    if (!((offset == 0x208 && value == 0x00010000) ||\n          (offset == 0x20c && value == 0) || (offset == 0x204 && value == 8))) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_once_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_once_notify(void *context)\n{\n    struct meizu_rpm_once_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_once_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_once_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nvoid\nmeizu_rpm_version_once_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 558) return;\n    loader_log_line("rpm ver begin\\n");\n    uint32_t expected = 0;\n    int result = -66;\n    struct rpm_version_once_report report = {0};\n    struct meizu_rpm_once_io io = {0};\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) goto finished;\n\n    /* 参数存在即拒绝，不将值0误当成驱动绝不会启用的证明。 */\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); i++) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -67;\n            goto finished;\n        }\n    }\n\n    /* 此处确有写入，不能使用只读映射，也不能声称只读诊断。 */\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { result = -68; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { result = -69; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_once_read, meizu_rpm_once_write, meizu_rpm_once_barrier,\n        meizu_rpm_once_notify, meizu_rpm_once_now, meizu_rpm_once_delay\n    };\n    result = rpm_version_once(&io, &ops, 2000000, &report);\n\nfinished:\n    loader_log_number("rpm mapped ", io.memory != 0);\n    loader_log_number("rpm bell mapped ", io.doorbell != 0);\n    loader_log_number("rpm result ", (uint32_t)result);\n    loader_log_number("rpm stage ", report.stage);\n    loader_log_number("rpm sidefx ", report.side_effects_possible);\n    loader_log_number("rpm reads ", report.reads);\n    loader_log_number("rpm data writes ", report.data_write_attempts);\n    loader_log_number("rpm head writes ", report.head_write_attempts);\n    loader_log_number("rpm notify ", report.notify_attempts);\n    loader_log_number("rpm head ok ", report.head_readback_ok);\n    loader_log_number("rpm elapsed us ", report.elapsed_us);\n    loader_log_number("rpm tx read ", report.tx_read);\n    loader_log_number("rpm tx write ", report.tx_write);\n    loader_log_number("rpm rx read ", report.rx_read);\n    loader_log_number("rpm rx write ", report.rx_write);\n    loader_log_number("rpm rx word0 ", report.rx_words[0]);\n    loader_log_number("rpm rx word1 ", report.rx_words[1]);\n    loader_log_number("rpm peer seen ", report.peer_control_observed);\n    loader_log_number("rpm peer cmd ", report.peer_command);\n    loader_log_number("rpm peer features ", report.peer_features);\n    loader_checkpoint(558);\n}\n'
+MEIZU_RPM_VERSION_DECL = 'extern void meizu_rpm_version_once_probe(void);\n'
+MEIZU_RPM_VERSION_CALL = '\tif (loader_stub_slot[2] == 558) meizu_rpm_version_once_probe();\n'
+MEIZU_RPM_VERSION_INCLUDE = '#include "rpm_version_once.h"\n'
+
+def install_meizu_rpm_version(root, source_root=None):
+    if source_root is None:source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64');dest=files.parents[1]/'arm64';changed=False
+    for name in ('rpm_glink_frame.c','rpm_glink_frame.h','rpm_version_once.c','rpm_version_once.h'):
+        src=Path(source_root)/name;assert src.is_file(),name
+        target=dest/name
+        if target.exists():assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:target.write_bytes(src.read_bytes());changed=True
+    text=files.read_text(encoding='utf-8');old=text
+    for name in ('rpm_glink_frame.c','rpm_version_once.c'):
+        line='osfmk/arm64/'+name+'\t\tstandard\n'
+        if line not in text:
+            assert 'osfmk/arm64/'+name not in text
+            text=text.rstrip('\n')+'\n'+line
+    if text!=old:files.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+def add_meizu_rpm_version_once(bsd,lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    for anchor,extra in ((MEIZU_RPM_INDEX_DECL,MEIZU_RPM_VERSION_DECL),(MEIZU_RPM_INDEX_CALL,MEIZU_RPM_VERSION_CALL)):
+        if extra not in text:
+            assert text.count(anchor)==1
+            text=text.replace(anchor,anchor+extra,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old;text=lret.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_VERSION_INCLUDE not in text:
+        assert text.count(MEIZU_RPM_INDEX_INCLUDE)==1
+        text=text.replace(MEIZU_RPM_INDEX_INCLUDE,MEIZU_RPM_INDEX_INCLUDE+MEIZU_RPM_VERSION_INCLUDE,1)
+    if MEIZU_RPM_VERSION_BLOCK not in text:
+        assert 'meizu_rpm_version_once_probe' not in text
+        text+=MEIZU_RPM_VERSION_BLOCK
+    if text!=old:lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
 
 def main(argv):
     if len(argv) < 2:
@@ -3414,6 +3457,8 @@ def main(argv):
     changed += add_meizu_rpm_toc_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
     changed += install_meizu_rpm_layout(root)
     changed += add_meizu_rpm_index_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_version(root)
+    changed += add_meizu_rpm_version_once(find(root, "bsd/kern/bsd_init.c"), lret)
 
     vm_text = vm.read_text(encoding="utf-8")
     missing = [n for n in EXPECTED if "loader_checkpoint(%d)" % n not in vm_text]
