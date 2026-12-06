@@ -3244,7 +3244,11 @@ def add_meizu_rpm_toc_readonly(bsd, lret):
     text=lret.read_text(encoding='utf-8')
     if MEIZU_RPM_TOC_BLOCK not in text:
         assert 'meizu_rpm_toc_readonly_probe' not in text
-        lret.write_text(text+MEIZU_RPM_TOC_BLOCK,encoding='utf-8');changed=True
+        index_block=globals().get('MEIZU_RPM_INDEX_BLOCK')
+        if index_block and index_block in text:
+            text=text.replace(index_block,MEIZU_RPM_TOC_BLOCK+index_block,1)
+        else:text+=MEIZU_RPM_TOC_BLOCK
+        lret.write_text(text,encoding='utf-8');changed=True
     return changed
 
 
