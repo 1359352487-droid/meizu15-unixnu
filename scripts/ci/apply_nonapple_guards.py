@@ -3247,6 +3247,46 @@ def add_meizu_rpm_toc_readonly(bsd, lret):
         lret.write_text(text+MEIZU_RPM_TOC_BLOCK,encoding='utf-8');changed=True
     return changed
 
+
+MEIZU_RPM_INDEX_BLOCK = '\n/* 557仅只读观察索引；三个快照不是会话初始化，更不代表远端重启已隔离。 */\nvoid\nmeizu_rpm_index_readonly_probe(void)\n{\n\tif (loader_stub_slot[2] != 557) return;\n\tloader_log_line("rpm idx begin\\n");\n\tloader_log_number("rpm pa ", 0x778000);\n\tloader_log_number("rpm span ", 0x7000);\n\tvm_offset_t base = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ);\n\tloader_log_number("rpm mapped ", base != 0);\n\tif (base != 0) {\n\t\tuint32_t first[64], second[64], post[64], indices[3][4];\n\t\tstruct rpm_glink_layout layout;\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i=0;i<64;i++) first[i]=meizu_rpm_toc_read32(base,0x6f00+i*4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i=0;i<64;i++) second[i]=meizu_rpm_toc_read32(base,0x6f00+i*4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tunsigned differences=0;\n\t\tfor (unsigned i=0;i<64;i++) if(first[i]!=second[i])differences++;\n\t\tloader_log_number("rpm toc diffs ", differences);\n\t\tif (!differences) {\n\t\t\tint result=rpm_glink_parse_toc((const uint8_t *)first,sizeof(first),0x7000,&layout);\n\t\t\tloader_log_number("rpm parse ", (uint32_t)result);\n\t\t\tif (!result) {\n\t\t\t\tloader_log_number("rpm tx desc ",layout.tx.descriptor_offset);\n\t\t\t\tloader_log_number("rpm tx size ",layout.tx.data_bytes);\n\t\t\t\tloader_log_number("rpm rx desc ",layout.rx.descriptor_offset);\n\t\t\t\tloader_log_number("rpm rx size ",layout.rx.data_bytes);\n\t\t\t\tfor (unsigned sample=0;sample<3;sample++) {\n\t\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\t\tindices[sample][0]=meizu_rpm_toc_read32(base,layout.tx.descriptor_offset);\n\t\t\t\t\tindices[sample][1]=meizu_rpm_toc_read32(base,layout.tx.descriptor_offset+4);\n\t\t\t\t\tindices[sample][2]=meizu_rpm_toc_read32(base,layout.rx.descriptor_offset);\n\t\t\t\t\tindices[sample][3]=meizu_rpm_toc_read32(base,layout.rx.descriptor_offset+4);\n\t\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\t}\n\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\tfor (unsigned i=0;i<64;i++) post[i]=meizu_rpm_toc_read32(base,0x6f00+i*4);\n\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\tconst char hex[]="0123456789abcdef";\n\t\t\t\tunsigned changed=0,valid=1,postdiff=0;\n\t\t\t\tfor (unsigned i=0;i<64;i++)if(first[i]!=post[i])postdiff++;\n\t\t\t\tfor (unsigned sample=0;sample<3;sample++) {\n\t\t\t\t\tchar line[43];unsigned at=0;\n\t\t\t\t\tline[at++]=\'i\';line[at++]=\'d\';line[at++]=\'x\';line[at++]=hex[sample];line[at++]=\' \';\n\t\t\t\t\tfor (unsigned column=0;column<4;column++) {\n\t\t\t\t\t\tuint32_t value=indices[sample][column];\n\t\t\t\t\t\tuint32_t limit=column<2?layout.tx.data_bytes:layout.rx.data_bytes;\n\t\t\t\t\t\tif(value>=limit || (value&7))valid=0;\n\t\t\t\t\t\tif(sample && value!=indices[0][column])changed++;\n\t\t\t\t\t\tfor(unsigned digit=0;digit<8;digit++)line[at++]=hex[(value>>(28-digit*4))&15];\n\t\t\t\t\t\tif(column!=3)line[at++]=\' \';\n\t\t\t\t\t}\n\t\t\t\t\tline[at++]=\'\\n\';line[at]=0;loader_log_line(line);\n\t\t\t\t}\n\t\t\t\tloader_log_number("rpm idx diffs ",changed);\n\t\t\t\tloader_log_number("rpm idx range ",valid);\n\t\t\t\tloader_log_number("rpm toc postdiff ",postdiff);\n\t\t\t}\n\t\t}\n\t}\n\tloader_checkpoint(557);\n}\n'
+MEIZU_RPM_INDEX_DECL = 'extern void meizu_rpm_index_readonly_probe(void);\n'
+MEIZU_RPM_INDEX_CALL = '\tif (loader_stub_slot[2] == 557) meizu_rpm_index_readonly_probe();\n'
+MEIZU_RPM_INDEX_INCLUDE = '#include "rpm_glink_layout.h"\n'
+
+def install_meizu_rpm_layout(root, source_root=None):
+    if source_root is None:source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64');dest=files.parents[1]/'arm64';changed=False
+    for name in ('rpm_glink_layout.c','rpm_glink_layout.h'):
+        src=Path(source_root)/name;assert src.is_file(),name
+        target=dest/name
+        if target.exists():assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:target.write_bytes(src.read_bytes());changed=True
+    text=files.read_text(encoding='utf-8')
+    line='osfmk/arm64/rpm_glink_layout.c\t\tstandard\n'
+    if line not in text:
+        assert 'osfmk/arm64/rpm_glink_layout.c' not in text
+        files.write_text(text.rstrip('\n')+'\n'+line,encoding='utf-8');changed=True
+    return changed
+
+def add_meizu_rpm_index_readonly(bsd,lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_INDEX_DECL not in text:
+        anchor=MEIZU_RPM_TOC_DECL;assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_INDEX_DECL,1)
+    if MEIZU_RPM_INDEX_CALL not in text:
+        anchor=MEIZU_RPM_TOC_CALL;assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_INDEX_CALL,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old;text=lret.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_INDEX_INCLUDE not in text:
+        anchor='#include <vm/vm_compressor.h>\n';assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_INDEX_INCLUDE,1)
+    if MEIZU_RPM_INDEX_BLOCK not in text:
+        assert 'meizu_rpm_index_readonly_probe' not in text
+        text+=MEIZU_RPM_INDEX_BLOCK
+    if text!=old:lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3368,6 +3408,8 @@ def main(argv):
     changed += trace_meizu_user_exception(find(root, "osfmk/kern/exception.c"))
     changed += patch_loader_checkpoint(lret)
     changed += add_meizu_rpm_toc_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_layout(root)
+    changed += add_meizu_rpm_index_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
 
     vm_text = vm.read_text(encoding="utf-8")
     missing = [n for n in EXPECTED if "loader_checkpoint(%d)" % n not in vm_text]

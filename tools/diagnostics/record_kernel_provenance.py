@@ -7,6 +7,7 @@ SOURCE_PATHS=(
  'bsd/kern/bsd_init.c','bsd/vfs/vfs_subr.c','bsd/vfs/vfs_init.c',
  'bsd/kern/kern_exec.c','bsd/dev/arm/systemcalls.c',
  'osfmk/kern/exception.c',
+ 'osfmk/arm64/rpm_glink_layout.c','osfmk/arm64/rpm_glink_layout.h','osfmk/conf/files.arm64',
  'bsd/dev/arm/cons.c','bsd/dev/arm/km.c',
  'bsd/miscfs/devfs/devfs_vfsops.c','bsd/miscfs/mockfs/mockfs_vfsops.c',
  'iokit/Kernel/IODeviceTreeSupport.cpp','iokit/bsddev/IOKitBSDInit.cpp',
@@ -20,6 +21,8 @@ PROJECT_PATHS=(
  'scripts/ci/apply_nonapple_guards.py','scripts/ci/disable_pan.py',
  'scripts/ci/install_sdm660_shim.py','.github/workflows/build-meizu15-xnu-hakios-v2.yml',
  'inputs/meizu15-8plus.adt','inputs/launchd.macho',
+ 'kernel/storage/emmc/rpm_glink_layout.c','kernel/storage/emmc/rpm_glink_layout.h',
+ 'tools/diagnostics/test_rpm_index_probe.py','tests/fixtures/meizu15-rpm-toc-used-prefix128.bin',
 )
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def git_identity(root):
