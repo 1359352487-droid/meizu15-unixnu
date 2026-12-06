@@ -18,20 +18,21 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   CONST CHAR8 ExceptionMarker[] = "user exception ";
   CONST CHAR8 RpmMarker[] = "rpm toc begin\n";
   CONST CHAR8 IndexMarker[] = "rpm idx begin\n";
+  CONST CHAR8 VersionMarker[] = "rpm ver begin\n";
   CONST CHAR8 *Marker;
   UINTN MarkerLength;
   UINTN Index;
   UINTN Match;
   UINTN Start;
   UINTN SearchStart;
-  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556) && (Checkpoint != 557))) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556) && (Checkpoint != 557) && (Checkpoint != 558))) {
     return Fallback;
   }
-  Marker = (Checkpoint == 557) ? IndexMarker : ((Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker));
-  MarkerLength = (Checkpoint == 557) ? sizeof (IndexMarker) - 1 : ((Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1));
+  Marker = (Checkpoint == 558) ? VersionMarker : ((Checkpoint == 557) ? IndexMarker : ((Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker)));
+  MarkerLength = (Checkpoint == 558) ? sizeof (VersionMarker) - 1 : ((Checkpoint == 557) ? sizeof (IndexMarker) - 1 : ((Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1)));
   Start = Fallback;
   // 556原始目录包约750字节，需回看旧448字节尾窗之前的包头；其余请求保留原范围。
-  SearchStart = ((Checkpoint == 556) || (Checkpoint == 557)) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
+  SearchStart = ((Checkpoint == 556) || (Checkpoint == 557) || (Checkpoint == 558)) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
   for (Index = SearchStart; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
     if (Length - Index < MarkerLength) { continue; }
@@ -162,6 +163,17 @@ int main(void)
     UINT8 exact[length];memcpy(exact,idx,length);
     size_t fallback=(length>448)?length-448:0;
     assert(DarwinUserLogStart(exact,length,fallback,2,557)==(length>=21?7:fallback));
+  }
+  const UINT8 ver[]="prefix\nrpm ver begin\nrpm mapped 1\nrpm bell mapped 1\nrpm result 4294967232\nrpm stage 6\nrpm sidefx 1\nrpm reads 9000\nrpm data writes 2\nrpm head writes 1\nrpm notify 1\nrpm head ok 1\nrpm elapsed us 2000000\nrpm tx read 8\nrpm tx write 8\nrpm rx read 0\nrpm rx write 8\nrpm rx word0 65537\nrpm rx word1 0\nrpm peer seen 0\nrpm peer cmd 0\nrpm peer features 0\ncp 558\n";
+  assert(DarwinUserLogStart(ver,sizeof(ver)-1,0,2,558)==7);
+  assert(DarwinUserLogStart(ver,sizeof(ver)-1,100,2,558)==7);
+  assert(DarwinUserLogStart(ver,sizeof(ver)-1,0,0,558)==0);
+  assert(DarwinUserLogStart(ver,sizeof(ver)-1,0,2,557)==0);
+  assert(DarwinUserLogStart(ver,sizeof(ver)-1,0,2,559)==0);
+  for(size_t length=1;length<sizeof(ver);length++){
+    UINT8 exact[length];memcpy(exact,ver,length);
+    size_t fallback=(length>448)?length-448:0;
+    assert(DarwinUserLogStart(exact,length,fallback,2,558)==(length>=21?7:fallback));
   }
   puts("PASS syscall viewport: actual firmware helper, complete lines, truncation, NUL, checkpoint scope");
   return 0;
