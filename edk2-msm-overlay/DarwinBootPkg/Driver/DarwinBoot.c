@@ -775,16 +775,17 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
 {
   CONST CHAR8 SyscallMarker[] = "user pid ";
   CONST CHAR8 ExceptionMarker[] = "user exception ";
+  CONST CHAR8 RpmMarker[] = "rpm toc begin\n";
   CONST CHAR8 *Marker;
   UINTN MarkerLength;
   UINTN Index;
   UINTN Match;
   UINTN Start;
-  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554))) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556))) {
     return Fallback;
   }
-  Marker = (Checkpoint == 554) ? ExceptionMarker : SyscallMarker;
-  MarkerLength = (Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1;
+  Marker = (Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker);
+  MarkerLength = (Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1);
   Start = Fallback;
   for (Index = Fallback; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }

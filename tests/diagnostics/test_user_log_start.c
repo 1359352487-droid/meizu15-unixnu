@@ -16,16 +16,17 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
 {
   CONST CHAR8 SyscallMarker[] = "user pid ";
   CONST CHAR8 ExceptionMarker[] = "user exception ";
+  CONST CHAR8 RpmMarker[] = "rpm toc begin\n";
   CONST CHAR8 *Marker;
   UINTN MarkerLength;
   UINTN Index;
   UINTN Match;
   UINTN Start;
-  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554))) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556))) {
     return Fallback;
   }
-  Marker = (Checkpoint == 554) ? ExceptionMarker : SyscallMarker;
-  MarkerLength = (Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1;
+  Marker = (Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker);
+  MarkerLength = (Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1);
   Start = Fallback;
   for (Index = Fallback; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
@@ -79,6 +80,20 @@ int main(void)
     UINT8 exact[length];memcpy(exact,exception,length);
     size_t expected=length>=22?7:0;
     assert(DarwinUserLogStart(exact,length,0,2,554)==expected);
+  }
+  const UINT8 rpm[]="prefix\nrpm toc begin\nrpm pa 7831552\nrpm span 28672\nrpm mapped 1\nrpm diffs 0\nrpm words 64\nrpm0 67727430 00000002 61703272 00000000\ncp 556\n";
+  assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,0,2,556)==7);
+  assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,0,0,556)==0);
+  assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,0,2,555)==0);
+  assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,0,2,557)==0);
+  assert(DarwinUserLogStart(rpm,sizeof(rpm)-1,8,2,556)==8);
+  const UINT8 rpm_multiple[]="rpm toc begin\nrpm toc begin\nrpm toc beg";
+  assert(DarwinUserLogStart(rpm_multiple,sizeof(rpm_multiple)-1,0,2,556)==14);
+  const UINT8 rpm_false[]="xrpm toc begin\nrpm toc beginX\n";
+  assert(DarwinUserLogStart(rpm_false,sizeof(rpm_false)-1,0,2,556)==0);
+  for(size_t length=1;length<sizeof(rpm);length++) {
+    UINT8 exact[length];memcpy(exact,rpm,length);
+    assert(DarwinUserLogStart(exact,length,0,2,556)==(length>=21?7:0));
   }
   puts("PASS syscall viewport: actual firmware helper, complete lines, truncation, NUL, checkpoint scope");
   return 0;
