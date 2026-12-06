@@ -17,20 +17,21 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   CONST CHAR8 SyscallMarker[] = "user pid ";
   CONST CHAR8 ExceptionMarker[] = "user exception ";
   CONST CHAR8 RpmMarker[] = "rpm toc begin\n";
+  CONST CHAR8 IndexMarker[] = "rpm idx begin\n";
   CONST CHAR8 *Marker;
   UINTN MarkerLength;
   UINTN Index;
   UINTN Match;
   UINTN Start;
   UINTN SearchStart;
-  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556))) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556) && (Checkpoint != 557))) {
     return Fallback;
   }
-  Marker = (Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker);
-  MarkerLength = (Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1);
+  Marker = (Checkpoint == 557) ? IndexMarker : ((Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker));
+  MarkerLength = (Checkpoint == 557) ? sizeof (IndexMarker) - 1 : ((Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1));
   Start = Fallback;
   // 556原始目录包约750字节，需回看旧448字节尾窗之前的包头；其余请求保留原范围。
-  SearchStart = (Checkpoint == 556) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
+  SearchStart = ((Checkpoint == 556) || (Checkpoint == 557)) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
   for (Index = SearchStart; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
     if (Length - Index < MarkerLength) { continue; }
@@ -150,6 +151,17 @@ int main(void)
     size_t f=length-448;
     size_t expected=(length>=4110)?4096:f;
     assert(DarwinUserLogStart(exact,length,f,2,556)==expected);
+  }
+  const UINT8 idx[]="prefix\nrpm idx begin\nrpm mapped 1\nrpm toc diffs 0\nrpm parse 0\nrpm tx desc 512\nrpm tx size 1784\nrpm rx desc 2304\nrpm rx size 1784\nidx0 00000000 00000008 00000010 00000018\nidx1 00000000 00000008 00000010 00000018\nidx2 00000000 00000008 00000010 00000018\nrpm idx diffs 0\nrpm idx range 1\nrpm toc postdiff 0\ncp 557\n";
+  assert(DarwinUserLogStart(idx,sizeof(idx)-1,0,2,557)==7);
+  assert(DarwinUserLogStart(idx,sizeof(idx)-1,8,2,557)==7);
+  assert(DarwinUserLogStart(idx,sizeof(idx)-1,0,0,557)==0);
+  assert(DarwinUserLogStart(idx,sizeof(idx)-1,0,2,556)==0);
+  assert(DarwinUserLogStart(idx,sizeof(idx)-1,0,2,558)==0);
+  for(size_t length=1;length<sizeof(idx);length++){
+    UINT8 exact[length];memcpy(exact,idx,length);
+    size_t fallback=(length>448)?length-448:0;
+    assert(DarwinUserLogStart(exact,length,fallback,2,557)==(length>=21?7:fallback));
   }
   puts("PASS syscall viewport: actual firmware helper, complete lines, truncation, NUL, checkpoint scope");
   return 0;
