@@ -5,8 +5,15 @@ import hashlib
 import json
 import struct
 from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM, UC_HOOK_INTR, UC_HOOK_CODE
-from unicorn.arm64_const import UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X4, UC_ARM64_REG_X16, UC_ARM64_REG_SP, UC_ARM64_REG_NZCV
+from unicorn.arm64_const import UC_ARM64_REG_X23, UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X4, UC_ARM64_REG_X16, UC_ARM64_REG_SP, UC_ARM64_REG_NZCV
 
+
+from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
+
+class StackAlignmentFault(Exception):
+    def __init__(self,pc,sp,instruction):
+        self.pc,self.sp,self.instruction=pc,sp,instruction
+        super().__init__(hex(pc),hex(sp),instruction)
 
 def image(path):
     raw=Path(path).read_bytes();header=struct.unpack_from('<8I',raw)
@@ -23,11 +30,15 @@ def image(path):
     return segments,pc
 
 
-def execute(path, fd=0, failure=None):
-    segments,pc=image(path);uc=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+def execute(path, fd=0, failure=None, initial_sp=0x16fdffe10):
+    segments,pc=image(path);uc=Uc(UC_ARCH_ARM64,UC_MODE_ARM);decoder=Cs(CS_ARCH_ARM64,CS_MODE_ARM)
     for address,span,raw in segments:
         uc.mem_map(address,span);uc.mem_write(address,raw)
-    uc.mem_map(0x700000000,0x10000);uc.reg_write(UC_ARM64_REG_SP,0x70000fff0)
+    uc.mem_map(0x16fdf0000,0x10000);uc.reg_write(UC_ARM64_REG_SP,initial_sp)
+    parameter_bytes=bytes(range(32))
+    uc.mem_write(initial_sp,parameter_bytes)
+    stack_accesses=[]
+    expected_sp=(initial_sp & ~15)-64
     calls=[];writes=[];counts={};stopped=[];faults=[]
     regs=(UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3,UC_ARM64_REG_X4)
     def syscall(_uc,interrupt,_context):
@@ -62,10 +73,21 @@ def execute(path, fd=0, failure=None):
         uc.reg_write(UC_ARM64_REG_X1,0)
         uc.reg_write(UC_ARM64_REG_NZCV,(1<<29) if error else 0)
     def loop(_uc,address,size,_context):
+        # Unicorn不默认强制硬件SCTLR.SA0；逐条检查实际机器码的SP寻址访问。
+        instruction=next(decoder.disasm(bytes(uc.mem_read(address,size)),address))
+        if '[sp' in instruction.op_str and instruction.mnemonic.startswith(('ld','st')):
+            current_sp=uc.reg_read(UC_ARM64_REG_SP)
+            if current_sp % 16:
+                raise StackAlignmentFault(address,current_sp,instruction.mnemonic+' '+instruction.op_str)
+            assert current_sp==expected_sp
+            stack_accesses.append(address)
         if bytes(uc.mem_read(address,size))==b'\x00\x00\x00\x14':
             stopped.append(address);uc.emu_stop()
     uc.hook_add(UC_HOOK_INTR,syscall);uc.hook_add(UC_HOOK_CODE,loop)
     uc.emu_start(pc,0,count=30000)
+    assert uc.reg_read(UC_ARM64_REG_X23)==initial_sp,'原始入口参数栈指针必须保留'
+    assert uc.reg_read(UC_ARM64_REG_SP)==expected_sp and stack_accesses
+    assert bytes(uc.mem_read(initial_sp,len(parameter_bytes)))==parameter_bytes,'入口参数不可被工作栈覆盖'
     assert stopped,'必须进入用户态驻留，不能退出PID1或无限打印'
     if failure:
         assert len(faults)==1
@@ -84,21 +106,29 @@ def execute(path, fd=0, failure=None):
         assert calls[:3]==[5,90,20] and counts[93]==60 and counts[4]==62
         assert writes==[f'M15LIVE {n:02d}\n'.encode() for n in range(61)]+[b'M15PASS 60\n']
         assert calls[3:]==[v for _ in range(60) for v in (4,93)]+[4,4]
-    return {'fd':fd,'injected_failure':failure,'calls':len(calls),
+    return {'initial_sp':hex(initial_sp),'working_sp':hex(expected_sp),'original_parameter_sp_preserved':True,
+            'sp_memory_accesses_aligned':True,'fd':fd,'injected_failure':failure,'calls':len(calls),
             'sleep_requests':counts.get(93,0),'last_output':writes[-1].decode().strip(),
             'PID1_exit':False,'native_time_verified':False}
 
 
 def verify(path):
-    cases=[execute(path,fd=fd) for fd in (0,1,7,100)]
+    cases=[execute(path,fd=fd,initial_sp=sp) for sp in (0x16fdffe10,0x16fdffe08) for fd in (0,1,7,100)]
     failures=[(5,1,13,True),(90,1,9,True),(90,1,2,False),
         (20,1,38,True),(20,1,2,False),(4,1,9,True),(4,1,10,False),
         (4,2,5,True),(4,61,10,False),(4,62,5,True),(4,62,10,False),
         (93,1,4,True),(93,1,22,True),(93,1,1,False),(93,30,4,True),(93,60,4,True)]
-    cases.extend(execute(path,failure=f) for f in failures)
-    print('PASS live probe machine code: checked PID1, exact select93 ABI, 60 waits, 61 ordered markers, errno/short-write rejection, no PID1 exit')
+    cases.extend(execute(path,failure=f,initial_sp=sp) for sp in (0x16fdffe10,0x16fdffe08) for f in failures)
+    legacy=Path(__file__).with_name('legacy-unaligned.macho')
+    assert hashlib.sha256(legacy.read_bytes()).hexdigest()=='ce193181dc9f0fa03e8375be5b31edd1cb4d6d5f6de814209d3c943f04dcf6ee'
+    try:execute(legacy,initial_sp=0x16fdffe08)
+    except StackAlignmentFault as fault:
+        assert fault.pc==0x100003e68 and fault.sp==0x16fdffdc8 and fault.instruction=='str x9, [sp]'
+        regression={'pc':hex(fault.pc),'sp':hex(fault.sp),'instruction':fault.instruction,'matches_hardware_554':True}
+    else:raise AssertionError('必须复现旧机器码在真机入口SP下的对齐故障')
+    print('PASS aligned live probe machine code: original SP preserved, both entry alignments, old SP fault reproduced; checked PID1, exact select93 ABI, 60 waits, 61 ordered markers, errno/short-write rejection, no PID1 exit')
     return {'sha256':hashlib.sha256(Path(path).read_bytes()).hexdigest(),
-        'cases':cases,'machine_code_execution':True,'hardware_verified':False,
+        'legacy_alignment_regression':regression,'cases':cases,'machine_code_execution':True,'hardware_verified':False,
         'scope':'只验证实际机器码在注入系统调用返回时的控制流，真实时间、中断、调度和稳定性须真机确认'}
 
 
