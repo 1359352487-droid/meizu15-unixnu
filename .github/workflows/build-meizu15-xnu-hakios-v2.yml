@@ -226,6 +226,10 @@ jobs:
         run: |
           python3 -B meizu15/tools/diagnostics/test_user_exception.py hakios/xnu-src
 
+      - name: 核对RPM目录探针的只读边界及实际拍屏字节
+        run: |
+          python3 -B meizu15/tools/diagnostics/test_rpm_toc_probe.py hakios/xnu-src
+
       - name: 验证并记录补丁后的关键构建输入
         id: provenance_before
         run: |
@@ -299,7 +303,7 @@ jobs:
           [ -d hakios/xnu-src ] && ls hakios/xnu-src | head -10 || echo "(no xnu-src)"
 
       - name: Publish to a Release (the mirrors only accelerate Releases)
-        if: ${{ always() && github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' }}
+        if: ${{ always() && github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

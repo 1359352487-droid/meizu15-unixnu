@@ -3224,6 +3224,29 @@ def trace_meizu_user_exception(path):
     if text!=old:path.write_text(text,encoding='utf-8')
     return text!=old
 
+
+MEIZU_RPM_TOC_BLOCK = '\n/* 本板运行FDT与原厂驱动绑定：RPM MSGRAM 0x778000，长度0x7000。\n * 仅请求556时读取末256字节两次；不读写FIFO索引，不写门铃或电源。\n * 两次相同只说明本次采样一致，不证明生命周期隔离、无ABA或可发送消息。\n */\nstatic uint32_t\nmeizu_rpm_toc_read32(vm_offset_t base, uint32_t offset)\n{\n\treturn *(volatile uint32_t *)(base + offset);\n}\n\nstatic void\nmeizu_rpm_toc_barrier(void)\n{\n\t__asm__ volatile ("dsb sy" ::: "memory");\n}\n\nvoid\nmeizu_rpm_toc_readonly_probe(void)\n{\n\tif (loader_stub_slot[2] != 556) return;\n\tloader_log_line("rpm toc begin\\n");\n\tloader_log_number("rpm pa ", 0x778000);\n\tloader_log_number("rpm span ", 0x7000);\n\tvm_offset_t base = ml_io_map(0x778000, 0x7000);\n\tloader_log_number("rpm mapped ", base != 0);\n\tif (base != 0) {\n\t\tuint32_t first[64], second[64];\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i = 0; i < 64; i++) first[i] = meizu_rpm_toc_read32(base, 0x6f00 + i * 4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i = 0; i < 64; i++) second[i] = meizu_rpm_toc_read32(base, 0x6f00 + i * 4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tunsigned differences = 0;\n\t\tfor (unsigned i = 0; i < 64; i++) if (first[i] != second[i]) differences++;\n\t\tloader_log_number("rpm diffs ", differences);\n\t\tloader_log_number("rpm words ", 64);\n\t\tconst char hex[] = "0123456789abcdef";\n\t\tfor (unsigned row = 0; row < 16; row++) {\n\t\t\tchar line[43];\n\t\t\tunsigned at = 0;\n\t\t\tline[at++]=\'r\'; line[at++]=\'p\'; line[at++]=\'m\'; line[at++]=hex[row]; line[at++]=\' \';\n\t\t\tfor (unsigned column = 0; column < 4; column++) {\n\t\t\t\tuint32_t value=first[row*4+column];\n\t\t\t\tfor (unsigned digit = 0; digit < 8; digit++) line[at++]=hex[(value >> (28-digit*4)) & 15];\n\t\t\t\tif (column != 3) line[at++]=\' \';\n\t\t\t}\n\t\t\tline[at++]=\'\\n\'; line[at]=0;\n\t\t\tloader_log_line(line);\n\t\t}\n\t}\n\tloader_checkpoint(556);\n}\n'
+MEIZU_RPM_TOC_DECL = 'extern void meizu_rpm_toc_readonly_probe(void);\n'
+MEIZU_RPM_TOC_CALL = '\tif (loader_stub_slot[2] == 556) meizu_rpm_toc_readonly_probe();\n'
+
+def add_meizu_rpm_toc_readonly(bsd, lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_TOC_DECL not in text:
+        anchor='extern void kminit(void);\n'
+        assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_TOC_DECL,1)
+    if MEIZU_RPM_TOC_CALL not in text:
+        anchor='\tloader_checkpoint(175);\n'
+        assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_TOC_CALL,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old
+    text=lret.read_text(encoding='utf-8')
+    if MEIZU_RPM_TOC_BLOCK not in text:
+        assert 'meizu_rpm_toc_readonly_probe' not in text
+        lret.write_text(text+MEIZU_RPM_TOC_BLOCK,encoding='utf-8');changed=True
+    return changed
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -3344,6 +3367,7 @@ def main(argv):
     changed += trace_meizu_init_exec(find(root, "bsd/kern/kern_exec.c"), find(root, "bsd/dev/arm/systemcalls.c"))
     changed += trace_meizu_user_exception(find(root, "osfmk/kern/exception.c"))
     changed += patch_loader_checkpoint(lret)
+    changed += add_meizu_rpm_toc_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
 
     vm_text = vm.read_text(encoding="utf-8")
     missing = [n for n in EXPECTED if "loader_checkpoint(%d)" % n not in vm_text]
