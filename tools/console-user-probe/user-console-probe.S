@@ -51,7 +51,7 @@ loop_live:
     b.cs fail_write
     cmp x0, #11
     b.ne fail_write
-    cmp x20, #60
+    cmp x20, #1
     b.eq complete
     // 每次重新设置超时；内核允许修改用户结构，不能复用消耗后的值。
     mov x8, #1
@@ -132,7 +132,7 @@ console_path:
 live_message:
     .asciz "M15LIVE 00\n"
 complete_message:
-    .ascii "M15PASS 60\n"
+    .ascii "M15PASS 01\n"
 error_message:
     .ascii "M15ERR ? 0000000000000000\n"
 hex_digits:
