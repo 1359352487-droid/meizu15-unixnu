@@ -781,13 +781,16 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   UINTN Index;
   UINTN Match;
   UINTN Start;
+  UINTN SearchStart;
   if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556))) {
     return Fallback;
   }
   Marker = (Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker);
   MarkerLength = (Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1);
   Start = Fallback;
-  for (Index = Fallback; Index < Length; Index++) {
+  // 556原始目录包约750字节，需回看旧448字节尾窗之前的包头；其余请求保留原范围。
+  SearchStart = (Checkpoint == 556) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
+  for (Index = SearchStart; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
     if (Length - Index < MarkerLength) { continue; }
     for (Match = 0; Match < MarkerLength; Match++) {
