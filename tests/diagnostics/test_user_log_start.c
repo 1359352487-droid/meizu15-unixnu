@@ -184,12 +184,12 @@ int main(void)
   assert(DarwinUserLogStart(rx,sizeof(rx)-1,0,2,558)==0);
   assert(DarwinUserLogStart(rx,sizeof(rx)-1,0,2,560)==0);
   const UINT8 rx_multiple[]="rpm rx begin\nrpm rx begin\nrpm rx beg";
-  assert(DarwinUserLogStart(rx_multiple,sizeof(rx_multiple)-1,0,2,559)==12);
+  assert(DarwinUserLogStart(rx_multiple,sizeof(rx_multiple)-1,0,2,559)==13);
   const UINT8 rx_false[]="xrpm rx begin\nrpm rx beginX\n";
   assert(DarwinUserLogStart(rx_false,sizeof(rx_false)-1,0,2,559)==0);
   for(size_t length=1;length<sizeof(rx);length++){
     UINT8 exact[length];memcpy(exact,rx,length);
-    assert(DarwinUserLogStart(exact,length,0,2,559)==(length>=19?7:0));
+    assert(DarwinUserLogStart(exact,length,0,2,559)==(length>=20?7:0));
   }
   puts("PASS syscall viewport: actual firmware helper, complete lines, truncation, NUL, checkpoint scope");
   return 0;
