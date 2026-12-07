@@ -10,6 +10,7 @@ SOURCE_PATHS=(
  'osfmk/arm64/rpm_glink_layout.c','osfmk/arm64/rpm_glink_layout.h','osfmk/conf/files.arm64',
  'osfmk/arm64/rpm_glink_frame.c','osfmk/arm64/rpm_glink_frame.h',
  'osfmk/arm64/rpm_version_once.c','osfmk/arm64/rpm_version_once.h',
+ 'osfmk/arm64/rpm_rx_scan.c','osfmk/arm64/rpm_rx_scan.h',
  'bsd/dev/arm/cons.c','bsd/dev/arm/km.c',
  'bsd/miscfs/devfs/devfs_vfsops.c','bsd/miscfs/mockfs/mockfs_vfsops.c',
  'iokit/Kernel/IODeviceTreeSupport.cpp','iokit/bsddev/IOKitBSDInit.cpp',
@@ -26,6 +27,8 @@ PROJECT_PATHS=(
  'kernel/storage/emmc/rpm_glink_layout.c','kernel/storage/emmc/rpm_glink_layout.h',
  'kernel/storage/emmc/rpm_glink_frame.c','kernel/storage/emmc/rpm_glink_frame.h',
  'kernel/storage/emmc/rpm_version_once.c','kernel/storage/emmc/rpm_version_once.h',
+ 'kernel/storage/emmc/rpm_rx_scan.c','kernel/storage/emmc/rpm_rx_scan.h',
+ 'tests/diagnostics/test_rpm_rx_scan.c','tools/diagnostics/test_rpm_rx_scan_probe.py',
  'tools/diagnostics/test_rpm_version_probe.py','tests/diagnostics/test_rpm_version_once.c',
  'tools/diagnostics/test_rpm_index_probe.py','tests/fixtures/meizu15-rpm-toc-used-prefix128.bin',
 )
