@@ -52,7 +52,7 @@ on:
 
 jobs:
   firmware:
-    if: ${{ github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' }}
+    if: ${{ github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' && github.ref_name != 'codex/meizu15-rpm-rx-scan559-payload' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -250,7 +250,7 @@ jobs:
           if-no-files-found: warn
 
   debug:
-    if: ${{ github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' }}
+    if: ${{ github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' && github.ref_name != 'codex/meizu15-rpm-rx-scan559-payload' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
