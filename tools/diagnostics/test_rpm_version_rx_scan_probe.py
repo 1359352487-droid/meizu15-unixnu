@@ -43,19 +43,7 @@ for name in ("rpm_version_rx_scan.c", "rpm_version_rx_scan.h"):
 files = module_patch.find(fixture, "osfmk/conf/files.arm64").read_text(encoding="utf-8")
 assert files.count("osfmk/arm64/rpm_version_rx_scan.c\t\tstandard\n") == 1
 
-compiler = json.loads(
-    os.environ.get(
-        "MEIZU_DIAGNOSTIC_COMPILER",
-        json.dumps(
-            [
-                r"D:\codex-wenjian\2026-12-05"
-                r"\mz15-codex-threads-01a22d28-facf-7061-3"
-                r"\work\portable-toolchain\ziglang\zig.exe",
-                "cc",
-            ]
-        ),
-    )
-)
+compiler = json.loads(os.environ.get("MEIZU_DIAGNOSTIC_COMPILER", '["cc"]'))
 flags = [
     "-std=c11",
     "-Wall",
