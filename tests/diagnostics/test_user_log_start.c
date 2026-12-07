@@ -20,7 +20,7 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   CONST CHAR8 IndexMarker[] = "rpm idx begin\n";
   CONST CHAR8 VersionMarker[] = "rpm ver begin\n";
   CONST CHAR8 RxScanMarker[] = "rpm rx begin\n";
-  CONST CHAR8 ComboMarker[] = "rpm combo begin\n";
+  CONST CHAR8 TailMarker[] = "rpm scan used ";
   CONST CHAR8 *Marker;
   UINTN MarkerLength;
   UINTN Index;
@@ -30,8 +30,8 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556) && (Checkpoint != 557) && (Checkpoint != 558) && (Checkpoint != 559) && (Checkpoint != 560))) {
     return Fallback;
   }
-  Marker = (Checkpoint == 560) ? ComboMarker : ((Checkpoint == 559) ? RxScanMarker : ((Checkpoint == 558) ? VersionMarker : ((Checkpoint == 557) ? IndexMarker : ((Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker)))));
-  MarkerLength = (Checkpoint == 560) ? sizeof (ComboMarker) - 1 : ((Checkpoint == 559) ? sizeof (RxScanMarker) - 1 : ((Checkpoint == 558) ? sizeof (VersionMarker) - 1 : ((Checkpoint == 557) ? sizeof (IndexMarker) - 1 : ((Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1)))));
+  Marker = (Checkpoint == 560) ? TailMarker : ((Checkpoint == 559) ? RxScanMarker : ((Checkpoint == 558) ? VersionMarker : ((Checkpoint == 557) ? IndexMarker : ((Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker)))));
+  MarkerLength = (Checkpoint == 560) ? sizeof (TailMarker) - 1 : ((Checkpoint == 559) ? sizeof (RxScanMarker) - 1 : ((Checkpoint == 558) ? sizeof (VersionMarker) - 1 : ((Checkpoint == 557) ? sizeof (IndexMarker) - 1 : ((Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1)))));
   Start = Fallback;
   // RPM诊断包可能超过旧448字节尾窗，从最近标记回看；其他请求保留原范围。
   SearchStart = ((Checkpoint == 556) || (Checkpoint == 557) || (Checkpoint == 558) || (Checkpoint == 559) || (Checkpoint == 560)) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
@@ -193,19 +193,19 @@ int main(void)
     assert(DarwinUserLogStart(exact,length,0,2,559)==(length>=20?7:0));
   }
 
-  const UINT8 combo[]="prefix\nrpm combo begin\nrpm combo mapped 1\nrpm ver result 0\nrpm ver peer 1\nrpm scan result 0\nrpm scan stage 6\nrpm scan stable 1\nrpm scan rx write 640\nrpm scan captured 640\nrpm scan frames 2\nrx0 0000 0001 00000000 00000008\nrx1 0000 0001 00000000 00000008\ncp 560\n";
-  assert(DarwinUserLogStart(combo,sizeof(combo)-1,0,2,560)==7);
-  assert(DarwinUserLogStart(combo,sizeof(combo)-1,100,2,560)==7);
-  assert(DarwinUserLogStart(combo,sizeof(combo)-1,0,0,560)==0);
-  assert(DarwinUserLogStart(combo,sizeof(combo)-1,0,2,559)==0);
-  assert(DarwinUserLogStart(combo,sizeof(combo)-1,0,2,561)==0);
-  const UINT8 combo_multiple[]="rpm combo begin\nrpm combo begin\nrpm combo beg";
-  assert(DarwinUserLogStart(combo_multiple,sizeof(combo_multiple)-1,0,2,560)==16);
-  const UINT8 combo_false[]="xrpm combo begin\nrpm combo beginX\n";
-  assert(DarwinUserLogStart(combo_false,sizeof(combo_false)-1,0,2,560)==0);
-  for(size_t length=1;length<sizeof(combo);length++){
-    UINT8 exact[length];memcpy(exact,combo,length);
-    assert(DarwinUserLogStart(exact,length,0,2,560)==(length>=23?7:0));
+  const UINT8 tail[]="prefix\nrpm combo begin\nrpm scan used 64\nrpm scan captured 64\nrpm scan frames 4\nrpm scan bad off 0\nrpm scan bad cmd 0\nrpm scan bad p1 0\nrpm scan bad p2 0\nrx0 0000 0001 00000000 00000008\nrx1 0000 0001 00000000 00000008\nrx2 0000 0001 00000000 00000008\nrx3 0000 0001 00000000 00000008\ncp 560\n";
+  assert(DarwinUserLogStart(tail,sizeof(tail)-1,0,2,560)==23);
+  assert(DarwinUserLogStart(tail,sizeof(tail)-1,100,2,560)==23);
+  assert(DarwinUserLogStart(tail,sizeof(tail)-1,0,0,560)==0);
+  assert(DarwinUserLogStart(tail,sizeof(tail)-1,0,2,559)==0);
+  assert(DarwinUserLogStart(tail,sizeof(tail)-1,0,2,561)==0);
+  const UINT8 tail_multiple[]="rpm scan used 1\nrpm scan used 2\nrpm scan";
+  assert(DarwinUserLogStart(tail_multiple,sizeof(tail_multiple)-1,0,2,560)==16);
+  const UINT8 tail_false[]="xrpm scan used 1\nrpm scan usedX\n";
+  assert(DarwinUserLogStart(tail_false,sizeof(tail_false)-1,0,2,560)==0);
+  for(size_t length=1;length<sizeof(tail);length++){
+    UINT8 exact[length];memcpy(exact,tail,length);
+    assert(DarwinUserLogStart(exact,length,0,2,560)==(length>=37?23:0));
   }
   puts("PASS syscall viewport: actual firmware helper, complete lines, truncation, NUL, checkpoint scope");
   return 0;
