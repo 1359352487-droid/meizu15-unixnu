@@ -3373,8 +3373,71 @@ def add_meizu_rpm_rx_scan(bsd,lret):
             MEIZU_RPM_VERSION_INCLUDE+MEIZU_RPM_RX_SCAN_INCLUDE,1)
     if MEIZU_RPM_RX_SCAN_BLOCK not in text:
         assert 'meizu_rpm_rx_scan_probe' not in text
-        text+=MEIZU_RPM_RX_SCAN_BLOCK
+        combo_block=globals().get('MEIZU_RPM_VERSION_RX_SCAN_BLOCK')
+        if combo_block and combo_block in text:
+            text=text.replace(combo_block,MEIZU_RPM_RX_SCAN_BLOCK+combo_block,1)
+        else:text+=MEIZU_RPM_RX_SCAN_BLOCK
     if text!=old:lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
+MEIZU_RPM_VERSION_RX_SCAN_BLOCK = '\n/* 560在同一启动内：RX为空时发送一条VERSION，随后只读扫描RX队列。\n * 不推进RX读索引、不发ACK、不发送供电或eMMC请求。\n */\nstruct meizu_rpm_combo_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_combo_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!((offset == 0x208 && value == 0x00010000) ||\n          (offset == 0x20c && value == 0) || (offset == 0x204 && value == 8)))\n        return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_notify(void *context)\n{\n    struct meizu_rpm_combo_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_combo_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_combo_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstatic void\nmeizu_rpm_combo_append_hex(char *line, unsigned *at, uint32_t value, unsigned digits)\n{\n    static const char hex[] = "0123456789abcdef";\n    for (unsigned i = 0; i < digits; ++i) {\n        unsigned shift = (digits - i - 1) * 4;\n        line[(*at)++] = hex[(value >> shift) & 15];\n    }\n}\n\nvoid\nmeizu_rpm_version_rx_scan_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 560) return;\n    loader_log_line("rpm combo begin\\n");\n    uint32_t expected = 0;\n    struct rpm_version_rx_scan_report report = {0};\n    struct meizu_rpm_combo_io io = {0};\n    int result = -82;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -83;\n            goto finished;\n        }\n    }\n\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) {\n        result = -84;\n        goto finished;\n    }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) {\n        result = -85;\n        goto finished;\n    }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_combo_read, meizu_rpm_combo_write, meizu_rpm_combo_barrier,\n        meizu_rpm_combo_notify, meizu_rpm_combo_now, meizu_rpm_combo_delay\n    };\n    result = rpm_version_rx_scan(&io, &ops, 2000000, 1024, &report);\n\nfinished:\n    loader_log_number("rpm combo mapped ", io.memory != 0);\n    loader_log_number("rpm combo bell ", io.doorbell != 0);\n    loader_log_number("rpm combo result ", (uint32_t)result);\n    loader_log_number("rpm combo stage ", report.stage);\n    loader_log_number("rpm ver result ", (uint32_t)report.version_result);\n    loader_log_number("rpm ver stage ", report.version.stage);\n    loader_log_number("rpm ver sidefx ", report.version.side_effects_possible);\n    loader_log_number("rpm ver writes ",\n        report.version.data_write_attempts + report.version.head_write_attempts);\n    loader_log_number("rpm ver notify ", report.version.notify_attempts);\n    loader_log_number("rpm ver peer ", report.version.peer_control_observed);\n    loader_log_number("rpm ver cmd ", report.version.peer_command);\n    loader_log_number("rpm ver features ", report.version.peer_features);\n    loader_log_number("rpm scan tried ", report.scan_attempted);\n    loader_log_number("rpm scan result ", (uint32_t)report.scan_result);\n    loader_log_number("rpm scan stage ", report.scan.stage);\n    loader_log_number("rpm scan samples ", report.scan.samples);\n    loader_log_number("rpm scan stable ", report.scan.stable);\n    loader_log_number("rpm scan reads ", report.scan.reads);\n    loader_log_number("rpm scan tx read ", report.scan.tx_read);\n    loader_log_number("rpm scan tx write ", report.scan.tx_write);\n    loader_log_number("rpm scan rx read ", report.scan.rx_read);\n    loader_log_number("rpm scan rx write ", report.scan.rx_write);\n    loader_log_number("rpm scan used ", report.scan.used_bytes);\n    loader_log_number("rpm scan captured ", report.scan.captured_bytes);\n    loader_log_number("rpm scan frames ", report.scan.frames);\n    loader_log_number("rpm scan bad off ", report.scan.bad_offset);\n    loader_log_number("rpm scan bad cmd ", report.scan.bad_command);\n    loader_log_number("rpm scan bad p1 ", report.scan.bad_parameter1);\n    loader_log_number("rpm scan bad p2 ", report.scan.bad_parameter2);\n    unsigned shown = report.scan.frames < RPM_RX_SCAN_MAX_FRAMES ?\n        report.scan.frames : RPM_RX_SCAN_MAX_FRAMES;\n    if (shown > 6) shown = 6;\n    for (unsigned i = 0; i < shown; ++i) {\n        char line[48];\n        unsigned at = 0;\n        const struct rpm_rx_scan_frame *frame = &report.scan.frame[i];\n        line[at++] = \'r\';\n        line[at++] = \'x\';\n        line[at++] = "0123456789abcdef"[i];\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->command, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter1, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter2, 8);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->length, 8);\n        line[at++] = \'\\n\';\n        line[at] = 0;\n        loader_log_line(line);\n    }\n    loader_checkpoint(560);\n}\n'
+MEIZU_RPM_VERSION_RX_SCAN_DECL = 'extern void meizu_rpm_version_rx_scan_probe(void);\n'
+MEIZU_RPM_VERSION_RX_SCAN_CALL = '\tif (loader_stub_slot[2] == 560) meizu_rpm_version_rx_scan_probe();\n'
+MEIZU_RPM_VERSION_RX_SCAN_INCLUDE = '#include "rpm_version_rx_scan.h"\n'
+
+
+def install_meizu_rpm_version_rx_scan(root, source_root=None):
+    if source_root is None:
+        source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64')
+    dest=files.parents[1]/'arm64'
+    changed=False
+    for name in ('rpm_version_rx_scan.c','rpm_version_rx_scan.h'):
+        src=Path(source_root)/name
+        assert src.is_file(),name
+        target=dest/name
+        if target.exists():
+            assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:
+            target.write_bytes(src.read_bytes())
+            changed=True
+    text=files.read_text(encoding='utf-8')
+    old=text
+    line='osfmk/arm64/rpm_version_rx_scan.c\t\tstandard\n'
+    if line not in text:
+        assert 'osfmk/arm64/rpm_version_rx_scan.c' not in text
+        text=text.rstrip('\n')+'\n'+line
+    if text!=old:
+        files.write_text(text,encoding='utf-8')
+        changed=True
+    return changed
+
+def add_meizu_rpm_version_rx_scan(bsd,lret):
+    text=bsd.read_text(encoding='utf-8')
+    old=text
+    for anchor,extra in (
+        (MEIZU_RPM_RX_SCAN_DECL,MEIZU_RPM_VERSION_RX_SCAN_DECL),
+        (MEIZU_RPM_RX_SCAN_CALL,MEIZU_RPM_VERSION_RX_SCAN_CALL),
+    ):
+        if extra not in text:
+            assert text.count(anchor)==1
+            text=text.replace(anchor,anchor+extra,1)
+    if text!=old:
+        bsd.write_text(text,encoding='utf-8')
+    changed=text!=old
+    text=lret.read_text(encoding='utf-8')
+    old=text
+    if MEIZU_RPM_VERSION_RX_SCAN_INCLUDE not in text:
+        assert text.count(MEIZU_RPM_RX_SCAN_INCLUDE)==1
+        text=text.replace(MEIZU_RPM_RX_SCAN_INCLUDE,
+            MEIZU_RPM_RX_SCAN_INCLUDE+MEIZU_RPM_VERSION_RX_SCAN_INCLUDE,1)
+    if MEIZU_RPM_VERSION_RX_SCAN_BLOCK not in text:
+        assert 'meizu_rpm_version_rx_scan_probe' not in text
+        text+=MEIZU_RPM_VERSION_RX_SCAN_BLOCK
+    if text!=old:
+        lret.write_text(text,encoding='utf-8')
+        changed=True
     return changed
 
 
@@ -3505,6 +3568,8 @@ def main(argv):
     changed += add_meizu_rpm_version_once(find(root, "bsd/kern/bsd_init.c"), lret)
     changed += install_meizu_rpm_rx_scan(root)
     changed += add_meizu_rpm_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_version_rx_scan(root)
+    changed += add_meizu_rpm_version_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
 
     vm_text = vm.read_text(encoding="utf-8")
     missing = [n for n in EXPECTED if "loader_checkpoint(%d)" % n not in vm_text]
