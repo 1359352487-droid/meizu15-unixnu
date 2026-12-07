@@ -99,7 +99,9 @@ with tempfile.TemporaryDirectory(prefix='rpm-rx559-') as folder:
     sanitizer = os.environ.get('MEIZU_DIAGNOSTIC_SANITIZERS', 'address,undefined')
     flags = ['-std=c11', '-Wall', '-Wextra', '-Werror', '-g', '-fsanitize=' + sanitizer, '-I' + str(installed)]
     modules = [str(installed / n) for n in ('rpm_glink_layout.c', 'rpm_rx_scan.c')]
-    tests = [r / 'tests/test_rpm_rx_scan.c', r / 'repo/tests/diagnostics/test_rpm_rx_scan.c']
+    tests = [project / 'tests/diagnostics/test_rpm_rx_scan.c',
+             r / 'repo/tests/diagnostics/test_rpm_rx_scan.c',
+             r / 'tests/test_rpm_rx_scan.c']
     test = next((path for path in tests if path.exists()), None); assert test
     exe = folder / ('module.exe' if os.name == 'nt' else 'module')
     subprocess.run(compiler + flags + [str(test)] + modules + ['-o', str(exe)], check=True, timeout=90)
