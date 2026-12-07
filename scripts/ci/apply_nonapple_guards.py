@@ -3329,7 +3329,51 @@ def add_meizu_rpm_version_once(bsd,lret):
         text=text.replace(MEIZU_RPM_INDEX_INCLUDE,MEIZU_RPM_INDEX_INCLUDE+MEIZU_RPM_VERSION_INCLUDE,1)
     if MEIZU_RPM_VERSION_BLOCK not in text:
         assert 'meizu_rpm_version_once_probe' not in text
-        text+=MEIZU_RPM_VERSION_BLOCK
+        scan_block=globals().get('MEIZU_RPM_RX_SCAN_BLOCK')
+        if scan_block and scan_block in text:
+            text=text.replace(scan_block,MEIZU_RPM_VERSION_BLOCK+scan_block,1)
+        else:text+=MEIZU_RPM_VERSION_BLOCK
+    if text!=old:lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
+MEIZU_RPM_RX_SCAN_BLOCK = '\n/* 559只读扫描RPM RX队列；不推进索引、不发门铃、不发送ACK或电源请求。 */\nstruct meizu_rpm_rx_scan_io {\n    vm_offset_t memory;\n};\n\nstatic int\nmeizu_rpm_rx_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_rx_scan_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_rx_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic void\nmeizu_rpm_rx_append_hex(char *line, unsigned *at, uint32_t value, unsigned digits)\n{\n    static const char hex[] = "0123456789abcdef";\n    for (unsigned i = 0; i < digits; ++i) {\n        unsigned shift = (digits - i - 1) * 4;\n        line[(*at)++] = hex[(value >> shift) & 15];\n    }\n}\n\nvoid\nmeizu_rpm_rx_scan_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 559) return;\n    loader_log_line("rpm rx begin\\n");\n    uint32_t expected = 0;\n    struct rpm_rx_scan_report report = {0};\n    struct meizu_rpm_rx_scan_io io = {0};\n    int result = -76;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -77;\n            goto finished;\n        }\n    }\n\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ);\n    if (!io.memory) {\n        result = -78;\n        goto finished;\n    }\n    const struct rpm_rx_scan_ops ops = {meizu_rpm_rx_read, meizu_rpm_rx_barrier};\n    result = rpm_rx_scan(&io, &ops, 0x7000, 1024, &report);\n\nfinished:\n    loader_log_number("rpm mapped ", io.memory != 0);\n    loader_log_number("rpm result ", (uint32_t)result);\n    loader_log_number("rpm stage ", report.stage);\n    loader_log_number("rpm samples ", report.samples);\n    loader_log_number("rpm stable ", report.stable);\n    loader_log_number("rpm reads ", report.reads);\n    loader_log_number("rpm tx read ", report.tx_read);\n    loader_log_number("rpm tx write ", report.tx_write);\n    loader_log_number("rpm rx read ", report.rx_read);\n    loader_log_number("rpm rx write ", report.rx_write);\n    loader_log_number("rpm used ", report.used_bytes);\n    loader_log_number("rpm captured ", report.captured_bytes);\n    loader_log_number("rpm frames ", report.frames);\n    loader_log_number("rpm bad off ", report.bad_offset);\n    loader_log_number("rpm bad cmd ", report.bad_command);\n    loader_log_number("rpm bad p1 ", report.bad_parameter1);\n    loader_log_number("rpm bad p2 ", report.bad_parameter2);\n    unsigned shown = report.frames < RPM_RX_SCAN_MAX_FRAMES ?\n        report.frames : RPM_RX_SCAN_MAX_FRAMES;\n    if (shown > 6) shown = 6;\n    for (unsigned i = 0; i < shown; ++i) {\n        char line[48];\n        unsigned at = 0;\n        const struct rpm_rx_scan_frame *frame = &report.frame[i];\n        line[at++] = \'r\';\n        line[at++] = \'x\';\n        line[at++] = "0123456789abcdef"[i];\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->command, 4);\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->parameter1, 4);\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->parameter2, 8);\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->length, 8);\n        line[at++] = \'\\n\';\n        line[at] = 0;\n        loader_log_line(line);\n    }\n    loader_checkpoint(559);\n}\n'
+MEIZU_RPM_RX_SCAN_DECL = 'extern void meizu_rpm_rx_scan_probe(void);\n'
+MEIZU_RPM_RX_SCAN_CALL = '\tif (loader_stub_slot[2] == 559) meizu_rpm_rx_scan_probe();\n'
+MEIZU_RPM_RX_SCAN_INCLUDE = '#include "rpm_rx_scan.h"\n'
+
+def install_meizu_rpm_rx_scan(root, source_root=None):
+    if source_root is None:source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64');dest=files.parents[1]/'arm64';changed=False
+    for name in ('rpm_rx_scan.c','rpm_rx_scan.h'):
+        src=Path(source_root)/name;assert src.is_file(),name
+        target=dest/name
+        if target.exists():assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:target.write_bytes(src.read_bytes());changed=True
+    text=files.read_text(encoding='utf-8');old=text
+    line='osfmk/arm64/rpm_rx_scan.c\t\tstandard\n'
+    if line not in text:
+        assert 'osfmk/arm64/rpm_rx_scan.c' not in text
+        text=text.rstrip('\n')+'\n'+line
+    if text!=old:files.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+def add_meizu_rpm_rx_scan(bsd,lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    for anchor,extra in ((MEIZU_RPM_VERSION_DECL,MEIZU_RPM_RX_SCAN_DECL),
+                         (MEIZU_RPM_VERSION_CALL,MEIZU_RPM_RX_SCAN_CALL)):
+        if extra not in text:
+            assert text.count(anchor)==1
+            text=text.replace(anchor,anchor+extra,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old;text=lret.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_RX_SCAN_INCLUDE not in text:
+        assert text.count(MEIZU_RPM_VERSION_INCLUDE)==1
+        text=text.replace(MEIZU_RPM_VERSION_INCLUDE,
+            MEIZU_RPM_VERSION_INCLUDE+MEIZU_RPM_RX_SCAN_INCLUDE,1)
+    if MEIZU_RPM_RX_SCAN_BLOCK not in text:
+        assert 'meizu_rpm_rx_scan_probe' not in text
+        text+=MEIZU_RPM_RX_SCAN_BLOCK
     if text!=old:lret.write_text(text,encoding='utf-8');changed=True
     return changed
 
@@ -3459,6 +3503,8 @@ def main(argv):
     changed += add_meizu_rpm_index_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
     changed += install_meizu_rpm_version(root)
     changed += add_meizu_rpm_version_once(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_rx_scan(root)
+    changed += add_meizu_rpm_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
 
     vm_text = vm.read_text(encoding="utf-8")
     missing = [n for n in EXPECTED if "loader_checkpoint(%d)" % n not in vm_text]
