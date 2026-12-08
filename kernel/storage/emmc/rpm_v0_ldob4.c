@@ -168,7 +168,7 @@ static uint32_t ring_used(uint32_t length, uint32_t read, uint32_t write)
 
 static int consume_response(void *context,
     const struct rpm_version_once_ops *ops,
-    const struct rpm_glink_layout *layout, uint32_t request_cid,
+    const struct rpm_glink_layout *layout,
     uint32_t budget, uint32_t poll_us,
     struct rpm_v0_ldob4_report *report)
 {
@@ -207,7 +207,7 @@ static int consume_response(void *context,
                             &consumed) || consumed > frame_bytes)
                         return RPM_V0_LDOB4_PROTOCOL;
                     if (decoded.command != RPM_GLINK_TX_DATA ||
-                        decoded.channel != request_cid ||
+                        decoded.channel != RPM_V0_LDOB4_REMOTE_CID ||
                         decoded.payload_bytes != 20)
                         return RPM_V0_LDOB4_PROTOCOL;
                     for (unsigned i = 0; i < 5; ++i)
@@ -336,6 +336,6 @@ int rpm_v0_ldob4_probe(void *context,
     report->tx_delivery_observed = 1;
 
     report->stage = 3;
-    return consume_response(context, ops, &layout, request_cid,
+    return consume_response(context, ops, &layout,
         response_budget_us, poll_us, report);
 }

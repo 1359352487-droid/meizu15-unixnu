@@ -9,6 +9,7 @@ extern "C" {
 #define RPM_V0_LDOB4_MESSAGE_ID UINT32_C(2)
 #define RPM_V0_LDOB4_RESOURCE_TYPE UINT32_C(0x626f646c) /* "ldob" */
 #define RPM_V0_LDOB4_RESOURCE_ID UINT32_C(4)
+#define RPM_V0_LDOB4_REMOTE_CID UINT16_C(2)
 
 enum rpm_v0_ldob4_result {
     RPM_V0_LDOB4_INVALID = -130,
@@ -64,7 +65,8 @@ struct rpm_v0_ldob4_report {
  * swen=1、uv=2950000、ma=570、lsmd=0。
  *
  * 请求使用固定message ID 2，并只在完整请求独占写入后发布一次TX索引和通知。
- * RPM读取请求后等待channel 11携带的20字节V0 ACK；仅第一个32位值为ACK
+ * 出站DATA使用本地channel 11；RPM读取请求后返回的DATA使用远端channel 2
+ * 和20字节V0 ACK。仅第一个32位值为ACK
  * service 3且最后一个32位message ID为2时视为成功。响应只有在完整匹配并
  * 成功推进RX读索引后才标记ready。
  *
