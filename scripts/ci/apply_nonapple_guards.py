@@ -3405,11 +3405,11 @@ def install_meizu_rpm_version_rx_scan(root, source_root=None):
             changed=True
     text=files.read_text(encoding='utf-8')
     old=text
-    line='osfmk/arm64/rpm_version_rx_scan.c\t\tstandard\n'
-    line='osfmk/arm64/rpm_open_ack2.c\t\tstandard\n'
-    if line not in text:
-        assert 'osfmk/arm64/rpm_version_rx_scan.c' not in text
-        text=text.rstrip('\n')+'\n'+line
+    for line in ('osfmk/arm64/rpm_version_rx_scan.c\t\tstandard\n',
+                 'osfmk/arm64/rpm_open_ack2.c\t\tstandard\n'):
+        if line not in text:
+            assert line.split()[0] not in text
+            text=text.rstrip('\n')+'\n'+line
     if text!=old:
         files.write_text(text,encoding='utf-8')
         changed=True
