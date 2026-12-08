@@ -47,6 +47,18 @@ static uint32_t used_bytes(uint32_t read, uint32_t write, uint32_t bytes)
     return write >= read ? write - read : bytes - read + write;
 }
 
+static int capture_open_name(const uint8_t *input, uint32_t bytes,
+    struct rpm_rx_scan_frame *frame)
+{
+    if (bytes < 2 || input[bytes - 1] != 0) return RPM_RX_SCAN_PROTOCOL;
+    for (uint32_t i = 0; i + 1 < bytes; ++i)
+        if (input[i] < 32 || input[i] > 126) return RPM_RX_SCAN_PROTOCOL;
+    frame->channel_name_bytes = (uint8_t)bytes;
+    for (uint32_t i = 0; i < bytes; ++i)
+        frame->channel_name[i] = (char)input[i];
+    return 0;
+}
+
 static int scan_frames(struct rpm_rx_scan_report *report,
     const uint8_t *snapshot, uint32_t bytes)
 {
@@ -145,6 +157,24 @@ static int scan_frames(struct rpm_rx_scan_report *report,
             frame->command = command;
             frame->parameter1 = parameter1;
             frame->parameter2 = parameter2;
+            if (command == 2 &&
+                capture_open_name(header + 8, parameter2, frame)) {
+                report->bad_offset = offset;
+                report->bad_command = command;
+                report->bad_parameter1 = parameter1;
+                report->bad_parameter2 = parameter2;
+                return RPM_RX_SCAN_PROTOCOL;
+            }
+        }
+        if (command == 2 && report->frames >= RPM_RX_SCAN_MAX_FRAMES) {
+            struct rpm_rx_scan_frame ignored = {0};
+            if (capture_open_name(header + 8, parameter2, &ignored)) {
+                report->bad_offset = offset;
+                report->bad_command = command;
+                report->bad_parameter1 = parameter1;
+                report->bad_parameter2 = parameter2;
+                return RPM_RX_SCAN_PROTOCOL;
+            }
         }
         ++report->frames;
         offset += length;
