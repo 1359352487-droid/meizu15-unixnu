@@ -1,0 +1,64 @@
+"""核对567模块、UEFI尾窗和真实入口接线；ARM64入口由成品仿真继续核验。"""
+
+from pathlib import Path
+import importlib.util
+import json
+import os
+import subprocess
+import tempfile
+
+
+root = Path(__file__).resolve().parent
+project = root.parents[1]
+guard = project / "scripts/ci/apply_nonapple_guards.py"
+if not guard.exists():
+    guard = root / "apply_nonapple_guards.py"
+spec = importlib.util.spec_from_file_location("sdcc1_snapshot_patch", guard)
+patch = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(patch)
+fixture = root / "fixture"
+loader = (fixture / "osfmk/arm64/loader_return.c").read_text(encoding="utf-8")
+bsd = (fixture / "bsd/kern/bsd_init.c").read_text(encoding="utf-8")
+assert loader.count(patch.MEIZU_RPM_VERSION_RX_SCAN_BLOCK) == 1
+assert '#include "emmc_sdcc1_snapshot.h"\n' in loader
+assert "0x100000, 0x18000" in loader
+assert "0xc0c4000, 0x1000" in loader
+assert "emmc_sdcc1_snapshot(" in loader
+assert "loader_checkpoint(567)" in loader
+assert bsd.count(patch.MEIZU_RPM_VERSION_RX_SCAN_DECL) == 1
+assert bsd.count(patch.MEIZU_RPM_VERSION_RX_SCAN_CALL) == 1
+files = (fixture / "osfmk/conf/files.arm64").read_text(encoding="utf-8")
+assert files.count("osfmk/arm64/emmc_sdcc1_snapshot.c\t\tstandard\n") == 1
+
+compiler = json.loads(os.environ.get("MEIZU_DIAGNOSTIC_COMPILER", '["cc"]'))
+flags = [
+    "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+    "-fsanitize=address,undefined",
+]
+with tempfile.TemporaryDirectory(prefix="emmc-sdcc1-567-") as folder:
+    folder = Path(folder)
+    executable = folder / ("module.exe" if os.name == "nt" else "module")
+    subprocess.run(
+        compiler + flags
+        + [
+            "-I" + str(fixture / "osfmk/arm64"),
+            str(root / "repo/tests/emmc/test_emmc_sdcc1_snapshot.c"),
+            str(fixture / "osfmk/arm64/emmc_sdcc1_snapshot.c"),
+            "-o",
+            str(executable),
+        ],
+        check=True,
+        timeout=120,
+    )
+    subprocess.run([str(executable)], check=True, timeout=20)
+
+    viewport = folder / ("viewport.exe" if os.name == "nt" else "viewport")
+    subprocess.run(
+        compiler + flags
+        + [str(root / "pair567/test_user_log_start.c"), "-o", str(viewport)],
+        check=True,
+        timeout=120,
+    )
+    subprocess.run([str(viewport)], check=True, timeout=20)
+
+print("PASS 567入口：AHB门控、两轮SDHCI快照和UEFI输出边界已通过，无卡命令。")
