@@ -139,12 +139,15 @@ int emmc_sdcc1_clock_400k(void *context,
         write32(context, ops, RCG_CFG, report->cfg_after, report))
         return EMMC_SDCC1_CLOCK_IO;
 
+    if (read32(context, ops, RCG_CMD, &report->cmd_after))
+        return EMMC_SDCC1_CLOCK_IO;
     uint32_t cmd = report->cmd_after | CMD_UPDATE;
     if (write32(context, ops, RCG_CMD, cmd, report))
         return EMMC_SDCC1_CLOCK_IO;
     if (wait_root(context, ops, CMD_UPDATE, 0, report))
         return EMMC_SDCC1_CLOCK_TIMEOUT;
-    report->cmd_after = cmd & ~CMD_UPDATE;
+    if (read32(context, ops, RCG_CMD, &report->cmd_after))
+        return EMMC_SDCC1_CLOCK_IO;
 
     report->apps_after |= BRANCH_ENABLE;
     if (write32(context, ops, APPS_ENABLE, report->apps_after, report))
@@ -161,6 +164,7 @@ int emmc_sdcc1_clock_400k(void *context,
         return EMMC_SDCC1_CLOCK_IO;
     if ((report->ahb_after & BRANCH_ENABLE) == 0 ||
         (report->apps_after & BRANCH_ENABLE) == 0 ||
+        (report->cmd_after & (CMD_ROOT_OFF | CMD_UPDATE)) ||
         (report->cfg_after & RCG_CFG_MASK) != RCG_CFG_TARGET ||
         (report->m_after & FIELD8) != 1 ||
         (report->n_after & FIELD8) != 0xfc ||
