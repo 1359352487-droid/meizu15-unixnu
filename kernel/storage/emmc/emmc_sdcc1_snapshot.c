@@ -7,6 +7,7 @@
 #define GATE_TIMEOUT_US UINT32_C(100000)
 #define GATE_POLL_US UINT32_C(10)
 
+/* 快照阶段只观察已有时钟门控，不借机启动核心或ICE时钟。 */
 static const uint32_t host_offsets[EMMC_SDCC1_SNAPSHOT_WORDS] = {
     0x00FC, /* 版本与槽中断 */
     0x0040, /* capabilities */
