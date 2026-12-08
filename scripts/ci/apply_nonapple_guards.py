@@ -3443,8 +3443,13 @@ def add_meizu_rpm_version_rx_scan(bsd,lret):
     old=text
     old_include='#include "rpm_version_rx_scan.h"\n'
     if '#include "rpm_open_ack2.h"\n' not in text:
-        assert text.count(old_include)==1
-        text=text.replace(old_include,MEIZU_RPM_VERSION_RX_SCAN_INCLUDE,1)
+        if old_include in text:
+            assert text.count(old_include)==1
+            text=text.replace(old_include,MEIZU_RPM_VERSION_RX_SCAN_INCLUDE,1)
+        else:
+            assert text.count(MEIZU_RPM_RX_SCAN_INCLUDE)==1
+            text=text.replace(MEIZU_RPM_RX_SCAN_INCLUDE,
+                MEIZU_RPM_RX_SCAN_INCLUDE+MEIZU_RPM_VERSION_RX_SCAN_INCLUDE,1)
     if MEIZU_RPM_VERSION_RX_SCAN_BLOCK not in text:
         assert 'meizu_rpm_open_ack2_probe' not in text
         if MEIZU_RPM_OPEN_ACK2_PREVIOUS_BLOCK in text:
