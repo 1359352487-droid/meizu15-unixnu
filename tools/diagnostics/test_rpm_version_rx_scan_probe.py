@@ -1,4 +1,4 @@
-"""联合真实组合模块与实际560入口，核对发送门、预存RX和拍屏摘要。"""
+"""联合真实扫描模块与561入口，核对OPEN名称只读复制和拍屏摘要。"""
 from pathlib import Path
 import importlib.util
 import json
@@ -90,12 +90,19 @@ static uint64_t clock_value;
 static unsigned lines, numbers;
 static uint32_t probe_result, probe_stage, probe_version_result, probe_scan_result;
 static uint32_t probe_used, probe_captured, probe_frames, probe_bad_offset;
-static char frame_line[64];
+static uint32_t probe_open_names;
+static char frame_line[64], open2_line[64], open3_line[64];
 static void model_barrier(void){++barriers;}
 static void wr32(uint32_t off,uint32_t v){assert(off+4<=sizeof(memory));memcpy(memory+off,&v,4);}
 static uint32_t rd32(uint32_t off){uint32_t v;assert(off+4<=sizeof(memory));memcpy(&v,memory+off,4);return v;}
 static void loader_log_line(const char *s){
- if(!strcmp(s,"rpm combo begin\n")){++lines;return;}
+ if(!strcmp(s,"rpm open begin\n")){++lines;return;}
+ if(s[0]=='r'&&s[1]=='x'&&s[2]=='2'&&!strncmp(s+3," open ",6)){
+  ++lines;strcpy(open2_line,s);return;
+ }
+ if(s[0]=='r'&&s[1]=='x'&&s[2]=='3'&&!strncmp(s+3," open ",6)){
+  ++lines;strcpy(open3_line,s);return;
+ }
  if(s[0]=='r'&&s[1]=='x'&&s[2]>='0'&&s[2]<='5'&&s[3]==' '){
   ++lines;if(s[2]=='0')strcpy(frame_line,s);return;
  }
@@ -110,9 +117,10 @@ static void loader_log_number(const char *s,uint64_t n){
  if(!strcmp(s,"rpm scan captured "))probe_captured=(uint32_t)n;
  if(!strcmp(s,"rpm scan frames "))probe_frames=(uint32_t)n;
  if(!strcmp(s,"rpm scan bad off "))probe_bad_offset=(uint32_t)n;
+ if(!strcmp(s,"rpm open names "))probe_open_names=(uint32_t)n;
  ++numbers;
 }
-static void loader_checkpoint(uint64_t n){assert(n==560);}
+static void loader_checkpoint(uint64_t n){assert(n==561);}
 static bool PE_parse_boot_argn(const char *key,void *out,unsigned bytes){
  const char *keys[]={"adsp","adsp_step","modem","modem_step","wifi","wifi_step"};
  assert(queries<6 && !strcmp(key,keys[queries]) && bytes==4);++queries;*(int*)out=0;
@@ -135,16 +143,20 @@ main = r'''
 static void reset(uint32_t cp){
  memset(memory,0,sizeof(memory));bell=0;maps=queries=reads=barriers=delay_count=0;
  clock_value=100;lines=numbers=0;probe_result=probe_stage=probe_version_result=probe_scan_result=0;
- probe_used=probe_captured=probe_frames=probe_bad_offset=0;frame_line[0]=0;
+ probe_used=probe_captured=probe_frames=probe_bad_offset=probe_open_names=0;
+ frame_line[0]=open2_line[0]=open3_line[0]=0;
  loader_stub_slot[2]=cp;
  wr32(0x6f00,0x67727430);wr32(0x6f04,2);
  wr32(0x6f08,0x61703272);wr32(0x6f0c,0x200);wr32(0x6f10,0x6f8);
  wr32(0x6f14,0x72326170);wr32(0x6f18,0x900);wr32(0x6f1c,0x6f8);
 }
-static void fill_versions(uint32_t count){for(uint32_t i=0;i<count;i++){wr32(0x908+i*8,0x00010000);wr32(0x90c+i*8,0);}}
+static void put_open(uint32_t off,uint16_t channel,const char *name,uint32_t bytes){
+ wr32(0x908+off,(uint32_t)channel<<16|2);wr32(0x90c+off,bytes);
+ memcpy(memory+0x908+off+8,name,bytes);
+}
 int main(int argc,char **argv){
  assert(argc==2);scenario=(uint32_t)strtoul(argv[1],NULL,10);
- reset(scenario==4?559:560);
+ reset(scenario==4?560:561);
  if(scenario==0||scenario==1){
   /* 远端不回包，VERSION阶段以模拟时钟超时；随后仍只读扫描空队列。 */
   meizu_rpm_version_rx_scan_probe();
@@ -166,19 +178,26 @@ int main(int argc,char **argv){
   meizu_rpm_version_rx_scan_probe();
   assert(!maps&&queries==1&&probe_result==(uint32_t)-83&&lines==1);
  }else if(scenario==6){
-  fill_versions(80);wr32(0x904,640);
+  put_open(40,3,"secondary",10);put_open(16,2,"rpm_requests",13);
+  wr32(0x908,0x00010000);wr32(0x90c,0);wr32(0x910,0x00010001);wr32(0x914,0);
+  wr32(0x904,64);
   meizu_rpm_version_rx_scan_probe();
   assert(maps==2&&queries==6&&lines==7);
   assert(probe_result==(uint32_t)RPM_VONCE_STATE);
   assert(probe_version_result==(uint32_t)RPM_VONCE_STATE);
-  assert(probe_scan_result==0&&probe_used==640&&probe_captured==640&&probe_frames==80);
+  assert(probe_scan_result==0&&probe_used==64&&probe_captured==64&&probe_frames==4);
+  assert(probe_open_names==2);
   assert(rd32(0x900)==0&&strcmp(frame_line,"rx0 0000 0001 00000000 00000008\n")==0);
+  assert(strcmp(open2_line,"rx2 open rpm_requests\n")==0);
+  assert(strcmp(open3_line,"rx3 open secondary\n")==0);
  }else if(scenario==7){
-  fill_versions(1);wr32(0x910,5);wr32(0x914,0);wr32(0x904,16);
+  wr32(0x908,0x00010000);wr32(0x90c,0);wr32(0x910,0x00010001);wr32(0x914,0);
+  put_open(16,2,"bad_name!\0",10);memory[0x908+16+8+9]='x';wr32(0x904,40);
   meizu_rpm_version_rx_scan_probe();
-  assert(maps==2&&queries==6&&lines==2);
+  assert(maps==2&&queries==6&&lines==3);
   assert(probe_result==(uint32_t)RPM_RX_SCAN_PROTOCOL);
-  assert(probe_scan_result==(uint32_t)RPM_RX_SCAN_PROTOCOL&&probe_bad_offset==8);
+  assert(probe_scan_result==(uint32_t)RPM_RX_SCAN_PROTOCOL&&probe_bad_offset==16);
+  assert(probe_open_names==0&&open2_line[0]==0);
  }else assert(0);
  if(scenario==0){
   unsigned old_maps=maps,old_queries=queries,old_lines=lines,old_numbers=numbers,old_reads=reads;
@@ -190,7 +209,7 @@ int main(int argc,char **argv){
 }
 '''
 
-with tempfile.TemporaryDirectory(prefix="rpm-combo560-") as folder:
+with tempfile.TemporaryDirectory(prefix="rpm-open-name561-") as folder:
     folder = Path(folder)
     rewritten_bsd = folder / "bsd.c"
     rewritten_loader = folder / "loader.c"
@@ -242,6 +261,6 @@ with tempfile.TemporaryDirectory(prefix="rpm-combo560-") as folder:
         )
 
 print(
-    "PASS 实际560入口：超时空队列、预存640字节、畸形、竞争参数、"
-    "映射失败、门控与重入；模块9组及源码逐字绑定通过。"
+    "PASS 实际561入口：VERSION/ACK后复制两条OPEN名称、超时空队列、畸形名称、"
+    "竞争参数、映射失败、门控与重入；模块11组及源码逐字绑定通过。"
 )

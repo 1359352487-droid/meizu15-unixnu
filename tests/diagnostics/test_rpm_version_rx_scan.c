@@ -29,6 +29,24 @@ static void put_version(uint32_t ring_offset)
     wr32(0x90c + ring_offset, 0);
 }
 
+static void put_version_ack(uint32_t ring_offset)
+{
+    wr32(0x908 + ring_offset, 0x00010001);
+    wr32(0x90c + ring_offset, 0);
+}
+
+static void put_open(uint32_t ring_offset, uint16_t channel,
+    const char *name, uint32_t name_bytes)
+{
+    uint32_t header = (uint32_t)channel << 16 | 2;
+    wr32(0x908 + ring_offset, header);
+    wr32(0x90c + ring_offset, name_bytes);
+    memcpy(memory + 0x908 + ring_offset + 8, name, name_bytes);
+    for (uint32_t i = 8 + name_bytes;
+         i < ((8 + name_bytes + 7) & ~UINT32_C(7)); ++i)
+        memory[0x908 + ring_offset + i] = 0xa5;
+}
+
 static void fill_versions(uint32_t count, uint32_t ring_offset)
 {
     for (uint32_t i = 0; i < count; ++i)
@@ -74,8 +92,22 @@ static int notify(void *context)
     assert(context == memory && writes == 3 && notifies == 0);
     ++notifies;
     wr32(0x200, 8);
-    wr32(0x904, scenario == 3 ? 16 : 640);
-    fill_versions(scenario == 3 ? 2 : 80, 0);
+    if (scenario == 6) {
+        wr32(0x904, 64);
+        put_version(0);
+        put_version_ack(8);
+        put_open(16, 2, "rpm_requests", 13);
+        put_open(40, 3, "secondary", 10);
+    } else if (scenario == 7) {
+        wr32(0x904, 40);
+        put_version(0);
+        put_version_ack(8);
+        put_open(16, 2, "bad_name!", 10);
+        memory[0x908 + 16 + 8 + 9] = 'x';
+    } else {
+        wr32(0x904, scenario == 3 ? 16 : 640);
+        fill_versions(scenario == 3 ? 2 : 80, 0);
+    }
     if (arm_scan_failure) fail_at = callbacks + 100;
     if (scenario == 3) {
         wr32(0x910, 5);
@@ -177,6 +209,31 @@ int main(void)
     assert(writes == 0 && notifies == 0);
     ++cases;
 
+    scenario = 6;
+    reset();
+    assert(rpm_version_rx_scan(memory, &ops, 5000, 1024, &report) == 0);
+    assert(report.scan_result == 0 && report.scan.frames == 4);
+    assert(report.scan.used_bytes == 64 && report.scan.captured_bytes == 64);
+    assert(report.scan.frame[0].command == 0);
+    assert(report.scan.frame[1].command == 1);
+    assert(report.scan.frame[2].command == 2);
+    assert(report.scan.frame[2].parameter1 == 2);
+    assert(report.scan.frame[2].channel_name_bytes == 13);
+    assert(strcmp(report.scan.frame[2].channel_name, "rpm_requests") == 0);
+    assert(report.scan.frame[3].command == 2);
+    assert(report.scan.frame[3].parameter1 == 3);
+    assert(report.scan.frame[3].channel_name_bytes == 10);
+    assert(strcmp(report.scan.frame[3].channel_name, "secondary") == 0);
+    ++cases;
+
+    scenario = 7;
+    reset();
+    assert(rpm_version_rx_scan(memory, &ops, 5000, 1024, &report) == RPM_RX_SCAN_PROTOCOL);
+    assert(report.scan_result == RPM_RX_SCAN_PROTOCOL);
+    assert(report.scan.bad_offset == 16 && report.scan.bad_command == 2);
+    assert(report.scan.frame[2].channel_name_bytes == 0);
+    ++cases;
+
     scenario = 1;
     reset();
     assert(rpm_version_rx_scan(memory, &ops, 5000, 1024, &report) == RPM_VONCE_TOC);
@@ -210,6 +267,6 @@ int main(void)
     assert(rpm_version_rx_scan(memory, NULL, 5000, 1024, &report) == RPM_VERSION_RX_SCAN_INVALID);
     ++cases;
 
-    printf("PASS VERSION+RX scan: %u cases, one bounded VERSION, stable read-only snapshot, preexisting queue, malformed/TOC/IO boundaries\n", cases);
+    printf("PASS VERSION+RX scan: %u cases, one bounded VERSION, stable read-only snapshot, OPEN names, preexisting queue, malformed/TOC/IO boundaries\n", cases);
     return 0;
 }

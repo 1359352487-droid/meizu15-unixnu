@@ -23,6 +23,8 @@ struct rpm_rx_scan_frame {
     uint16_t command;
     uint16_t parameter1;
     uint32_t parameter2;
+    uint8_t channel_name_bytes;
+    char channel_name[32];
 };
 
 struct rpm_rx_scan_report {
@@ -56,6 +58,7 @@ struct rpm_rx_scan_ops {
  * 再至多尝试三次采样四个索引和最多max_bytes字节。只有采样前后索引一致才标记stable。
  * 扫描支持RPM无intent传输的VERSION/ACK、OPEN、CLOSE、OPEN_ACK、DATA、
  * CLOSE_ACK、READ_NOTIF和SIGNALS，按GLINK消息长度推进；未知、截断或非法消息停止。
+ * OPEN名称必须为1至31个可打印ASCII字符并以NUL结尾，报告会复制名称供诊断显示。
  * 成功只表示完整快照可分段解释，不表示消费、握手、通道状态或驱动所有权已验证。
  */
 int rpm_rx_scan(void *context, const struct rpm_rx_scan_ops *ops,

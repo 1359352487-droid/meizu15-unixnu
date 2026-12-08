@@ -249,7 +249,7 @@ jobs:
         run: |
           python3 -B meizu15/tools/diagnostics/test_rpm_rx_scan_probe.py hakios/xnu-src
 
-      - name: 联合实际模块核对VERSION后只读RX扫描560
+      - name: 联合实际模块核对561 OPEN名称只读复制
         run: |
           python3 -B meizu15/tools/diagnostics/test_rpm_version_rx_scan_probe.py hakios/xnu-src
 
@@ -326,7 +326,7 @@ jobs:
           [ -d hakios/xnu-src ] && ls hakios/xnu-src | head -10 || echo "(no xnu-src)"
 
       - name: Publish to a Release (the mirrors only accelerate Releases)
-        if: ${{ always() && github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' && github.ref_name != 'codex/meizu15-rpm-rx-scan559-kernel' && github.ref_name != 'codex/meizu15-rpm-version-rx-scan560-kernel' }}
+        if: ${{ always() && github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' && github.ref_name != 'codex/meizu15-rpm-rx-scan559-kernel' && github.ref_name != 'codex/meizu15-rpm-version-rx-scan560-kernel' && github.ref_name != 'codex/meizu15-rpm-open-name561-kernel' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
