@@ -18,8 +18,12 @@ spec = importlib.util.spec_from_file_location("sdcc1_snapshot_patch", guard)
 patch = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(patch)
 fixture = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "fixture"
-loader = (fixture / "osfmk/arm64/loader_return.c").read_text(encoding="utf-8")
-bsd = (fixture / "bsd/kern/bsd_init.c").read_text(encoding="utf-8")
+loader_path = patch.find(fixture, "osfmk/arm64/loader_return.c")
+bsd_path = patch.find(fixture, "bsd/kern/bsd_init.c")
+files_path = patch.find(fixture, "osfmk/conf/files.arm64")
+installed = patch.find(fixture, "osfmk/arm64/emmc_sdcc1_snapshot.c").parent
+loader = loader_path.read_text(encoding="utf-8")
+bsd = bsd_path.read_text(encoding="utf-8")
 assert loader.count(patch.MEIZU_RPM_VERSION_RX_SCAN_BLOCK) == 1
 assert '#include "emmc_sdcc1_snapshot.h"\n' in loader
 assert "0x100000, 0x18000" in loader
@@ -28,7 +32,7 @@ assert "emmc_sdcc1_snapshot(" in loader
 assert "loader_checkpoint(567)" in loader
 assert bsd.count(patch.MEIZU_RPM_VERSION_RX_SCAN_DECL) == 1
 assert bsd.count(patch.MEIZU_RPM_VERSION_RX_SCAN_CALL) == 1
-files = (fixture / "osfmk/conf/files.arm64").read_text(encoding="utf-8")
+files = files_path.read_text(encoding="utf-8")
 assert files.count("osfmk/arm64/emmc_sdcc1_snapshot.c\t\tstandard\n") == 1
 
 compiler = json.loads(os.environ.get("MEIZU_DIAGNOSTIC_COMPILER", '["cc"]'))
@@ -47,9 +51,9 @@ with tempfile.TemporaryDirectory(prefix="emmc-sdcc1-567-") as folder:
     subprocess.run(
         compiler + flags
         + [
-            "-I" + str(fixture / "osfmk/arm64"),
+            "-I" + str(installed),
             str(test_source),
-            str(fixture / "osfmk/arm64/emmc_sdcc1_snapshot.c"),
+            str(installed / "emmc_sdcc1_snapshot.c"),
             "-o",
             str(executable),
         ],
