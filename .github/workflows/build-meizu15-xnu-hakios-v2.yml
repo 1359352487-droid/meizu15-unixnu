@@ -257,7 +257,7 @@ jobs:
         run: |
           python3 -B meizu15/tools/diagnostics/test_rpm_rx_scan_probe.py hakios/xnu-src
 
-      - name: 联合实际模块核对565 V0 LDOB4请求
+      - name: 联合实际模块核对566真实V0 ACK布局
         run: |
           python3 -B meizu15/tools/diagnostics/test_rpm_v0_ldob4_probe.py hakios/xnu-src
 
@@ -334,7 +334,7 @@ jobs:
           [ -d hakios/xnu-src ] && ls hakios/xnu-src | head -10 || echo "(no xnu-src)"
 
       - name: Publish to a Release (the mirrors only accelerate Releases)
-        if: ${{ always() && github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' && github.ref_name != 'codex/meizu15-rpm-rx-scan559-kernel' && github.ref_name != 'codex/meizu15-rpm-version-rx-scan560-kernel' && github.ref_name != 'codex/meizu15-rpm-open-name561-kernel' && github.ref_name != 'codex/meizu15-rpm-open-ack562-kernel' && github.ref_name != 'codex/meizu15-rpm-post-ack-scan563-kernel' && github.ref_name != 'codex/meizu15-rpm-local-open564-kernel' && github.ref_name != 'codex/meizu15-rpm-v0-ldob4565-kernel' }}
+        if: ${{ always() && github.ref_name != 'codex/meizu15-console-open-kernel' && github.ref_name != 'codex/meizu15-console-kminit-kernel' && github.ref_name != 'codex/meizu15-console-write553-kernel' && github.ref_name != 'codex/meizu15-user-exception554-kernel' && github.ref_name != 'codex/meizu15-rpm-toc-readonly556-kernel' && github.ref_name != 'codex/meizu15-rpm-index-readonly557-kernel' && github.ref_name != 'codex/meizu15-rpm-version-once558-kernel' && github.ref_name != 'codex/meizu15-rpm-rx-scan559-kernel' && github.ref_name != 'codex/meizu15-rpm-version-rx-scan560-kernel' && github.ref_name != 'codex/meizu15-rpm-open-name561-kernel' && github.ref_name != 'codex/meizu15-rpm-open-ack562-kernel' && github.ref_name != 'codex/meizu15-rpm-post-ack-scan563-kernel' && github.ref_name != 'codex/meizu15-rpm-local-open564-kernel' && github.ref_name != 'codex/meizu15-rpm-v0-ldob4565-kernel' && github.ref_name != 'codex/meizu15-rpm-v0-ack566-kernel' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

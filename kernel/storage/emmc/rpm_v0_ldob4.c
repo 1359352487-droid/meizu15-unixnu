@@ -3,7 +3,8 @@
 #include "rpm_glink_frame.h"
 
 #define RPM_V0_REQ_SERVICE UINT32_C(0x00716572)
-#define RPM_V0_ACK_SERVICE UINT32_C(3)
+#define RPM_V0_ACK_MAGIC UINT32_C(0x00716572)
+#define RPM_V0_MSG_ID_MAGIC UINT32_C(0x2367736d)
 #define RPM_KEY_SWEN UINT32_C(0x6e657773)
 #define RPM_KEY_UV UINT32_C(0x00007675)
 #define RPM_KEY_MA UINT32_C(0x0000616d)
@@ -217,7 +218,7 @@ static int consume_response(void *context,
                     report->response_frame_bytes = (uint32_t)consumed;
                     report->response_payload_bytes = decoded.payload_bytes;
                     report->response_channel = decoded.channel;
-                    report->response_service = report->ack_words[0];
+                    report->response_magic = report->ack_words[0];
                     report->ack_message_id = report->ack_words[4];
                     if (report->ack_message_id != RPM_V0_LDOB4_MESSAGE_ID)
                         return RPM_V0_LDOB4_PROTOCOL;
@@ -238,7 +239,9 @@ static int consume_response(void *context,
                         return RPM_V0_LDOB4_RX_UNCERTAIN;
                     report->rx_read_after = rx_plan.next_index;
                     report->rx_consumed = 1;
-                    if (report->response_service != RPM_V0_ACK_SERVICE)
+                    if (report->response_magic != RPM_V0_ACK_MAGIC ||
+                        report->ack_words[2] != RPM_V0_MSG_ID_MAGIC ||
+                        report->ack_words[3] != 4)
                         return RPM_V0_LDOB4_REMOTE_ERROR;
                     report->ready = 1;
                     return 0;

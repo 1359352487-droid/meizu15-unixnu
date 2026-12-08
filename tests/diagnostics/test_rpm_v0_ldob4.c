@@ -57,7 +57,7 @@ static void local_acks(void)
     wr32(0x954, 0);
 }
 
-static void response(uint32_t service)
+static void response(uint32_t magic)
 {
     uint8_t payload[20];
     wr32(0x948, 0);
@@ -68,10 +68,10 @@ static void response(uint32_t service)
     wr32(0x95c, 0);
     wr32(0x960, sizeof(payload));
     wr32(0x964, 0);
-    wr32(0x968, service);
+    wr32(0x968, magic);
     wr32(0x96c, 12);
-    wr32(0x970, 4);
-    wr32(0x974, 12);
+    wr32(0x970, 0x2367736d);
+    wr32(0x974, 4);
     wr32(0x978, 2);
     wr32(0x904, 120);
 }
@@ -111,9 +111,9 @@ static int notify(void *context)
     } else {
         if (scenario == 6) return -1;
         if (scenario != 5) wr32(0x200, 168);
-        if (scenario == 1) response(3);
+        if (scenario == 1) response(0x00716572);
         if (scenario == 4) response(4);
-        if (scenario == 7) response(3);
+        if (scenario == 7) response(0x00716572);
     }
     return 0;
 }
@@ -130,7 +130,7 @@ static void delay_us(void *context, uint32_t microseconds)
     ++delays;
     clock_value += microseconds;
     if (scenario == 2 && notifies == 4 && delays == 1)
-        response(3);
+        response(0x00716572);
 }
 
 static const struct rpm_version_once_ops ops = {
@@ -191,7 +191,7 @@ int main(void)
     assert(report.request_bytes == 76 && report.frame_bytes == 96);
     assert(report.tx_write_before == 72 && report.tx_write_after == 168);
     assert(report.tx_read_after == 168 && report.tx_delivery_observed);
-    assert(report.response_seen && report.response_service == 3);
+    assert(report.response_seen && report.response_magic == 0x00716572);
     assert(report.ack_message_id == 2 && report.rx_read_after == 120);
     assert(report.ready && rd32(0x204) == 168 && rd32(0x900) == 120);
     assert_request_payload();
@@ -215,7 +215,7 @@ int main(void)
     assert(rpm_v0_ldob4_probe(memory, &ops, 5000, 5000, 5000,
         5000, 11, 12, 1024, 1000, &report) ==
         RPM_V0_LDOB4_REMOTE_ERROR);
-    assert(report.response_seen && report.response_service == 4);
+    assert(report.response_seen && report.response_magic == 4);
     assert(report.rx_consumed && !report.ready && rd32(0x900) == 120);
     ++cases;
 
