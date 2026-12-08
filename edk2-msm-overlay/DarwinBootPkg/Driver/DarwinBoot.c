@@ -777,20 +777,25 @@ DarwinUserLogStart (CONST UINT8 *Log, UINTN Length, UINTN Fallback, UINT64 Reaso
   CONST CHAR8 ExceptionMarker[] = "user exception ";
   CONST CHAR8 RpmMarker[] = "rpm toc begin\n";
   CONST CHAR8 IndexMarker[] = "rpm idx begin\n";
+  CONST CHAR8 VersionMarker[] = "rpm ver begin\n";
+  CONST CHAR8 RxScanMarker[] = "rpm rx begin\n";
+  CONST CHAR8 TailMarker[] = "rpm scan used ";
+  CONST CHAR8 AckResultMarker[] = "rpm ack result ";
+  CONST CHAR8 PostResultMarker[] = "rpm post result ";
   CONST CHAR8 *Marker;
   UINTN MarkerLength;
   UINTN Index;
   UINTN Match;
   UINTN Start;
   UINTN SearchStart;
-  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556) && (Checkpoint != 557))) {
+  if ((Reason != 2) || (((Checkpoint < 536) || (Checkpoint > 539)) && (Checkpoint != 552) && (Checkpoint != 553) && (Checkpoint != 554) && (Checkpoint != 556) && (Checkpoint != 557) && (Checkpoint != 558) && (Checkpoint != 559) && ((Checkpoint != 560) && (Checkpoint != 561) && (Checkpoint != 562) && (Checkpoint != 563)))) {
     return Fallback;
   }
-  Marker = (Checkpoint == 557) ? IndexMarker : ((Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker));
-  MarkerLength = (Checkpoint == 557) ? sizeof (IndexMarker) - 1 : ((Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1));
+  Marker = (Checkpoint == 563) ? PostResultMarker : ((Checkpoint == 562) ? AckResultMarker : ((Checkpoint == 561) ? TailMarker : ((Checkpoint == 560) ? TailMarker : ((Checkpoint == 559) ? RxScanMarker : ((Checkpoint == 558) ? VersionMarker : ((Checkpoint == 557) ? IndexMarker : ((Checkpoint == 556) ? RpmMarker : ((Checkpoint == 554) ? ExceptionMarker : SyscallMarker))))))));
+  MarkerLength = (Checkpoint == 563) ? sizeof (PostResultMarker) - 1 : ((Checkpoint == 562) ? sizeof (AckResultMarker) - 1 : ((Checkpoint == 561) ? sizeof (TailMarker) - 1 : ((Checkpoint == 560) ? sizeof (TailMarker) - 1 : ((Checkpoint == 559) ? sizeof (RxScanMarker) - 1 : ((Checkpoint == 558) ? sizeof (VersionMarker) - 1 : ((Checkpoint == 557) ? sizeof (IndexMarker) - 1 : ((Checkpoint == 556) ? sizeof (RpmMarker) - 1 : ((Checkpoint == 554) ? sizeof (ExceptionMarker) - 1 : sizeof (SyscallMarker) - 1))))))));
   Start = Fallback;
-  // 556原始目录包约750字节，需回看旧448字节尾窗之前的包头；其余请求保留原范围。
-  SearchStart = ((Checkpoint == 556) || (Checkpoint == 557)) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
+  // RPM诊断包可能超过旧448字节尾窗，从最近标记回看；其他请求保留原范围。
+  SearchStart = ((Checkpoint == 556) || (Checkpoint == 557) || (Checkpoint == 558) || (Checkpoint == 559) || (Checkpoint == 560) || (Checkpoint == 561) || (Checkpoint == 562) || (Checkpoint == 563)) ? ((Fallback > 1024) ? Fallback - 1024 : 0) : Fallback;
   for (Index = SearchStart; Index < Length; Index++) {
     if ((Index != 0) && (Log[Index - 1] != '\n')) { continue; }
     if (Length - Index < MarkerLength) { continue; }
