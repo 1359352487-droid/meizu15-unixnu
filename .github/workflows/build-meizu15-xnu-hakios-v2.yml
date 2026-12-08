@@ -261,7 +261,7 @@ jobs:
 
       - name: 联合实际模块核对567 SDCC1只读快照
         run: |
-          python3 -B meizu15/tools/emmc/test_emmc_sdcc1_snapshot_probe.py
+          python3 -B meizu15/tools/emmc/test_emmc_sdcc1_snapshot_probe.py hakios/xnu-src
 
       - name: 验证并记录补丁后的关键构建输入
         id: provenance_before

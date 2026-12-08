@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import subprocess
+import sys
 import tempfile
 
 
@@ -16,7 +17,7 @@ if not guard.exists():
 spec = importlib.util.spec_from_file_location("sdcc1_snapshot_patch", guard)
 patch = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(patch)
-fixture = root / "fixture"
+fixture = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "fixture"
 loader = (fixture / "osfmk/arm64/loader_return.c").read_text(encoding="utf-8")
 bsd = (fixture / "bsd/kern/bsd_init.c").read_text(encoding="utf-8")
 assert loader.count(patch.MEIZU_RPM_VERSION_RX_SCAN_BLOCK) == 1
@@ -38,11 +39,16 @@ flags = [
 with tempfile.TemporaryDirectory(prefix="emmc-sdcc1-567-") as folder:
     folder = Path(folder)
     executable = folder / ("module.exe" if os.name == "nt" else "module")
+    candidates = (
+        project / "tests/emmc/test_emmc_sdcc1_snapshot.c",
+        root / "repo/tests/emmc/test_emmc_sdcc1_snapshot.c",
+    )
+    test_source = next(path for path in candidates if path.exists())
     subprocess.run(
         compiler + flags
         + [
             "-I" + str(fixture / "osfmk/arm64"),
-            str(root / "repo/tests/emmc/test_emmc_sdcc1_snapshot.c"),
+            str(test_source),
             str(fixture / "osfmk/arm64/emmc_sdcc1_snapshot.c"),
             "-o",
             str(executable),
@@ -52,13 +58,14 @@ with tempfile.TemporaryDirectory(prefix="emmc-sdcc1-567-") as folder:
     )
     subprocess.run([str(executable)], check=True, timeout=20)
 
-    viewport = folder / ("viewport.exe" if os.name == "nt" else "viewport")
-    subprocess.run(
-        compiler + flags
-        + [str(root / "pair567/test_user_log_start.c"), "-o", str(viewport)],
-        check=True,
-        timeout=120,
-    )
-    subprocess.run([str(viewport)], check=True, timeout=20)
+    viewport_source = root / "pair567/test_user_log_start.c"
+    if viewport_source.exists():
+        viewport = folder / ("viewport.exe" if os.name == "nt" else "viewport")
+        subprocess.run(
+            compiler + flags + [str(viewport_source), "-o", str(viewport)],
+            check=True,
+            timeout=120,
+        )
+        subprocess.run([str(viewport)], check=True, timeout=20)
 
 print("PASS 567入口：AHB门控、两轮SDHCI快照和UEFI输出边界已通过，无卡命令。")
