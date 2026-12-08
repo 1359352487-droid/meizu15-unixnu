@@ -4,6 +4,7 @@ from pathlib import Path
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,36 @@ tests = [
 ]
 test = next((path for path in tests if path.exists()), None)
 assert test
+
+# 从最小“全新XNU”输入验证两个模块和头文件不会因已有561条目而漏装。
+with tempfile.TemporaryDirectory(prefix="fresh-xnu562-") as fresh_folder:
+    fresh = Path(fresh_folder)
+    (fresh / "osfmk/arm64").mkdir(parents=True)
+    (fresh / "osfmk/conf").mkdir(parents=True)
+    (fresh / "bsd/kern").mkdir(parents=True)
+    files_path = fresh / "osfmk/conf/files.arm64"
+    files_path.write_text("osfmk/arm64/rpm_rx_scan.c\t\tstandard\n", encoding="utf-8")
+    bsd_fresh = fresh / "bsd/kern/bsd_init.c"
+    bsd_fresh.write_text(
+        module_patch.MEIZU_RPM_RX_SCAN_DECL + module_patch.MEIZU_RPM_RX_SCAN_CALL,
+        encoding="utf-8",
+    )
+    loader_fresh = fresh / "osfmk/arm64/loader_return.c"
+    loader_fresh.write_text(module_patch.MEIZU_RPM_RX_SCAN_INCLUDE, encoding="utf-8")
+    assert module_patch.install_meizu_rpm_version_rx_scan(
+        fresh, source_root=source
+    )
+    assert module_patch.add_meizu_rpm_version_rx_scan(bsd_fresh, loader_fresh)
+    files_fresh = files_path.read_text(encoding="utf-8")
+    assert "osfmk/arm64/rpm_version_rx_scan.c\t\tstandard\n" in files_fresh
+    assert "osfmk/arm64/rpm_open_ack2.c\t\tstandard\n" in files_fresh
+    bsd_fresh_text = bsd_fresh.read_text(encoding="utf-8")
+    assert bsd_fresh_text.count(module_patch.MEIZU_RPM_VERSION_RX_SCAN_DECL) == 1
+    assert bsd_fresh_text.count(module_patch.MEIZU_RPM_VERSION_RX_SCAN_CALL) == 1
+    loader_fresh_text = loader_fresh.read_text(encoding="utf-8")
+    assert '#include "rpm_version_rx_scan.h"\n' in loader_fresh_text
+    assert '#include "rpm_open_ack2.h"\n' in loader_fresh_text
+    assert loader_fresh_text.count(module_patch.MEIZU_RPM_VERSION_RX_SCAN_BLOCK) == 1
 
 preamble = r'''
 #include <assert.h>
