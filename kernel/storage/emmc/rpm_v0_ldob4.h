@@ -48,7 +48,7 @@ struct rpm_v0_ldob4_report {
     uint32_t response_frame_bytes;
     uint32_t response_payload_bytes;
     uint32_t response_channel;
-    uint32_t response_service;
+    uint32_t response_magic;
     uint32_t ack_message_id;
     uint32_t ack_words[5];
     uint8_t side_effects_possible;
@@ -66,8 +66,8 @@ struct rpm_v0_ldob4_report {
  *
  * 请求使用固定message ID 2，并只在完整请求独占写入后发布一次TX索引和通知。
  * 出站DATA使用本地channel 11；RPM读取请求后返回的DATA使用远端channel 2
- * 和20字节V0 ACK。仅第一个32位值为ACK
- * service 3且最后一个32位message ID为2时视为成功。响应只有在完整匹配并
+ * 和20字节V0 ACK。回包必须为
+ * 0x00716572、12、0x2367736d、4、2；响应只有在完整匹配并
  * 成功推进RX读索引后才标记ready。
  *
  * 本入口不枚举eMMC、不操作SDHCI，也不修改LDOB4约束。任何TX/RX写入后失败

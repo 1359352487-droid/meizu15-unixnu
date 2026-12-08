@@ -73,7 +73,7 @@ static uint32_t bell,scenario,maps,queries,notifies,delays;
 static uint64_t clock_value;
 static unsigned numbers;
 static uint32_t result_value,local_result,local_ready,tx_before,tx_after;
-static uint32_t resp_seen,resp_channel,resp_payload,ack_service,ack_id,rx_after,ready;
+static uint32_t resp_seen,resp_channel,resp_payload,ack_magic,ack_id,rx_after,ready;
 static int model_barrier(void);
 static void model_delay(uint32_t us);
 static uint32_t rd32(uint32_t off){uint32_t v;memcpy(&v,memory+off,4);return v;}
@@ -92,10 +92,10 @@ static void local_acks(void){
  wr32(0x904,80);wr32(0x948,0x000b0004);wr32(0x94c,0);
  wr32(0x950,0x000c0004);wr32(0x954,0);
 }
-static void response(uint32_t service){
+static void response(uint32_t magic){
  wr32(0x948,0);wr32(0x94c,0);wr32(0x950,0);wr32(0x954,0);
  wr32(0x958,9u|2u<<16);wr32(0x95c,0);wr32(0x960,20);wr32(0x964,0);
- wr32(0x968,service);wr32(0x96c,12);wr32(0x970,4);wr32(0x974,12);
+ wr32(0x968,magic);wr32(0x96c,12);wr32(0x970,0x2367736d);wr32(0x974,4);
  wr32(0x978,2);wr32(0x904,120);
 }
 static void loader_log_line(const char *s){assert(!strcmp(s,"rpm v0 begin\n"));}
@@ -108,13 +108,13 @@ static void loader_log_number(const char *s,uint64_t n){
  if(!strcmp(s,"rpm v0 resp seen "))resp_seen=(uint32_t)n;
  if(!strcmp(s,"rpm v0 resp channel "))resp_channel=(uint32_t)n;
  if(!strcmp(s,"rpm v0 resp payload "))resp_payload=(uint32_t)n;
- if(!strcmp(s,"rpm v0 ack service "))ack_service=(uint32_t)n;
+ if(!strcmp(s,"rpm v0 ack magic "))ack_magic=(uint32_t)n;
  if(!strcmp(s,"rpm v0 ack id "))ack_id=(uint32_t)n;
  if(!strcmp(s,"rpm v0 rx after "))rx_after=(uint32_t)n;
  if(!strcmp(s,"rpm v0 ready "))ready=(uint32_t)n;
  ++numbers;
 }
-static void loader_checkpoint(uint64_t n){assert(n==565);}
+static void loader_checkpoint(uint64_t n){assert(n==566);}
 static bool PE_parse_boot_argn(const char *key,void *out,unsigned bytes){
  const char *keys[]={"adsp","adsp_step","modem","modem_step","wifi","wifi_step"};
  assert(queries<6&&!strcmp(key,keys[queries])&&bytes==4);++queries;*(int*)out=0;
@@ -135,7 +135,7 @@ static int remote_notify(void){
  else if(notifies==3){wr32(0x200,72);local_acks();}
  else{
   wr32(0x200,168);
-  if(scenario==0||scenario==6)response(3);
+  if(scenario==0||scenario==6)response(0x00716572);
  }
  return 0;
 }
@@ -145,12 +145,12 @@ main = r'''
 static int model_barrier(void){return 0;}
 static void model_delay(uint32_t us){
  assert(us>0&&us<=1000);++delays;clock_value+=us;
- if(scenario==1&&notifies==4&&delays==1)response(3);
+ if(scenario==1&&notifies==4&&delays==1)response(0x00716572);
 }
 static void reset(uint32_t cp){
  memset(memory,0,sizeof(memory));bell=0;maps=queries=notifies=delays=0;
  clock_value=100;numbers=0;result_value=local_result=local_ready=tx_before=tx_after=0;
- resp_seen=resp_channel=resp_payload=ack_service=ack_id=rx_after=ready=0;
+ resp_seen=resp_channel=resp_payload=ack_magic=ack_id=rx_after=ready=0;
  loader_stub_slot[2]=cp;
  wr32(0x6f00,0x67727430);wr32(0x6f04,2);wr32(0x6f08,0x61703272);
  wr32(0x6f0c,0x200);wr32(0x6f10,0x6f8);wr32(0x6f14,0x72326170);
@@ -158,12 +158,12 @@ static void reset(uint32_t cp){
 }
 int main(int argc,char **argv){
  assert(argc==2);scenario=(uint32_t)strtoul(argv[1],NULL,10);
- reset(scenario==7?564:565);
+ reset(scenario==7?565:566);
  meizu_rpm_v0_ldob4_probe();
  if(scenario==0||scenario==1){
   assert(result_value==0&&local_result==0&&local_ready==1);
   assert(tx_before==72&&tx_after==168&&resp_seen==1);
-  assert(resp_channel==2&&resp_payload==20&&ack_service==3&&ack_id==2);
+  assert(resp_channel==2&&resp_payload==20&&ack_magic==0x00716572&&ack_id==2);
   assert(rx_after==120&&ready==1&&rd32(0x900)==120);
  }else if(scenario==2){
   assert(result_value==(uint32_t)RPM_V0_LDOB4_ACK_TIMEOUT);
@@ -220,4 +220,4 @@ with tempfile.TemporaryDirectory(prefix="rpm-v0-565-") as folder:
     for number in range(8):
         subprocess.run([str(executable), str(number)], check=True, timeout=20)
 
-print("PASS 实际565入口：V0 LDOB4固定ID、96字节DATA、20字节ACK与不确定门控均通过。")
+print("PASS 实际566入口：V0 LDOB4固定ID、96字节DATA、真实ACK布局与不确定门控均通过。")
