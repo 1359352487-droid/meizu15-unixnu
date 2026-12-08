@@ -64,7 +64,7 @@ static void response(uint32_t service)
     wr32(0x94c, 0);
     wr32(0x950, 0);
     wr32(0x954, 0);
-    wr32(0x958, 9 | 11u << 16);
+    wr32(0x958, 9 | 2u << 16);
     wr32(0x95c, 0);
     wr32(0x960, sizeof(payload));
     wr32(0x964, 0);

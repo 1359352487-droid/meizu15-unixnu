@@ -94,7 +94,7 @@ static void local_acks(void){
 }
 static void response(uint32_t service){
  wr32(0x948,0);wr32(0x94c,0);wr32(0x950,0);wr32(0x954,0);
- wr32(0x958,9u|11u<<16);wr32(0x95c,0);wr32(0x960,20);wr32(0x964,0);
+ wr32(0x958,9u|2u<<16);wr32(0x95c,0);wr32(0x960,20);wr32(0x964,0);
  wr32(0x968,service);wr32(0x96c,12);wr32(0x970,4);wr32(0x974,12);
  wr32(0x978,2);wr32(0x904,120);
 }
@@ -163,7 +163,7 @@ int main(int argc,char **argv){
  if(scenario==0||scenario==1){
   assert(result_value==0&&local_result==0&&local_ready==1);
   assert(tx_before==72&&tx_after==168&&resp_seen==1);
-  assert(resp_channel==11&&resp_payload==20&&ack_service==3&&ack_id==2);
+  assert(resp_channel==2&&resp_payload==20&&ack_service==3&&ack_id==2);
   assert(rx_after==120&&ready==1&&rd32(0x900)==120);
  }else if(scenario==2){
   assert(result_value==(uint32_t)RPM_V0_LDOB4_ACK_TIMEOUT);
