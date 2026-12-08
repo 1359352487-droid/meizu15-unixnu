@@ -22,6 +22,7 @@
 #define WAIT_TIMEOUT_US UINT32_C(10000)
 #define WAIT_POLL_US UINT32_C(10)
 
+/* 400kHz配置只在AHB可见且APPS分支停稳后更新。 */
 static int read32(void *context,
     const struct emmc_sdcc1_clock_ops *ops,
     uint32_t offset, uint32_t *value)
