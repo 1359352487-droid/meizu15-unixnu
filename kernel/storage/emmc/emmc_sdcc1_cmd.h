@@ -37,6 +37,8 @@ struct emmc_sdcc1_cmd_report {
     uint32_t cmd1_first_ocr;
     uint32_t cmd1_final_argument;
     uint32_t ocr;
+    uint32_t vendor_spec_before;
+    uint32_t vendor_spec_after;
     uint32_t poll_attempts;
     uint32_t write_attempts;
     uint32_t cmd1_attempts;
@@ -48,10 +50,13 @@ struct emmc_sdcc1_cmd_report {
 };
 
 /*
- * 先让已切到400kHz的总线运行至少10ms，再发送CMD0。
- * CMD1固定声明2.95V窗口和高容量访问模式：0x40020000。
+ * 按原厂SdccDxe的卡初始化顺序，在400kHz总线上把
+ * CORE_CLK_PWRSAVE清零1ms后恢复，再保持总线至少10ms并发送CMD0。
+ * CMD1固定使用原厂路径参数0x40ff8000，声明完整OCR电压窗口和
+ * 高容量访问模式。
  * 每次重试保持同一参数，直到响应bit31表示上电完成。
- * 不写SDHCI电源或时钟控制，不启动复位，不发送R2/数据/写命令。
+ * 只切换0x20c的CORE_CLK_PWRSAVE位；不写SDHCI电源、SD时钟、
+ * DLL或复位，不发送R2/数据/写命令。
  */
 int emmc_sdcc1_cmd0_cmd1(void *context,
     const struct emmc_sdcc1_cmd_ops *ops,
