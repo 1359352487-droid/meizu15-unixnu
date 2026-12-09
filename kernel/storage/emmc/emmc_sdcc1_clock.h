@@ -39,6 +39,7 @@ struct emmc_sdcc1_clock_report {
     uint32_t d_after;
     uint32_t poll_attempts;
     uint32_t write_attempts;
+    uint32_t apps_write_attempts;
     uint8_t target_400khz;
 };
 
@@ -46,10 +47,10 @@ struct emmc_sdcc1_clock_report {
  * 为SDM660 SDCC1设置400kHz识别源：
  * XO=19.2MHz，CFG_RCGR=0x2017，M=0x01，N=0xfc，D=0xfb，
  * 对应固定参考ftbl_sdcc1_apps_clk_src的400000Hz条目。
- * 仅访问GCC 0x100000的SDCC1 AHB/APPS分支和0x1602c起的RCG寄存器。
- * 先确保AHB和RCG根时钟可用；若APPS分支已开则先停钟，再配置并更新RCG，
- * 最后重新开启APPS分支。所有等待有10ms上限。
- * 不访问SDHCI、不设置电源/引脚、不复位控制器、不发卡命令。
+ * 仅读取已知已启用的AHB/APPS分支，写0x16030起的RCG M/N/D与CFG寄存器，
+ * 最后提交CMD_UPDATE。APPS分支保持运行，不写0x16004。
+ * 所有等待有10ms上限。
+ * 不访问SDHCI/regulator、不设置电源/引脚、不复位控制器、不发卡命令。
  * 写后失败禁止自动回滚或重试；成功只表示GCC字段与目标编码一致。
  */
 int emmc_sdcc1_clock_400k(void *context,
