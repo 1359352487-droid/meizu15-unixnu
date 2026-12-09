@@ -1,6 +1,6 @@
 ﻿name: build-meizu15-xnu-hakios-v2
 
-# checkpoint 573 诊断轮次2：首次 CMD1 参数0，后续使用首次 OCR 并置 bit31。
+# checkpoint 573 诊断轮次3：首次 CMD1 参数0，后续使用首次 OCR 并置 bit31。
 
 # Build XNU 8796 on Linux by combining two public halves that fit together:
 #
