@@ -42,7 +42,7 @@ static int write16(void *context,uint32_t offset,uint16_t value)
     if(offset==0x0e) {
         put32(0x30, scenario==3 ? 0x8001 :
             (scenario==4 ? 0x00010000 : 1));
-        if((value&0xff)==1)
+        if(((value>>8)&0xff)==1)
             put32(0x10,scenario==5?0x00ff8080:0xc0ff8080);
     }
     return 0;
@@ -87,6 +87,7 @@ int main(void)
     assert(write_count==6);
     assert(writes[0]==0x30 && writes[1]==0x00 && writes[2]==0x0e &&
         writes[3]==0x30 && writes[4]==0x00 && writes[5]==0x0e);
+    assert(written_values[5]==0x0102);
     for(uint32_t i=0;i<write_count;++i)
         assert(writes[i]!=0x29 && writes[i]!=0x2c);
 
@@ -108,6 +109,6 @@ int main(void)
     reset(0);
     assert(emmc_sdcc1_cmd0_cmd1((void*)1,NULL,&report)==
         EMMC_SDCC1_CMD_INVALID && write_count==0);
-    printf("PASS SDCC1 CMD0/CMD1: CMD0, OCR, error bounds, no power/clock writes\n");
+    printf("PASS SDCC1 CMD0/CMD1: CMD0=0x0000, CMD1=0x0102, OCR, zero power/clock writes\n");
     return 0;
 }

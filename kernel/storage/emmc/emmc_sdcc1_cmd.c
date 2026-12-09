@@ -19,7 +19,7 @@
 #define COMMAND_COMPLETE UINT32_C(0x00000001)
 #define INTERRUPT_ERROR UINT32_C(0x00008000)
 #define COMMAND_ERROR_MASK UINT32_C(0x001f0000)
-#define COMMAND_RESPONSE_SHORT UINT16_C(0x0200)
+#define COMMAND_RESPONSE_SHORT UINT16_C(0x0002)
 #define OCR_ARGUMENT UINT32_C(0x40ff8080)
 #define OCR_POWER_UP UINT32_C(0x80000000)
 #define WAIT_COMMAND_US UINT32_C(500000)
@@ -132,7 +132,7 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
         return EMMC_SDCC1_CMD_IO;
     if (write32(context, ops, ARGUMENT, OCR_ARGUMENT, report) ||
         write16(context, ops, COMMAND,
-            COMMAND_RESPONSE_SHORT | UINT16_C(1), report))
+            (UINT16_C(1) << 8) | COMMAND_RESPONSE_SHORT, report))
         return EMMC_SDCC1_CMD_IO;
     int error = wait_command(context, ops, report, &report->cmd1_status);
     if (error)
