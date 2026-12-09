@@ -141,7 +141,8 @@ static void put_kvp(uint8_t *request, size_t offset, uint32_t key,
     put32(request + offset + 8, value);
 }
 
-static int encode_request(uint8_t *request, uint32_t *bytes)
+static int encode_request_values(uint8_t *request, uint32_t *bytes,
+    uint32_t message_id, uint32_t enabled)
 {
     const uint32_t kvps = 4;
     const uint32_t total = 28 + kvps * 12;
@@ -149,17 +150,22 @@ static int encode_request(uint8_t *request, uint32_t *bytes)
     for (uint32_t i = 0; i < total; ++i) request[i] = 0;
     put32(request, RPM_V0_REQ_SERVICE);
     put32(request + 4, total - 8);
-    put32(request + 8, RPM_V0_LDOB4_MESSAGE_ID);
+    put32(request + 8, message_id);
     put32(request + 12, 0); /* active set */
     put32(request + 16, RPM_V0_LDOB4_RESOURCE_TYPE);
     put32(request + 20, RPM_V0_LDOB4_RESOURCE_ID);
     put32(request + 24, kvps * 12);
-    put_kvp(request, 28, RPM_KEY_SWEN, 1);
+    put_kvp(request, 28, RPM_KEY_SWEN, enabled);
     put_kvp(request, 40, RPM_KEY_UV, UINT32_C(2950000));
     put_kvp(request, 52, RPM_KEY_MA, UINT32_C(570));
     put_kvp(request, 64, RPM_KEY_LSMD, 0);
     *bytes = total;
     return 0;
+}
+
+static int encode_request(uint8_t *request, uint32_t *bytes)
+{
+    return encode_request_values(request, bytes, RPM_V0_LDOB4_MESSAGE_ID, 1);
 }
 
 static uint32_t ring_used(uint32_t length, uint32_t read, uint32_t write)
@@ -170,7 +176,7 @@ static uint32_t ring_used(uint32_t length, uint32_t read, uint32_t write)
 static int consume_response(void *context,
     const struct rpm_version_once_ops *ops,
     const struct rpm_glink_layout *layout,
-    uint32_t budget, uint32_t poll_us,
+    uint32_t expected_message_id, uint32_t budget, uint32_t poll_us,
     struct rpm_v0_ldob4_report *report)
 {
     uint64_t started = ops->now_us(context);
@@ -220,7 +226,7 @@ static int consume_response(void *context,
                     report->response_channel = decoded.channel;
                     report->response_magic = report->ack_words[0];
                     report->ack_message_id = report->ack_words[4];
-                    if (report->ack_message_id != RPM_V0_LDOB4_MESSAGE_ID)
+                    if (report->ack_message_id != expected_message_id)
                         return RPM_V0_LDOB4_PROTOCOL;
 
                     struct rpm_glink_ring_plan rx_plan;
@@ -340,5 +346,129 @@ int rpm_v0_ldob4_probe(void *context,
 
     report->stage = 3;
     return consume_response(context, ops, &layout,
-        response_budget_us, poll_us, report);
+        RPM_V0_LDOB4_MESSAGE_ID, response_budget_us, poll_us, report);
+}
+
+static int send_request(void *context,
+    const struct rpm_version_once_ops *ops,
+    const struct rpm_glink_layout *layout, uint32_t message_id,
+    uint32_t enabled, uint32_t delivery_budget_us,
+    uint32_t response_budget_us, uint16_t request_cid, uint32_t poll_us,
+    struct rpm_v0_ldob4_report *report)
+{
+    struct rpm_v0_ldob4_report result = {0};
+    *report = result;
+    report->stage = 1;
+    report->request_message_id = message_id;
+    report->resource_type = RPM_V0_LDOB4_RESOURCE_TYPE;
+    report->resource_id = RPM_V0_LDOB4_RESOURCE_ID;
+    report->kvp_count = 4;
+
+    uint32_t tx_read, tx_write, rx_read, rx_write;
+    int error = read_indices(context, ops, &tx_read, &tx_write,
+        &rx_read, &rx_write);
+    if (error) return error;
+    report->tx_read_before = tx_read;
+    report->tx_write_before = tx_write;
+    report->rx_read_before = rx_read;
+    report->rx_read_after = rx_read;
+    report->rx_write_before = rx_write;
+    if (tx_read != tx_write || rx_read != rx_write)
+        return RPM_V0_LDOB4_STATE;
+
+    uint8_t request[80], frame[96];
+    size_t frame_bytes;
+    error = encode_request_values(request, &report->request_bytes,
+        message_id, enabled);
+    if (error || report->request_bytes != 76 ||
+        rpm_glink_encode_data(request_cid, request, report->request_bytes,
+            frame, sizeof(frame), &frame_bytes) ||
+        frame_bytes != sizeof(frame))
+        return RPM_V0_LDOB4_PROTOCOL;
+    report->frame_bytes = (uint32_t)frame_bytes;
+
+    struct rpm_glink_ring_plan tx_plan;
+    if (rpm_glink_plan_tx(layout->tx.data_bytes, tx_read, tx_write,
+            report->frame_bytes, &tx_plan))
+        return RPM_V0_LDOB4_STATE;
+    report->tx_write_after = tx_plan.next_index;
+    report->stage = 2;
+    error = write_ring(context, ops, layout->tx.data_offset, &tx_plan,
+        frame, report->frame_bytes, report);
+    if (error) return error;
+    if (ops->barrier(context) ||
+        publish_tx(context, ops, layout->tx.descriptor_offset + 4,
+            report->tx_write_after, report))
+        return RPM_V0_LDOB4_TX_UNCERTAIN;
+    report->tx_committed = 1;
+    report->side_effects_possible = 1;
+    ++report->notify_attempts;
+    if (ops->notify(context)) return RPM_V0_LDOB4_TX_UNCERTAIN;
+    error = wait_delivery(context, ops, layout->tx.descriptor_offset,
+        report->tx_write_after, delivery_budget_us,
+        &report->tx_read_after);
+    if (error) return error;
+    report->tx_delivery_observed = 1;
+
+    report->stage = 3;
+    error = consume_response(context, ops, layout,
+        message_id, response_budget_us, poll_us, report);
+    if (error) return error;
+    if (!report->response_seen ||
+        report->ack_message_id != message_id)
+        return RPM_V0_LDOB4_PROTOCOL;
+    report->ready = 1;
+    return 0;
+}
+
+int rpm_v0_ldob4_power_cycle(void *context,
+    const struct rpm_version_once_ops *ops,
+    uint32_t version_budget_us, uint32_t delivery_budget_us,
+    uint32_t local_ack_budget_us, uint32_t response_budget_us,
+    uint16_t request_cid, uint16_t ssr_cid, uint32_t max_scan_bytes,
+    uint32_t poll_us, uint32_t off_delay_us, uint32_t on_settle_us,
+    struct rpm_v0_ldob4_report *off, struct rpm_v0_ldob4_report *on)
+{
+    if (!context || !ops || !ops->read32 || !ops->write32 ||
+        !ops->barrier || !ops->notify || !ops->now_us || !ops->delay_us ||
+        !off || !on || !version_budget_us || version_budget_us > 2000000 ||
+        !delivery_budget_us || delivery_budget_us > 2000000 ||
+        !local_ack_budget_us || local_ack_budget_us > 2000000 ||
+        !response_budget_us || response_budget_us > 2000000 ||
+        !poll_us || poll_us > response_budget_us ||
+        !off_delay_us || off_delay_us > 100000 ||
+        !on_settle_us || on_settle_us > 100000 ||
+        !request_cid || !ssr_cid || request_cid == ssr_cid ||
+        max_scan_bytes < 16 || max_scan_bytes > 1024 ||
+        (max_scan_bytes & 7))
+        return RPM_V0_LDOB4_INVALID;
+
+    struct rpm_v0_ldob4_report off_result = {0};
+    struct rpm_v0_ldob4_report on_result = {0};
+    struct rpm_local_open2_report local_open = {0};
+    *off = off_result;
+    *on = on_result;
+    int local_open_result = rpm_local_open2(context, ops,
+        version_budget_us, delivery_budget_us, local_ack_budget_us,
+        request_cid, ssr_cid, max_scan_bytes, &local_open);
+    if (local_open_result) return local_open_result;
+    if (!local_open.ready) return RPM_V0_LDOB4_STATE;
+
+    struct rpm_glink_layout layout;
+    int error = capture_layout(context, ops, &layout);
+    if (error) return error;
+
+    error = send_request(context, ops, &layout, 2, 0,
+        delivery_budget_us, response_budget_us, request_cid, poll_us, off);
+    if (error || !off->ready) return error ? error : RPM_V0_LDOB4_STATE;
+    off->local_open_result = local_open_result;
+    off->local_open = local_open;
+    ops->delay_us(context, off_delay_us);
+
+    error = send_request(context, ops, &layout, 3, 1,
+        delivery_budget_us, response_budget_us, request_cid, poll_us, on);
+    if (error || !on->ready) return error ? error : RPM_V0_LDOB4_STATE;
+    ops->delay_us(context, on_settle_us);
+    on->stage = 4;
+    return 0;
 }
