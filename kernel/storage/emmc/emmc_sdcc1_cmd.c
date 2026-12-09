@@ -21,12 +21,14 @@
 #define COMMAND_ERROR_MASK UINT32_C(0x001f0000)
 #define COMMAND_RESPONSE_SHORT UINT16_C(0x0002)
 #define OCR_POWER_UP UINT32_C(0x80000000)
-#define OCR_SECTOR_MODE UINT32_C(0x40000000)
+#define OCR_HOST_ARGUMENT UINT32_C(0x40020000)
 #define WAIT_COMMAND_US UINT32_C(500000)
 #define READY_TIMEOUT_US UINT32_C(2000000)
 #define READY_LOOP_LIMIT UINT32_C(2001)
 #define WAIT_POLL_US UINT32_C(10)
 #define READY_POLL_US UINT32_C(1000)
+#define INITIAL_CLOCK_DELAY_US UINT32_C(10000)
+#define CMD0_SETTLE_US UINT32_C(1000)
 
 static int read8(void *context, const struct emmc_sdcc1_cmd_ops *ops,
     uint32_t offset, uint8_t *value)
@@ -117,7 +119,11 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
         !(report->power_before & POWER_BUS_ON) ||
         (report->state_before & STATE_INHIBIT_MASK))
         return EMMC_SDCC1_CMD_CLOCK;
-    ops->delay_us(context, 1000);
+    /*
+     * 400kHz源更新后继续保持至少10ms，超过eMMC要求的74个初始化时钟。
+     * 该等待放在CMD0之前，让刚切换的时钟源和卡总线稳定下来。
+     */
+    ops->delay_us(context, INITIAL_CLOCK_DELAY_US);
 
     if (clear_status(context, ops, report->status_before, report))
         return EMMC_SDCC1_CMD_IO;
@@ -130,9 +136,15 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
             EMMC_SDCC1_CMD_ERROR : EMMC_SDCC1_CMD_TIMEOUT;
     report->cmd0_ready = 1;
     report->stage = 2;
+    ops->delay_us(context, CMD0_SETTLE_US);
 
     uint64_t ready_started = ops->now_us(context);
-    uint32_t cmd1_argument = 0;
+    /*
+     * 2.95V对应MMC_VDD_29_30（bit17），bit30声明高容量。
+     * 573先发0再改发bit31已证伪；这里固定声明板的电压窗口和访问模式，
+     * 每次重试保持同一参数，由响应bit31表示卡上电完成。
+     */
+    uint32_t cmd1_argument = OCR_HOST_ARGUMENT;
     for (;;) {
         if (++report->cmd1_attempts > READY_LOOP_LIMIT)
             return EMMC_SDCC1_CMD_NOT_READY;
@@ -154,10 +166,6 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
         }
         if (report->ocr & OCR_POWER_UP)
             break;
-        if (report->cmd1_attempts == 1) {
-            cmd1_argument = report->cmd1_first_ocr | OCR_SECTOR_MODE;
-            report->cmd1_final_argument = cmd1_argument;
-        }
         if ((uint32_t)(ops->now_us(context) - ready_started) >=
             READY_TIMEOUT_US)
             return EMMC_SDCC1_CMD_NOT_READY;

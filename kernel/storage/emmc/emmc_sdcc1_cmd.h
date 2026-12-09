@@ -48,10 +48,9 @@ struct emmc_sdcc1_cmd_report {
 };
 
 /*
- * 570只执行两个无数据命令：
- * CMD0把已运行过的eMMC复位到idle；首次CMD1用参数0读取OCR，
- * 后续CMD1用首次OCR并置bit31请求扇区寻址。
- * 调用前569必须已把sdcc1_apps_clk_src更新到400kHz。
+ * 先让已切到400kHz的总线运行至少10ms，再发送CMD0。
+ * CMD1固定声明2.95V窗口和高容量访问模式：0x40020000。
+ * 每次重试保持同一参数，直到响应bit31表示上电完成。
  * 不写SDHCI电源或时钟控制，不启动复位，不发送R2/数据/写命令。
  */
 int emmc_sdcc1_cmd0_cmd1(void *context,
