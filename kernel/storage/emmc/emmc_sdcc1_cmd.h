@@ -36,6 +36,7 @@ struct emmc_sdcc1_cmd_report {
     uint32_t ocr;
     uint32_t poll_attempts;
     uint32_t write_attempts;
+    uint32_t cmd1_attempts;
     uint8_t power_before;
     uint16_t clock_before;
     uint8_t cmd0_ready;
