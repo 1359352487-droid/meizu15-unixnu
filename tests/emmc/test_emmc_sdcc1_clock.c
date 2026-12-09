@@ -20,12 +20,13 @@ static int read32(void *context, uint32_t offset, uint32_t *value)
 static int write32(void *context, uint32_t offset, uint32_t value)
 {
     assert(context == (void *)1 && offset < sizeof(regs));
+    uint32_t previous = regs[offset / 4];
     ++writes;
     regs[offset / 4] = value;
     if (offset == 0x16004 && (value & 1) && scenario != 4)
         value &= ~0x80000000U;
-    if (offset == 0x16004 && !(value & 1) && scenario != 5)
-        value |= 0x80000000U;
+    if (offset == 0x16004 && !(value & 1) && scenario == 5)
+        value = previous;
     if (offset == 0x1602c) {
         if (!(value & 1) && scenario != 6) value &= ~0x80000000U;
         if ((value & 1) && scenario != 6) value &= ~1U;
