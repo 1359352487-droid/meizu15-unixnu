@@ -98,6 +98,11 @@ int main(void)
         writes[6]==0x30 && writes[7]==0x00 && writes[8]==0x0e);
     assert(written_values[1]==0 && written_values[4]==0);
     assert(written_values[7]==0x7fffffffU);
+    fprintf(stderr,
+        "cmd write trace: %08x %08x %08x %08x %08x %08x %08x %08x %08x\n",
+        written_values[0],written_values[1],written_values[2],
+        written_values[3],written_values[4],written_values[5],
+        written_values[6],written_values[7],written_values[8]);
     assert(written_values[2]==0x0102 && written_values[5]==0x0102 &&
         written_values[8]==0x0102);
     for(uint32_t i=0;i<write_count;++i)
