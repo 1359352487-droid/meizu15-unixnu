@@ -80,6 +80,22 @@ int rpm_v0_ldob4_probe(void *context,
     uint16_t request_cid, uint16_t ssr_cid, uint32_t max_scan_bytes,
     uint32_t poll_us, struct rpm_v0_ldob4_report *report);
 
+/*
+ * 在一个已建立的本地GLINK会话中，先以message ID 2关闭LDOB4，
+ * 等待off_delay_us，再以message ID 3恢复2950000uV、570mA和LDO low
+ * sleep mode 0，并等待on_settle_us。
+ *
+ * 两个回包都必须逐字匹配20字节V0 ACK；RX消费后索引必须回读一致。
+ * 任一请求提交后失败均不自动重试，调用方必须结束本次启动。
+ */
+int rpm_v0_ldob4_power_cycle(void *context,
+    const struct rpm_version_once_ops *ops,
+    uint32_t version_budget_us, uint32_t delivery_budget_us,
+    uint32_t local_ack_budget_us, uint32_t response_budget_us,
+    uint16_t request_cid, uint16_t ssr_cid, uint32_t max_scan_bytes,
+    uint32_t poll_us, uint32_t off_delay_us, uint32_t on_settle_us,
+    struct rpm_v0_ldob4_report *off, struct rpm_v0_ldob4_report *on);
+
 #ifdef __cplusplus
 }
 #endif

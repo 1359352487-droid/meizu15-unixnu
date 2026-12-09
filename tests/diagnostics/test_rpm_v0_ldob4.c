@@ -1,4 +1,4 @@
-/* 校验565单次V0 LDOB4请求、交付和20字节ACK消费。 */
+/* 校验单次V0 LDOB4请求，以及576的LDOB4关闭/恢复双请求。 */
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -57,23 +57,30 @@ static void local_acks(void)
     wr32(0x954, 0);
 }
 
-static void response(uint32_t magic)
+static void response_at(uint32_t logical, uint32_t next,
+    uint32_t magic, uint32_t message_id)
 {
     uint8_t payload[20];
-    wr32(0x948, 0);
-    wr32(0x94c, 0);
-    wr32(0x950, 0);
-    wr32(0x954, 0);
-    wr32(0x958, 9 | 2u << 16);
-    wr32(0x95c, 0);
-    wr32(0x960, sizeof(payload));
-    wr32(0x964, 0);
-    wr32(0x968, magic);
-    wr32(0x96c, 12);
-    wr32(0x970, 0x2367736d);
-    wr32(0x974, 4);
-    wr32(0x978, 2);
-    wr32(0x904, 120);
+    uint32_t offset = 0x908 + logical;
+    wr32(offset, 0);
+    wr32(offset + 4, 0);
+    wr32(offset + 8, 0);
+    wr32(offset + 12, 0);
+    wr32(offset + 16, 9 | 2u << 16);
+    wr32(offset + 20, 0);
+    wr32(offset + 24, sizeof(payload));
+    wr32(offset + 28, 0);
+    wr32(offset + 32, magic);
+    wr32(offset + 36, 12);
+    wr32(offset + 40, 0x2367736d);
+    wr32(offset + 44, 4);
+    wr32(offset + 48, message_id);
+    wr32(0x904, next);
+}
+
+static void response(uint32_t magic)
+{
+    response_at(64, 120, magic, 2);
 }
 
 static int read32(void *context, uint32_t offset, uint32_t *value)
@@ -108,12 +115,16 @@ static int notify(void *context)
     else if (notifies == 3) {
         wr32(0x200, 72);
         local_acks();
-    } else {
+    } else if (notifies == 4) {
         if (scenario == 6) return -1;
         if (scenario != 5) wr32(0x200, 168);
         if (scenario == 1) response(0x00716572);
         if (scenario == 4) response(4);
         if (scenario == 7) response(0x00716572);
+        if (scenario == 9) response_at(64, 120, 0x00716572, 2);
+    } else if (scenario == 9 && notifies == 5) {
+        wr32(0x200, 264);
+        response_at(104, 160, 0x00716572, 3);
     }
     return 0;
 }
@@ -126,7 +137,9 @@ static uint64_t now_us(void *context)
 
 static void delay_us(void *context, uint32_t microseconds)
 {
-    assert(context == memory && microseconds == 1000);
+    assert(context == memory &&
+        (microseconds == 1000 || microseconds == 20000 ||
+         microseconds == 30000));
     ++delays;
     clock_value += microseconds;
     if (scenario == 2 && notifies == 4 && delays == 1)
@@ -182,6 +195,8 @@ static void assert_request_payload(void)
 int main(void)
 {
     struct rpm_v0_ldob4_report report;
+    struct rpm_v0_ldob4_report off, on;
+    struct rpm_glink_ring_plan debug_plan;
     unsigned cases = 0;
 
     reset(1);
@@ -195,6 +210,58 @@ int main(void)
     assert(report.ack_message_id == 2 && report.rx_read_after == 120);
     assert(report.ready && rd32(0x204) == 168 && rd32(0x900) == 120);
     assert_request_payload();
+    ++cases;
+
+    reset(9);
+    {
+        int result = rpm_v0_ldob4_power_cycle(memory, &ops, 5000, 5000,
+            5000, 5000, 11, 12, 1024, 1000, 20000, 30000, &off, &on);
+        if (result)
+            fprintf(stderr, "cycle failed result=%d off_stage=%u on_stage=%u "
+                "notifies=%u delays=%u tx=%u/%u rx=%u/%u "
+                "after=%u/%u hdr=%08x/%08x/%08x/%08x "
+                "h80=%08x/%08x/%08x/%08x "
+                "on_ack=%08x/%08x/%08x/%08x/%08x seen=%u cons=%u "
+                "rxafter=%u ready=%u ch=%u payload=%u msg=%u "
+                "on_before=%u/%u plan=%d\n",
+                result, off.stage, on.stage,
+                notifies, delays, off.tx_read_before, off.tx_write_before,
+                off.rx_read_before, off.rx_write_before, rd32(0x900),
+                rd32(0x904), rd32(0x948), rd32(0x94c), rd32(0x950),
+                rd32(0x954), rd32(0x958), rd32(0x95c), rd32(0x960),
+                rd32(0x964), on.ack_words[0], on.ack_words[1],
+                on.ack_words[2], on.ack_words[3], on.ack_words[4],
+                on.response_seen, on.rx_consumed, on.rx_read_after,
+                on.ready, on.response_channel, on.response_payload_bytes,
+                on.ack_message_id, on.rx_read_before, on.rx_write_before,
+                rpm_glink_plan_rx(0x6f8, 120, on.rx_write_before, 40,
+                    &debug_plan));
+        assert(!result);
+    }
+    assert(off.local_open_result == 0 && off.local_open.ready);
+    assert(off.ready && off.request_message_id == 2);
+    assert(off.tx_read_before == 72 && off.tx_write_before == 72);
+    assert(off.tx_read_after == 168 && off.tx_write_after == 168);
+    assert(off.rx_read_before == 80 && off.rx_read_after == 120);
+    assert(off.ack_message_id == 2 && off.response_magic == 0x00716572);
+    assert(on.ready && on.request_message_id == 3);
+    assert(on.tx_read_before == 168 && on.tx_write_before == 168);
+    assert(on.tx_read_after == 264 && on.tx_write_after == 264);
+    assert(on.rx_read_before == 120 && on.rx_read_after == 160);
+    assert(on.ack_message_id == 3 && on.response_magic == 0x00716572);
+    assert(notifies == 5 && rd32(0x204) == 264 && rd32(0x900) == 160);
+    {
+        struct rpm_glink_decoded_frame frame;
+        size_t consumed;
+        assert(!rpm_glink_decode_frame(memory + 0x208 + 72, 96,
+            &frame, &consumed));
+        assert(consumed == 96 && get32(frame.payload + 8) == 2);
+        assert(get32(frame.payload + 36) == 0);
+        assert(!rpm_glink_decode_frame(memory + 0x208 + 168, 96,
+            &frame, &consumed));
+        assert(consumed == 96 && get32(frame.payload + 8) == 3);
+        assert(get32(frame.payload + 36) == 1);
+    }
     ++cases;
 
     reset(2);
@@ -247,7 +314,7 @@ int main(void)
     assert(!notifies && !delays);
     ++cases;
 
-    printf("PASS V0 LDOB4: %u cases, one 96-byte DATA batch, "
-        "fixed ID 2, 20-byte ACK consume and uncertain gates\n", cases);
+    printf("PASS V0 LDOB4: %u cases, single request and ID2-off/ID3-on "
+        "power cycle with 20-byte ACK consumption\n", cases);
     return 0;
 }
