@@ -8,6 +8,7 @@
 #define POWER_CONTROL UINT32_C(0x29)
 #define CLOCK_CONTROL UINT32_C(0x2c)
 #define INTERRUPT_STATUS UINT32_C(0x30)
+#define CORE_VENDOR_SPEC UINT32_C(0x20c)
 
 #define CLOCK_INTERNAL_ENABLE UINT16_C(0x0001)
 #define CLOCK_INTERNAL_STABLE UINT16_C(0x0002)
@@ -21,12 +22,14 @@
 #define COMMAND_ERROR_MASK UINT32_C(0x001f0000)
 #define COMMAND_RESPONSE_SHORT UINT16_C(0x0002)
 #define OCR_POWER_UP UINT32_C(0x80000000)
-#define OCR_HOST_ARGUMENT UINT32_C(0x40020000)
+#define OCR_HOST_ARGUMENT UINT32_C(0x40ff8000)
+#define CORE_CLK_PWRSAVE UINT32_C(0x00000002)
 #define WAIT_COMMAND_US UINT32_C(500000)
 #define READY_TIMEOUT_US UINT32_C(2000000)
 #define READY_LOOP_LIMIT UINT32_C(2001)
 #define WAIT_POLL_US UINT32_C(10)
 #define READY_POLL_US UINT32_C(1000)
+#define POWERSAVE_PULSE_US UINT32_C(1000)
 #define INITIAL_CLOCK_DELAY_US UINT32_C(10000)
 #define CMD0_SETTLE_US UINT32_C(1000)
 
@@ -120,6 +123,25 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
         (report->state_before & STATE_INHIBIT_MASK))
         return EMMC_SDCC1_CMD_CLOCK;
     /*
+     * 原厂SdccDxe在卡初始化前先清除CORE_CLK_PWRSAVE、等待1ms再
+     * 置位。567快照显示AVB启动链留下了该位；复现这一有来源的时序，
+     * 不重建电源、SD时钟、DLL或复位。
+     */
+    if (read32(context, ops, CORE_VENDOR_SPEC, &report->vendor_spec_before))
+        return EMMC_SDCC1_CMD_IO;
+    uint32_t vendor_paused =
+        report->vendor_spec_before & ~CORE_CLK_PWRSAVE;
+    uint32_t vendor_resumed = vendor_paused | CORE_CLK_PWRSAVE;
+    if (write32(context, ops, CORE_VENDOR_SPEC, vendor_paused, report))
+        return EMMC_SDCC1_CMD_IO;
+    ops->delay_us(context, POWERSAVE_PULSE_US);
+    if (write32(context, ops, CORE_VENDOR_SPEC, vendor_resumed, report))
+        return EMMC_SDCC1_CMD_IO;
+    if (read32(context, ops, CORE_VENDOR_SPEC, &report->vendor_spec_after))
+        return EMMC_SDCC1_CMD_IO;
+    if (report->vendor_spec_after != vendor_resumed)
+        return EMMC_SDCC1_CMD_VERIFY;
+    /*
      * 400kHz源更新后继续保持至少10ms，超过eMMC要求的74个初始化时钟。
      * 该等待放在CMD0之前，让刚切换的时钟源和卡总线稳定下来。
      */
@@ -140,9 +162,9 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
 
     uint64_t ready_started = ops->now_us(context);
     /*
-     * 2.95V对应MMC_VDD_29_30（bit17），bit30声明高容量。
-     * 573先发0再改发bit31已证伪；这里固定声明板的电压窗口和访问模式，
-     * 每次重试保持同一参数，由响应bit31表示卡上电完成。
+     * 原厂SdccDxe的91c0初始化路径固定发送0x40ff8000：bit30声明
+     * 高容量访问，bit15-23声明完整OCR电压窗口。这里逐次保持同一参数，
+     * 由响应bit31表示卡上电完成。
      */
     uint32_t cmd1_argument = OCR_HOST_ARGUMENT;
     for (;;) {

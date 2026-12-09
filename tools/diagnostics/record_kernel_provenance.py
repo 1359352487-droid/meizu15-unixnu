@@ -44,7 +44,7 @@ PROJECT_PATHS=(
  'kernel/storage/emmc/emmc_sdcc1_snapshot.c','kernel/storage/emmc/emmc_sdcc1_snapshot.h',
  'kernel/storage/emmc/emmc_sdcc1_clock.c','kernel/storage/emmc/emmc_sdcc1_clock.h',
  'kernel/storage/emmc/emmc_sdcc1_cmd.c','kernel/storage/emmc/emmc_sdcc1_cmd.h',
- 'tests/emmc/test_emmc_sdcc1_clock.c','tests/emmc/test_emmc_sdcc1_cmd.c','tools/emmc/test_emmc_command574_probe.py',
+ 'tests/emmc/test_emmc_sdcc1_clock.c','tests/emmc/test_emmc_sdcc1_cmd.c','tools/emmc/test_emmc_command575_probe.py',
  'tests/emmc/test_emmc_sdcc1_snapshot.c','tools/emmc/test_emmc_sdcc1_snapshot_probe.py',
  'tests/diagnostics/test_rpm_v0_ldob4.c','tools/diagnostics/test_rpm_v0_ldob4_probe.py',
  'tests/diagnostics/test_rpm_local_open2.c','tools/diagnostics/test_rpm_local_open2_probe.py',
