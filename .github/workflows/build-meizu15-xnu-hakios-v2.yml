@@ -1,5 +1,7 @@
 ﻿name: build-meizu15-xnu-hakios-v2
 
+# checkpoint 573：首次 CMD1 使用参数 0，后续使用首次 OCR 并置 bit31。
+
 # Build XNU 8796 on Linux by combining two public halves that fit together:
 #
 #   toolchain   UniXNU main's scripts/linux/setup-toolchain.py
