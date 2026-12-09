@@ -33,6 +33,9 @@ struct emmc_sdcc1_cmd_report {
     uint32_t status_before;
     uint32_t cmd0_status;
     uint32_t cmd1_status;
+    uint32_t cmd1_first_argument;
+    uint32_t cmd1_first_ocr;
+    uint32_t cmd1_final_argument;
     uint32_t ocr;
     uint32_t poll_attempts;
     uint32_t write_attempts;
@@ -46,7 +49,8 @@ struct emmc_sdcc1_cmd_report {
 
 /*
  * 570只执行两个无数据命令：
- * CMD0把已运行过的eMMC复位到idle，CMD1读取OCR并请求扇区寻址。
+ * CMD0把已运行过的eMMC复位到idle；首次CMD1用参数0读取OCR，
+ * 后续CMD1用首次OCR并置bit31请求扇区寻址。
  * 调用前569必须已把sdcc1_apps_clk_src更新到400kHz。
  * 不写SDHCI电源或时钟控制，不启动复位，不发送R2/数据/写命令。
  */

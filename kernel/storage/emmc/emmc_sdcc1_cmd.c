@@ -20,8 +20,8 @@
 #define INTERRUPT_ERROR UINT32_C(0x00008000)
 #define COMMAND_ERROR_MASK UINT32_C(0x001f0000)
 #define COMMAND_RESPONSE_SHORT UINT16_C(0x0002)
-#define OCR_ARGUMENT UINT32_C(0x40ff8080)
 #define OCR_POWER_UP UINT32_C(0x80000000)
+#define OCR_SECTOR_MODE UINT32_C(0x40000000)
 #define WAIT_COMMAND_US UINT32_C(500000)
 #define READY_TIMEOUT_US UINT32_C(2000000)
 #define READY_LOOP_LIMIT UINT32_C(2001)
@@ -132,12 +132,14 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
     report->stage = 2;
 
     uint64_t ready_started = ops->now_us(context);
+    uint32_t cmd1_argument = 0;
     for (;;) {
         if (++report->cmd1_attempts > READY_LOOP_LIMIT)
             return EMMC_SDCC1_CMD_NOT_READY;
         if (clear_status(context, ops, report->cmd1_status, report))
             return EMMC_SDCC1_CMD_IO;
-        if (write32(context, ops, ARGUMENT, OCR_ARGUMENT, report) ||
+        report->cmd1_final_argument = cmd1_argument;
+        if (write32(context, ops, ARGUMENT, cmd1_argument, report) ||
             write16(context, ops, COMMAND,
                 (UINT16_C(1) << 8) | COMMAND_RESPONSE_SHORT, report))
             return EMMC_SDCC1_CMD_IO;
@@ -146,8 +148,16 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
             return error;
         if (read32(context, ops, RESPONSE0, &report->ocr))
             return EMMC_SDCC1_CMD_IO;
+        if (report->cmd1_attempts == 1) {
+            report->cmd1_first_argument = cmd1_argument;
+            report->cmd1_first_ocr = report->ocr;
+        }
         if (report->ocr & OCR_POWER_UP)
             break;
+        if (report->cmd1_attempts == 1) {
+            cmd1_argument = report->cmd1_first_ocr | OCR_SECTOR_MODE;
+            report->cmd1_final_argument = cmd1_argument;
+        }
         if ((uint32_t)(ops->now_us(context) - ready_started) >=
             READY_TIMEOUT_US)
             return EMMC_SDCC1_CMD_NOT_READY;
