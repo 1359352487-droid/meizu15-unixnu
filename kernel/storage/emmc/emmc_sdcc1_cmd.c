@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: MIT */
+#include "emmc_sdcc1_cmd.h"
+
+#define ARGUMENT UINT32_C(0x00)
+#define RESPONSE0 UINT32_C(0x10)
+#define COMMAND UINT32_C(0x0e)
+#define PRESENT_STATE UINT32_C(0x24)
+#define POWER_CONTROL UINT32_C(0x29)
+#define CLOCK_CONTROL UINT32_C(0x2c)
+#define INTERRUPT_STATUS UINT32_C(0x30)
+
+#define CLOCK_INTERNAL_ENABLE UINT16_C(0x0001)
+#define CLOCK_INTERNAL_STABLE UINT16_C(0x0002)
+#define CLOCK_CARD_ENABLE UINT16_C(0x0004)
+#define CLOCK_READY_MASK (CLOCK_INTERNAL_ENABLE | \
+    CLOCK_INTERNAL_STABLE | CLOCK_CARD_ENABLE)
+#define POWER_BUS_ON UINT8_C(0x01)
+#define STATE_INHIBIT_MASK UINT32_C(0x0003)
+#define COMMAND_COMPLETE UINT32_C(0x00000001)
+#define INTERRUPT_ERROR UINT32_C(0x00008000)
+#define COMMAND_ERROR_MASK UINT32_C(0x001f0000)
+#define COMMAND_RESPONSE_SHORT UINT16_C(0x0200)
+#define OCR_ARGUMENT UINT32_C(0x40ff8080)
+#define OCR_POWER_UP UINT32_C(0x80000000)
+#define WAIT_COMMAND_US UINT32_C(500000)
+#define WAIT_POLL_US UINT32_C(10)
+
+static int read8(void *context, const struct emmc_sdcc1_cmd_ops *ops,
+    uint32_t offset, uint8_t *value)
+{
+    return ops->read8(context, offset, value) ?
+        EMMC_SDCC1_CMD_IO : 0;
+}
+
+static int read16(void *context, const struct emmc_sdcc1_cmd_ops *ops,
+    uint32_t offset, uint16_t *value)
+{
+    return ops->read16(context, offset, value) ?
+        EMMC_SDCC1_CMD_IO : 0;
+}
+
+static int read32(void *context, const struct emmc_sdcc1_cmd_ops *ops,
+    uint32_t offset, uint32_t *value)
+{
+    return ops->read32(context, offset, value) ?
+        EMMC_SDCC1_CMD_IO : 0;
+}
+
+static int write16(void *context, const struct emmc_sdcc1_cmd_ops *ops,
+    uint32_t offset, uint16_t value, struct emmc_sdcc1_cmd_report *report)
+{
+    ++report->write_attempts;
+    return ops->write16(context, offset, value) ||
+        ops->barrier(context) ? EMMC_SDCC1_CMD_IO : 0;
+}
+
+static int write32(void *context, const struct emmc_sdcc1_cmd_ops *ops,
+    uint32_t offset, uint32_t value, struct emmc_sdcc1_cmd_report *report)
+{
+    ++report->write_attempts;
+    return ops->write32(context, offset, value) ||
+        ops->barrier(context) ? EMMC_SDCC1_CMD_IO : 0;
+}
+
+static int wait_command(void *context,
+    const struct emmc_sdcc1_cmd_ops *ops,
+    struct emmc_sdcc1_cmd_report *report, uint32_t *status)
+{
+    uint64_t started = ops->now_us(context);
+    for (;;) {
+        ++report->poll_attempts;
+        if (read32(context, ops, INTERRUPT_STATUS, status))
+            return EMMC_SDCC1_CMD_IO;
+        if (*status & (INTERRUPT_ERROR | COMMAND_ERROR_MASK))
+            return EMMC_SDCC1_CMD_ERROR;
+        if (*status & COMMAND_COMPLETE)
+            return 0;
+        if ((uint32_t)(ops->now_us(context) - started) >= WAIT_COMMAND_US)
+            return EMMC_SDCC1_CMD_TIMEOUT;
+        ops->delay_us(context, WAIT_POLL_US);
+    }
+}
+
+static int clear_status(void *context,
+    const struct emmc_sdcc1_cmd_ops *ops,
+    uint32_t value, struct emmc_sdcc1_cmd_report *report)
+{
+    return write32(context, ops, INTERRUPT_STATUS, value, report);
+}
+
+int emmc_sdcc1_cmd0_cmd1(void *context,
+    const struct emmc_sdcc1_cmd_ops *ops,
+    struct emmc_sdcc1_cmd_report *report)
+{
+    if (!context || !ops || !ops->read8 || !ops->read16 || !ops->read32 ||
+        !ops->write16 || !ops->write32 || !ops->barrier ||
+        !ops->now_us || !ops->delay_us || !report)
+        return EMMC_SDCC1_CMD_INVALID;
+
+    struct emmc_sdcc1_cmd_report result = {0};
+    *report = result;
+    report->stage = 1;
+    if (read32(context, ops, PRESENT_STATE, &report->state_before) ||
+        read8(context, ops, POWER_CONTROL, &report->power_before) ||
+        read16(context, ops, CLOCK_CONTROL, &report->clock_before) ||
+        read32(context, ops, INTERRUPT_STATUS, &report->status_before))
+        return EMMC_SDCC1_CMD_IO;
+
+    /*
+     * 569已把父时钟直接设为400kHz。因此控制器分频字段应为0，且稳定位与
+     * 卡时钟使能位必须由启动链保持；本阶段不重建这些电源/时钟设置。
+     */
+    if ((report->clock_before & UINT16_C(0xffff)) != CLOCK_READY_MASK ||
+        !(report->power_before & POWER_BUS_ON) ||
+        (report->state_before & STATE_INHIBIT_MASK))
+        return EMMC_SDCC1_CMD_CLOCK;
+    ops->delay_us(context, 1000);
+
+    if (clear_status(context, ops, report->status_before, report))
+        return EMMC_SDCC1_CMD_IO;
+    if (write32(context, ops, ARGUMENT, 0, report) ||
+        write16(context, ops, COMMAND, 0, report))
+        return EMMC_SDCC1_CMD_IO;
+    if (wait_command(context, ops, report, &report->cmd0_status))
+        return report->cmd0_status &
+            (INTERRUPT_ERROR | COMMAND_ERROR_MASK) ?
+            EMMC_SDCC1_CMD_ERROR : EMMC_SDCC1_CMD_TIMEOUT;
+    report->cmd0_ready = 1;
+    report->stage = 2;
+
+    if (clear_status(context, ops, report->cmd0_status, report))
+        return EMMC_SDCC1_CMD_IO;
+    if (write32(context, ops, ARGUMENT, OCR_ARGUMENT, report) ||
+        write16(context, ops, COMMAND,
+            COMMAND_RESPONSE_SHORT | UINT16_C(1), report))
+        return EMMC_SDCC1_CMD_IO;
+    int error = wait_command(context, ops, report, &report->cmd1_status);
+    if (error)
+        return error;
+    report->cmd1_ready = 1;
+    if (read32(context, ops, RESPONSE0, &report->ocr))
+        return EMMC_SDCC1_CMD_IO;
+    if (!(report->ocr & OCR_POWER_UP))
+        return EMMC_SDCC1_CMD_NOT_READY;
+
+    uint32_t after;
+    if (read8(context, ops, POWER_CONTROL, &report->power_before) ||
+        read16(context, ops, CLOCK_CONTROL, &report->clock_before) ||
+        read32(context, ops, INTERRUPT_STATUS, &after))
+        return EMMC_SDCC1_CMD_IO;
+    if ((report->clock_before & UINT16_C(0xffff)) != CLOCK_READY_MASK ||
+        !(report->power_before & POWER_BUS_ON) ||
+        !(after & COMMAND_COMPLETE))
+        return EMMC_SDCC1_CMD_VERIFY;
+    report->ready = 1;
+    report->stage = 3;
+    return 0;
+}
