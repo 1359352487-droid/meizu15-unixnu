@@ -44,7 +44,13 @@ static int wait_branch(void *context,
         int halted = !!(value & BRANCH_CLK_OFF);
         int running = !halted ||
             (value & BRANCH_NOC_MASK) == BRANCH_NOC_ON;
-        if (enabling ? running : halted) return 0;
+        /*
+         * SDCC1 APPS在实际启动链上并不总能回读halt位；
+         * 使能位本身在写1/写0后会按预期变化，作为该分支的完成门。
+         */
+        if (enabling ? ((value & BRANCH_ENABLE) && running) :
+            !(value & BRANCH_ENABLE))
+            return 0;
         if ((uint32_t)(ops->now_us(context) - started) >= WAIT_TIMEOUT_US)
             return EMMC_SDCC1_CLOCK_TIMEOUT;
         ops->delay_us(context, WAIT_POLL_US);
