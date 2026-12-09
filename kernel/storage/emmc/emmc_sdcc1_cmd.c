@@ -23,7 +23,10 @@
 #define OCR_ARGUMENT UINT32_C(0x40ff8080)
 #define OCR_POWER_UP UINT32_C(0x80000000)
 #define WAIT_COMMAND_US UINT32_C(500000)
+#define READY_TIMEOUT_US UINT32_C(2000000)
+#define READY_LOOP_LIMIT UINT32_C(2001)
 #define WAIT_POLL_US UINT32_C(10)
+#define READY_POLL_US UINT32_C(1000)
 
 static int read8(void *context, const struct emmc_sdcc1_cmd_ops *ops,
     uint32_t offset, uint8_t *value)
@@ -128,20 +131,29 @@ int emmc_sdcc1_cmd0_cmd1(void *context,
     report->cmd0_ready = 1;
     report->stage = 2;
 
-    if (clear_status(context, ops, report->cmd0_status, report))
-        return EMMC_SDCC1_CMD_IO;
-    if (write32(context, ops, ARGUMENT, OCR_ARGUMENT, report) ||
-        write16(context, ops, COMMAND,
-            (UINT16_C(1) << 8) | COMMAND_RESPONSE_SHORT, report))
-        return EMMC_SDCC1_CMD_IO;
-    int error = wait_command(context, ops, report, &report->cmd1_status);
-    if (error)
-        return error;
+    uint64_t ready_started = ops->now_us(context);
+    for (;;) {
+        if (++report->cmd1_attempts > READY_LOOP_LIMIT)
+            return EMMC_SDCC1_CMD_NOT_READY;
+        if (clear_status(context, ops, report->cmd1_status, report))
+            return EMMC_SDCC1_CMD_IO;
+        if (write32(context, ops, ARGUMENT, OCR_ARGUMENT, report) ||
+            write16(context, ops, COMMAND,
+                (UINT16_C(1) << 8) | COMMAND_RESPONSE_SHORT, report))
+            return EMMC_SDCC1_CMD_IO;
+        int error = wait_command(context, ops, report, &report->cmd1_status);
+        if (error)
+            return error;
+        if (read32(context, ops, RESPONSE0, &report->ocr))
+            return EMMC_SDCC1_CMD_IO;
+        if (report->ocr & OCR_POWER_UP)
+            break;
+        if ((uint32_t)(ops->now_us(context) - ready_started) >=
+            READY_TIMEOUT_US)
+            return EMMC_SDCC1_CMD_NOT_READY;
+        ops->delay_us(context, READY_POLL_US);
+    }
     report->cmd1_ready = 1;
-    if (read32(context, ops, RESPONSE0, &report->ocr))
-        return EMMC_SDCC1_CMD_IO;
-    if (!(report->ocr & OCR_POWER_UP))
-        return EMMC_SDCC1_CMD_NOT_READY;
 
     uint32_t after;
     if (read8(context, ops, POWER_CONTROL, &report->power_before) ||

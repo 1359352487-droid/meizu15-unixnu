@@ -6,7 +6,8 @@
 #include "emmc_sdcc1_cmd.h"
 
 static uint8_t regs[0x100], scenario;
-static uint32_t writes[16], written_values[16], write_count, polls;
+static uint32_t writes[8200], written_values[8200], write_count, polls;
+static unsigned cmd1_count;
 static uint64_t now;
 
 static int read8(void *context,uint32_t offset,uint8_t *value)
@@ -36,21 +37,25 @@ static void put32(uint32_t offset,uint32_t value)
 
 static int write16(void *context,uint32_t offset,uint16_t value)
 {
-    assert(context==(void*)1 && write_count<16 && offset+2<=sizeof(regs));
+    assert(context==(void*)1 && write_count<8200 && offset+2<=sizeof(regs));
     writes[write_count]=offset;written_values[write_count++]=value;
     regs[offset]=value;regs[offset+1]=value>>8;
     if(offset==0x0e) {
         put32(0x30, scenario==3 ? 0x8001 :
             (scenario==4 ? 0x00010000 : 1));
-        if(((value>>8)&0xff)==1)
-            put32(0x10,scenario==5?0x00ff8080:0xc0ff8080);
+        if(((value>>8)&0xff)==1) {
+            ++cmd1_count;
+            put32(0x10,scenario==5?0x00ff8080:
+                (scenario==6 && cmd1_count==1 ?
+                    0x7fffffff : 0xc0ff8080));
+        }
     }
     return 0;
 }
 
 static int write32(void *context,uint32_t offset,uint32_t value)
 {
-    assert(context==(void*)1 && write_count<16 && offset+4<=sizeof(regs));
+    assert(context==(void*)1 && write_count<8200 && offset+4<=sizeof(regs));
     writes[write_count]=offset;written_values[write_count++]=value;
     put32(offset,value);return 0;
 }
@@ -71,7 +76,7 @@ static void reset(uint8_t selected)
 {
     memset(regs,0,sizeof(regs));memset(writes,0,sizeof(writes));
     memset(written_values,0,sizeof(written_values));
-    scenario=selected;write_count=polls=0;now=1;
+    scenario=selected;write_count=polls=0;cmd1_count=0;now=1;
     regs[0x24]=0xf0;regs[0x29]=0x0b;
     regs[0x2c]=7;regs[0x2d]=0;
 }
@@ -82,6 +87,7 @@ int main(void)
     reset(0);
     assert(!emmc_sdcc1_cmd0_cmd1((void*)1,&ops,&report));
     assert(report.ready && report.cmd0_ready && report.cmd1_ready);
+    assert(report.cmd1_attempts==1);
     assert(report.clock_before==7 && report.power_before==0x0b);
     assert(report.ocr==0xc0ff8080U);
     assert(write_count==6);
@@ -106,9 +112,14 @@ int main(void)
     reset(5);put32(0x10,0x00ff8080);
     assert(emmc_sdcc1_cmd0_cmd1((void*)1,&ops,&report)==
         EMMC_SDCC1_CMD_NOT_READY && report.cmd0_ready && !report.ready);
+    assert(report.cmd1_attempts==2001);
+    reset(6);
+    assert(!emmc_sdcc1_cmd0_cmd1((void*)1,&ops,&report));
+    assert(report.ready && report.cmd1_attempts==2 &&
+        report.ocr==0xc0ff8080U);
     reset(0);
     assert(emmc_sdcc1_cmd0_cmd1((void*)1,NULL,&report)==
         EMMC_SDCC1_CMD_INVALID && write_count==0);
-    printf("PASS SDCC1 CMD0/CMD1: CMD0=0x0000, CMD1=0x0102, OCR, zero power/clock writes\n");
+    printf("PASS SDCC1 CMD0/CMD1: CMD0, CMD1=0x0102, ready polling, zero power/clock writes\n");
     return 0;
 }
