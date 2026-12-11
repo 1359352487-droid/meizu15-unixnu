@@ -33,7 +33,7 @@ full payload artifact `16548677548` 为 5,320,950 B；本机密钥只用于向 G
 - XNU 8796.121.2 首次全量构建实测 130 秒，`mach.development.bcm2837` SHA-256 `9fb61f9def829a11459bc74ee58ab7633c2a900f5e2ecd89cf65e921e2981284`。make 最后仍因 HakiOS 已知的 `check_all_exports` 返回 2，但链接的 Mach-O 已生成并通过文件类型检查。
 - 最终成功的完整暖构建命令：`scripts/local/build-round.sh speed-final-20261212`；内核阶段 5 秒、EDK2 阶段 38 秒、总计 53 秒。产物 `out/local/boot-meizu15-payload-speed-final-20261212.img`，8,728,576 B，SHA-256 `1e5e0fec5eb03276edd4315fd5ec6db925b45794baa08a74b9ef7a9610a3b8cc`。
 - 内核先按 DarwinBoot 接受的 EFI LZMA 格式压缩为 4,378,864 B。ESP 为 16,711,680 B，SHA-256 `9b1408a38a0880a33848fdee59f9e1295ad12fca92fd338ffefe12ddfa059fb9`；FAT 几何检查通过。读回其 FAT body 后，内含 kernel、ADT、launchd、`unixnu.toml`，kernel/ADT/launchd 的哈希分别与构建输入一致。
-- 外层镜像已由 `check_payload_fv.py` 解开并找到目标 Freeform 文件；UEFIExtract 报告中该文件的 Raw section 解出了上述 16,711,680 B FAT image。仓库外层验证脚本针对该原始 Raw section 返回非零，因此我直接用其解出的实际 body 交给仓库 `fat_ls.py` 读回校验。静态文件检查不能证明手机已启动；本次未执行 fastboot 或手机验收。收尾时只读 USB 枚举发现 Meizu 15 已连接，但 ADB 状态为 `unauthorized`，尚无手机端授权；也没有触发 USB 调试授权弹窗。
+- 外层镜像已由 `check_payload_fv.py` 解开并找到目标 Freeform 文件；UEFIExtract 报告中该文件的 Raw section 解出了上述 16,711,680 B FAT image。仓库外层验证脚本针对该原始 Raw section 返回非零，因此我直接用其解出的实际 body 交给仓库 `fat_ls.py` 读回校验。静态文件检查不能证明手机已启动；本轮未执行 fastboot 或手机验收。首次只读检查发现 ADB unauthorized；2026-12-12 01:38（Asia/Shanghai）再次检查时已授权并列为 `device`，Flyme 已启动，前台为 launcher，屏幕电源为 OFF、wakefulness 为 Dozing。这个状态没有提供新镜像的启动结果。
 - 旧文档“本地约 13 分钟”是另一台 macOS 12 VM 上的历史数值；本次当前主机的暖构建为 53 秒，干净内核构建为 130 秒，不能把二者的缓存条件混为一谈。
 
 ## 环境与工具链

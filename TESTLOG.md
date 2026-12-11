@@ -6676,6 +6676,6 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 同步到 main 的提交 `e1946065` 后，`build-meizu15-fix` run `48832925589`、`build-meizu15-edk2msm` run `48832925280`、`build-meizu15-uefi-payload` run `48832925195` 均 success。full payload job 用时 4:04；对应 artifact `16548677548` 为 5,320,950 B，本机下载 141.997 秒，ZIP CRC 通过。把 payload build 与下载相加为 6:26，仍不含 GitHub 排队/派发时间，也不是与本地相同内核字节的严格基准。本地已缓存暖迭代 53 秒。
 
-本轮只运行 USB/ADB 枚举，没有 fastboot、重启或分区写入。Meizu 15 USB 序列号 `881QAESM95THY` 可见，ADB 状态为 `unauthorized`，fastboot 未列出设备；因此本地镜像尚未真机启动，不能宣称启动或系统功能成功。当前老项目记录中的 checkpoint 152/536 待测状态不因这次生成镜像而改变。
+本轮只运行 USB/ADB 枚举，没有 fastboot、重启或分区写入。首次看到 Meizu 15 USB 序列号 `881QAESM95THY` 时 ADB 为 `unauthorized`；2026-12-12 01:38（Asia/Shanghai）再次只读检查时已授权并列为 `device`，`sys.boot_completed=1`，前台是 Flyme Launcher，屏幕电源 `OFF`、wakefulness `Dozing`，Android uptime 约 47 小时。fastboot 未列出设备。上述 USB/Android 状态不包含新镜像启动结果；当前老项目记录中的 checkpoint 152/536 待测状态不因本地生成镜像而改变。
 
 本轮修正了本地构建脚本里的路径推导及 `unixnu.toml.template` 选择；在 macOS EDK2 wrapper 中增加 AArch64 ld 选择，并避免纯编译命令收到链接器参数；修复 FDF 注释触发递归 include，以及 `simpleinit.diff` 遗漏新增 `simpleinit-uefi.h` 的问题。相关改动已同步 GitHub；最终速度记录另在 `docs/BUILD-SPEED-CHECK-20261211.md`。
