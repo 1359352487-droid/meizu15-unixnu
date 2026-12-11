@@ -4,8 +4,6 @@
 // no payload image to bake and the FILE would fail to resolve. Include it from a
 // copied FDF, not from meizu15.fdf.inc:
 //
-//   !include Platform/Meizu/sdm660/meizu15-local-payload.fdf.inc
-//
 // The ESP has to stay under 16 MiB (a larger one pushes the FV to FFS2, which the
 // EDK2 link step here cannot emit), which is why the 17.5 MB 25-driver kernel is
 // LZMA-packed before it goes in -- see scripts/local/lzma-pack.py and DarwinBoot's
