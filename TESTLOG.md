@@ -6679,3 +6679,13 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 本轮只运行 USB/ADB 枚举，没有 fastboot、重启或分区写入。首次看到 Meizu 15 USB 序列号 `881QAESM95THY` 时 ADB 为 `unauthorized`；2026-12-12 01:38（Asia/Shanghai）再次只读检查时已授权并列为 `device`，`sys.boot_completed=1`，前台是 Flyme Launcher，屏幕电源 `OFF`、wakefulness `Dozing`，Android uptime 约 47 小时。fastboot 未列出设备。上述 USB/Android 状态不包含新镜像启动结果；当前老项目记录中的 checkpoint 152/536 待测状态不因本地生成镜像而改变。
 
 本轮修正了本地构建脚本里的路径推导及 `unixnu.toml.template` 选择；在 macOS EDK2 wrapper 中增加 AArch64 ld 选择，并避免纯编译命令收到链接器参数；修复 FDF 注释触发递归 include，以及 `simpleinit.diff` 遗漏新增 `simpleinit-uefi.h` 的问题。相关改动已同步 GitHub；最终速度记录另在 `docs/BUILD-SPEED-CHECK-20261211.md`。
+
+## 2026-12-12：eMMC SDCC1 CMD0/CMD1 真机候选已准备，尚未启动
+
+恢复核对 GitHub 候选分支 `codex/meizu15-emmc-command577h-payload`，HEAD `cd368756532423a61cfcf78dd45f419abe585864`；其父链包含 XNU 诊断提交 `6cdae80729b6d2565165ee5fec9a882c6cdec30f`（SDCC1 pin/HC_MODE/命令线复位与 CMD0/CMD1）和 payload 配对提交 `25412f8f48ef2f82946cea69fab41ee81e224cc0`。最新 payload run `48365738134` 构建成功，debug-full artifact `16312934341` 下载 CRC 通过。
+
+候选镜像保存为 `outputs/meizu15-emmc-cmd577h-probe-20261212.img`，5,640,192 B，SHA-256 `0847036253549d9cfcac51d2acf99ced14f5db421962a8cd462dcdd6eb712fe3`。外层 boot/FV/payload FAT 解析成功，launcher 包含 `loader_return_after=900 checkpoint=577 rd=md0`，内含 4,284,259 B kernel、14,048 B ADT 与 17,264 B launchd；ADT 与该分支输入字节/哈希完全一致。官方 verifier 的 `--expected-adt` 分支正确接受 14,048 B ADT，不能套用旧固定 13,996 B 断言。真实启动结果仍没有证据。
+
+本探针是一次启动级硬件初始化实验：先检查竞争驱动 boot-arg，再通过 RPM/GLINK 请求使能 eMMC LDO4，修改 SDCC1 TLMM pin 字段及 SDCC1 400 kHz RCG 时钟，设置 SDCC1 HC_MODE，复位 SDHCI command/data lines，然后发送 CMD0 和 CMD1 并记录寄存器/状态。它不发送块读写命令、不写 eMMC 用户数据区；LDO/引脚/时钟/控制器状态可能保持到重启或掉电。验收只看 checkpoint 577 的完整诊断值与 CMD1 ready/超时结果，不能把静态构建或 `fastboot boot` 的 OKAY 当成命令成功。失败恢复方式为退出临时启动并重新启动 Flyme；没有分区写入回退项。
+
+当前设备只读状态：ADB `device`、Flyme `ro.build.display.id=Flyme 7.0.2.2A`、前台 Flyme Launcher、屏幕 `OFF/Dozing`，fastboot devices 列表为空。尚未从 Android 发起 `adb reboot bootloader`，也未执行 `fastboot boot`。须先确认可以中断当前 Flyme 桌面并进入临时启动，再实施一次候选测试。
