@@ -6,9 +6,9 @@ set -u
 cd "$(dirname "$0")/.."
 ADB=./tools/platform-tools/adb
 FB=./tools/platform-tools/fastboot
-IMG=out/boot-meizu15-payload-full25.img
+IMG=${BOOT_IMAGE:-out/boot-meizu15-payload-full25.img}
 LOG=out/flash-log.txt
-SER=881QAESM95THY
+SER=${ANDROID_SERIAL:?set ANDROID_SERIAL to the connected device serial}
 DONE=out/.flashed
 
 [ -f "$DONE" ] && { echo "$(date) already flashed, watching only" >> "$LOG"; }

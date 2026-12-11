@@ -12,7 +12,7 @@ KERNEL=${1:?usage: make-esp.sh <kernel.macho> <adt> <out.img> [size_kb]}
 ADT=${2:?}
 OUT=${3:?}
 SIZEKB=${4:-16320}
-TOML=$(dirname "$0")/unixnu.toml
+TOML=$(dirname "$0")/unixnu.toml.template
 
 magic=$(od -An -tx1 -N4 "$KERNEL" | tr -d ' \n')
 case "$magic" in

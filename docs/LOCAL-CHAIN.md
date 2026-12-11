@@ -1,14 +1,15 @@
-# 本地构建链（macOS 虚拟机，不依赖 CI）
+# 本地构建链（macOS，不依赖 CI）
 
-> 2026-11-24 搭好，2026-11-26 首次在真机上起内核。这条链一轮 **≈13 分钟**，
-> CI 链一轮 20–30 分钟（还要等 artifact + 拍屏判读）。P2 阶段建议走这条。
+> 2026-11-24 的 macOS 12 VM 记录是历史环境。2026-12-12 已在 Intel macOS 15.8.3 主机恢复本地构建；
+> 暖构建一轮用时 53 秒，首次干净 XNU 构建用时 130 秒。实测和哈希见
+> [`BUILD-SPEED-CHECK-20261211.md`](BUILD-SPEED-CHECK-20261211.md)。
 
 ## 1. 这台机器的真实条件（会决定改法）
 
 | 项 | 事实 | 后果 |
 |---|---|---|
-| macOS | 12.7.6，x86_64，**VMware 虚拟机**，8 核 / 8 GB | 编译够用；`-j6` 稳妥 |
-| Xcode | **没装**，只有 Command Line Tools（clang 14.0.0） | 不能用 Xcode 的 `iig`；HakiOS 有替代 |
+| macOS | 15.8.3，x86_64，12 logical CPU / 16 GiB | 仅安装 Command Line Tools；内核使用 `-j6` |
+| Xcode | 没装 Xcode.app；CLT clang 17.0.0 | `iig` 使用 HakiOS 自带替身 |
 | Homebrew | 没装 | `brew install` 不可用（也不需要） |
 | 网络 | `github.com` 直连基本不通 | 一切走 `gh-proxy.com` / `ghfast.top` |
 | `sudo` | 可用 | 只在装系统工具时才需要 |
@@ -22,13 +23,13 @@
 | 工具 | 来源 | 装到 |
 |---|---|---|
 | CLT（clang 14 / mig / unifdef） | Xcode Command Line Tools | 系统 |
-| LLVM 15.0.7 | `clang+llvm-15.0.7-x86_64-apple-darwin21.0.tar.xz` | `/tmp/llvm` |
-| GNU binutils 2.41 | `--target=aarch64-linux-gnu`，`--disable-nls --disable-werror` | `/tmp/tools/bin` |
-| nasm 2.16.01 | nasm.us releasebuilds（GitHub tag 的 tarball 没有 configure） | `/tmp/tools/bin` |
-| ACPICA iasl | `acpica/acpica@master`，`make iasl` | `/tmp/acpica-src/generate/unix/bin` |
+| GNU AArch64 binutils | 2.41 源码；系统 zlib，关闭旧 bison 不支持的 gprofng | Codex `work/toolchains/bin` |
+| NASM | 2.16.01 | Codex `work/toolchains/bin` |
+| ACPICA iasl | ACPICA 源码的 `make iasl` | Codex `work/toolchains/src/acpica/generate/unix/bin` |
+| clang / SDK / mig | macOS 15 Command Line Tools + HakiOS `xnu-deps/setup.sh` | 系统和 HakiOS `xnu-deps/` |
 
 ```bash
-export PATH=/tmp/llvm/bin:/tmp/tools/bin:/tmp/acpica-src/generate/unix/bin:$PATH
+export PATH="$PWD/../toolchains/bin:/Library/Developer/CommandLineTools/bin:$PWD/../toolchains/src/acpica/generate/unix/bin:$PATH"
 ```
 
 ## 3. 内核
@@ -48,12 +49,12 @@ python3 ../meizu15-unixnu-main/scripts/ci/apply_nonapple_guards.py "$PWD/xnu-src
 python3 ../meizu15-unixnu-main/scripts/ci/disable_pan.py          "$PWD/xnu-src"
 python3 ../meizu15-unixnu-main/scripts/ci/install_sdm660_shim.py  "$PWD/xnu-src"
 
-# 3) 工具链（首次约 40 分钟）
+# 3) 工具链（首次拉取 SDK 与依赖；安装在当前工作副本）
 bash xnu-deps/setup.sh --stage1
 bash xnu-deps/setup.sh --stage2
 
-# 4) 编内核（增量 3–5 分钟，全量约 25 分钟）
-./xnu-build.sh -j6
+# 4) 编内核（本机首次干净构建实测 130 秒；warm 轮次 5 秒）
+./xnu-build.sh -j6 -k
 ```
 
 产物：
@@ -108,9 +109,12 @@ GenFw 的 `relative relocations require identical offsets` 检查也过了。
 
 ```bash
 cd edk2-msm
+TOOL_ROOT=$(cd ../toolchains && pwd)
+export PATH="$TOOL_ROOT/bin:/Library/Developer/CommandLineTools/bin:$TOOL_ROOT/src/acpica/generate/unix/bin:$PATH"
+export CLANG38_BIN="$TOOL_ROOT/bin/"
 export WORKSPACE=$PWD PACKAGES_PATH=$PWD/Common/edk2:$PWD/Common/edk2-platforms \
        EDK_TOOLS_PATH=$PWD/Common/edk2/BaseTools CONF_PATH=$PWD/Common/edk2/Conf
-./build.sh -d meizu15 -r RELEASE          # 约 8 分钟
+./build.sh -d meizu15 -r RELEASE          # 暖构建实测约 38 秒
 python3 scripts/local/retarget_header.py edk2-msm/boot-meizu15.img \
   edk2-msm-overlay/boot-header-1632.bin out/boot-meizu15-payload-<name>.img
 ```
@@ -122,8 +126,8 @@ python3 scripts/local/retarget_header.py edk2-msm/boot-meizu15.img \
 ## 6. 刷机与判读
 
 ```bash
-tools/platform-tools/adb -s 881QAESM95THY reboot bootloader
-tools/platform-tools/fastboot -s 881QAESM95THY boot out/boot-meizu15-payload-<name>.img
+tools/platform-tools/adb -s <device-serial> reboot bootloader
+tools/platform-tools/fastboot -s <device-serial> boot out/boot-meizu15-payload-<name>.img
 # 或者插上就自动刷：
 scripts/local/watch-and-flash.sh
 ```
@@ -147,3 +151,27 @@ LOAD <addr> USED <n> WANT <n>                 ← 窗口地址 / 已用 / 需要
 - **虚拟机时钟会跳**，`BUILD/obj/.*timestamp*` 落在未来会让 `make` 永久挂起，构建前删掉。
 - **microSD/ESP 用 `hdiutil` 造**（`make-esp.sh`）：mtools 在 macOS 12 上装不了；
   hdiutil 出 FAT16/1 KiB 簇，mformat 出 FAT12/4 KiB 簇，EDK2 两种都认。
+
+## 8. 2026-12-12 主机的可复现路径
+
+当前本地副本都位于 Codex 的 `work/` 临时目录，工具链不写入系统 PATH，也不提交进项目仓库：
+
+```text
+work/
+├── hakios-xnu-kernel/   # HakiOS main + XNU 8796.121.2
+├── edk2-msm/            # EDK2 固件与子模块
+├── toolchains/          # AArch64 binutils、NASM、ACPICA、macOS wrapper
+└── gitconfig-proxy      # 只用于该工作副本的 GitHub 镜像规则
+```
+
+先在 HakiOS 副本执行 `xnu/apply.sh`、`xnu-deps/setup.sh --stage1` 和 `--stage2`，再从项目仓库应用 `apply_nonapple_guards.py`、`disable_pan.py`、`install_sdm660_shim.py`，并按本节 §3 放宽 loader 的 `t0sz` 下限。CLT 提供 XNU 所需的 Apple 工具和 SDK；EDK2 用 Codex `work/toolchains/bin` 下的 clang/ld/ar/objcopy wrapper。
+
+EDK2 副本需初始化 pinned 子模块，再应用 `patches/edk2/edk2-top.diff`、`edk2-submodule.diff`、`simpleinit.diff`，复制项目的 `DarwinBootPkg`、`UniXNUPkg`、`Platform/Meizu/sdm660` 和设备配置。为本地固件单独复制 `meizu15-local-payload.fdf.inc`，并在 `meizu15.fdf.inc` 末尾加入一条 include：
+
+```text
+!include Platform/Meizu/sdm660/meizu15-local-payload.fdf.inc
+```
+
+注释中不能再出现这条 include 字样，因为 EDK2 FDF 预处理器也会解析注释并把它视为递归 include。`simpleinit.diff` 必须包含新建的 `include/simpleinit-uefi.h`；项目补丁已保留该文件内容，解决大小写不敏感文件系统上的 UEFI 头文件冲突。
+
+完成这些准备后，`scripts/local/build-round.sh <name>` 会依次编 XNU、压缩内核、建 ESP、编固件、恢复 Meizu boot header。脚本从仓库位置推导路径，可用 `HAKIOS_ROOT`、`EDK_ROOT`、`MEIZU_OUT_DIR`、`INITRD_FILE`、`TOOLS_ROOT`、`ACPICA_ROOT`、`JOBS` 环境变量覆盖默认值。它只生成工作目录中的镜像，不刷机。

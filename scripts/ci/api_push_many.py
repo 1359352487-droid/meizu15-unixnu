@@ -86,7 +86,8 @@ def push_many(paths, message, dry_run=False):
             print("delete  %s" % rel)
             continue
         print("blob    %-70s %8d B" % (rel, local.stat().st_size))
-        entries.append({"path": rel, "mode": "100644", "type": "blob",
+        mode = "100755" if local.stat().st_mode & 0o111 else "100644"
+        entries.append({"path": rel, "mode": mode, "type": "blob",
                         "sha": None if dry_run else api(
                             "/repos/%s/%s/git/blobs" % (OWNER, REPO),
                             {"content": base64.b64encode(local.read_bytes()).decode(),
