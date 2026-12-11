@@ -1,19 +1,31 @@
 # 本地构建与 GitHub Actions 速度核对（2026-12-12 更新）
 
-## 当前结论
+## 当前结论（2026-12-12）
 
 本机已搭好 XNU + EDK2 构建环境，并成功生成含当前内核、ADT、launchd 和 `rd=md0` 配置的 Meizu 15 `boot.img`。最近一次本地完整暖构建用时 **53 秒**（XNU 5 秒、payload/EDK2 38 秒、整轮计时 53 秒）。首次干净 XNU 编译用时 **130 秒**，产出 17,430,856 字节 arm64 Mach-O。
 
-GitHub 最近内核和 payload 作业分别用时 **4:09** 和 **4:48**；对应 artifact 本机下载实测为 **4:32** 和 **5:34**。将两段作业与两次下载相加是 19:03 的分阶段参考值，不含提交、排队、workflow 派发或等待时间。两次 GitHub run 属于不同提交，也未构成一条连续流水线，所以这不是严格同版本端到端基准。对这台已有缓存的本机而言，本地迭代明显更快；新环境首次下载和构建工具链的时间另计。
+同一提交 `e1946065` 触发的 GitHub payload workflow 全部成功，full job 用时 **4:04**；下载该 run 的 5.32 MB boot artifact 用时 **2:22**，合计已观测阶段为 **6:26**。本地暖构建为 53 秒，约快 7.3 倍。两边内核输入并非同一字节（GitHub payload 使用提交中的 `inputs/kernel.macho`，本地一键链现场编译 HakiOS/XNU），因此这是链路速度对照，不是相同二进制的严格基准。它也不含 GitHub 提交/排队/派发时间。新环境首次下载和构建工具链的时间另计。
 
-## GitHub 数据
+## GitHub 历史基线（2026-12-09）
 
 | 阶段 | Actions run | 代码提交 | 开始 → 结束（UTC） | 用时 | 产物 |
 |---|---:|---|---|---:|---:|
 | XNU 内核 | [48355206353](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48355206353) | `6cdae807` | 2026-12-09 16:55:42 → 16:59:51 | 4:09 | `meizu15-kernel`，5,880,953 B |
 | UEFI payload | [48365738134](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48365738134) | `cd368756` | 2026-12-09 17:46:32 → 17:51:20 | 4:48 | `meizu15-uefi-payload-debug-full`，5,342,427 B |
 
-两次运行不是同一提交，也不是由同一内核 artifact 串起来的完整轮次；这里只把它们作为近期作业耗时参考。2026-12-12 使用本机密钥文件授权下载后，GitHub kernel ZIP（artifact `16311575220`）为 5,880,953 B，耗时 272.04 秒，SHA-256 `8008595f075e969f68e757b1e6bf3a930c84da54ef092f1076d4513a41c0b83a`，ZIP CRC 检查通过。payload debug-full ZIP（artifact `16312934341`）为 5,342,427 B，耗时 333.75 秒，SHA-256 `06ca0f6b22140f9bed5a4b04689a5c6a0abcc391d5c379274239fcf15c95a522`，ZIP CRC 检查通过。payload run 另生成了 20,602,654 B 的 artifact；下载计时采用实际 boot image 所在的 debug-full ZIP。
+两次运行不是同一提交，也不是由同一内核 artifact 串起来的完整轮次；这里只保留为历史作业参考。历史 debug-full ZIP 下载实测为 333.75 秒；2026-12-12 对同提交最新 artifact 的下载更快，见下节。
+
+## 同提交 GitHub 运行与下载（2026-12-12）
+
+提交 [`e1946065`](https://github.com/1359352487-droid/meizu15-unixnu/commit/e1946065dad48ffdd78a334c1f0d7b04ef2755a0) 触发的三个 Actions run 均成功：
+
+| workflow | run | 运行耗时 | 结果 |
+|---|---:|---:|---|
+| `build-meizu15-fix` | [48832925589](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48832925589) | 2:06 | success |
+| `build-meizu15-edk2msm` | [48832925280](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48832925280) | 2:03 | success |
+| `build-meizu15-uefi-payload` full job | [48832925195](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48832925195) | 4:04 | success |
+
+full payload artifact `16548677548` 为 5,320,950 B；本机密钥只用于向 GitHub API 申请签名下载，实际传输 **141.997 秒（2:22）**。ZIP CRC 检查通过，SHA-256 为 `2a1222e3cdc7defb58f4dd0b87c5ddbc8709781a80f7a4417d8030442d1396a9`。payload 构建加下载为 6:26；从提交到下载还要加 workflow 排队与派发时间，未计入。
 
 ## 本地构建实测
 
