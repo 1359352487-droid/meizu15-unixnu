@@ -6666,3 +6666,16 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 本轮未操作手机。旧记录仍为2026-12-05 13:49:22的152临时启动，screen_result=pending；已只读核对手机分支仍为 `4d0931ad2f28f3de8b574983753c16ed7a195001`。536配对候选仍boot_issued=false。下一次硬件部署先依据152实际回图决定。
 
 当前完整iOS目标仍未完成；本轮完成FIFO发送接口与主机验证，不将模型成功记为真机成功。
+
+
+## 2026-12-12：恢复本地完整构建并完成速度对照
+
+在 Intel macOS 15.8.3 / x86_64 上恢复 XNU 与 EDK2 本地构建链，工具链、HakiOS、EDK2 均放在 Codex `work/` 目录。XNU 8796.121.2 首次全量链接用时 130 秒，产物 `mach.development.bcm2837` 为 17,430,856 B arm64 Mach-O；make 最后按 HakiOS 既有行为因 `check_all_exports` 返回 2，链接产物实际存在。完整暖构建 `scripts/local/build-round.sh speed-final-20261212` 用时 53 秒，阶段计时 XNU 5 秒、EDK2 38 秒。
+
+本地镜像 `out/local/boot-meizu15-payload-speed-final-20261212.img`，8,728,576 B，SHA-256 `1e5e0fec5eb03276edd4315fd5ec6db925b45794baa08a74b9ef7a9610a3b8cc`。从外层 Android boot image 解出 gzip 与 FV 后，用 UEFIExtract 找到 FFS `3F1A9C22-5B41-4A0E-9C77-2D618B4FE01A` 的 16,711,680 B FAT Raw section，并由 `fat_ls.py` 读回核对：EFI LZMA 解压内核与刚编译的 Mach-O 字节相同；ADT、launchd 与输入字节/哈希相同；TOML 含 `rd=md0` 和 `Payloads/launchd.macho`。FAT 几何检查通过。官方外层 verifier 对此 Raw section 报 FFS parse error，但提取出的 section 长度、FAT 目录、全部必要文件和哈希均已独立读回；此静态检查不代替设备启动验收。
+
+同步到 main 的提交 `e1946065` 后，`build-meizu15-fix` run `48832925589`、`build-meizu15-edk2msm` run `48832925280`、`build-meizu15-uefi-payload` run `48832925195` 均 success。full payload job 用时 4:04；对应 artifact `16548677548` 为 5,320,950 B，本机下载 141.997 秒，ZIP CRC 通过。把 payload build 与下载相加为 6:26，仍不含 GitHub 排队/派发时间，也不是与本地相同内核字节的严格基准。本地已缓存暖迭代 53 秒。
+
+本轮只运行 USB/ADB 枚举，没有 fastboot、重启或分区写入。Meizu 15 USB 序列号 `881QAESM95THY` 可见，ADB 状态为 `unauthorized`，fastboot 未列出设备；因此本地镜像尚未真机启动，不能宣称启动或系统功能成功。当前老项目记录中的 checkpoint 152/536 待测状态不因这次生成镜像而改变。
+
+本轮修正了本地构建脚本里的路径推导及 `unixnu.toml.template` 选择；在 macOS EDK2 wrapper 中增加 AArch64 ld 选择，并避免纯编译命令收到链接器参数；修复 FDF 注释触发递归 include，以及 `simpleinit.diff` 遗漏新增 `simpleinit-uefi.h` 的问题。相关改动已同步 GitHub；最终速度记录另在 `docs/BUILD-SPEED-CHECK-20261211.md`。
