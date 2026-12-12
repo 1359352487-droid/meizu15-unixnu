@@ -38,7 +38,11 @@ export COPYFILE_DISABLE=1
 # BDS falls back to its own shell when nothing is bootable; the removable-media
 # path is the one it always tries, so put the launcher there too.
 [ -n "${LAUNCHER:-}" ] && mkdir -p "$MNT/EFI/BOOT" && cp "$LAUNCHER" "$MNT/EFI/BOOT/BOOTAA64.EFI"
-[ -n "${LAUNCHER:-}" ] && printf '\EFI\UniXNU\launcher.efi\r\n' > "$MNT/startup.nsh"
+[ -n "${LAUNCHER:-}" ] && printf '%s\r\n' '\EFI\UniXNU\launcher.efi' > "$MNT/startup.nsh"
+# SimpleInit 的 prober 只探根目录 dir[0]，launcher 必须也出现在根上，根 startup.nsh
+# 要指向它；否则固件回落到自带 shell，内核根本不会被加载。
+[ -n "${LAUNCHER:-}" ] && cp "$LAUNCHER" "$MNT/bootaa64.efi"
+[ -n "${LAUNCHER:-}" ] && printf '%s\r\n' '\bootaa64.efi' > "$MNT/startup.nsh"
 [ -n "${INITRD:-}" ] && cp "$INITRD" "$MNT/EFI/UniXNU/Payloads/launchd.macho"
 cp "$TOML"   "$MNT/EFI/UniXNU/unixnu.toml"
 cp "$KERNEL" "$MNT/EFI/UniXNU/Payloads/kernel.macho"
