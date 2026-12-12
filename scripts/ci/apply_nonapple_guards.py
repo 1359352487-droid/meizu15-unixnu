@@ -1388,8 +1388,11 @@ EARLY_BOOT_EXPECTED = (130, 131, 132, 133, 134, 135, 136, 137, 138, 139)
 
 
 MEIZU_EMMC_EARLY_DECL = ('extern void meizu_emmc_clock400k_probe(void);\n'
-                         'extern uint64_t loader_stub_slot[4];\n')
-MEIZU_EMMC_EARLY_CALL = '\tif (loader_stub_slot[2] == 577) meizu_emmc_clock400k_probe();\n'
+                         'extern uint64_t loader_stub_slot[4];\n'
+                         'extern void loader_log_number(const char *prefix, uint64_t n);\n')
+MEIZU_EMMC_EARLY_CALL = (
+    '\tloader_log_number("slot2 ", loader_stub_slot[2]);\n'
+    '\tif (loader_stub_slot[2] == 577) meizu_emmc_clock400k_probe();\n')
 # 三个插入点都早于 bsd_init()：machine_startup 的 kernel_bootstrap() 之前（74）、
 # kernel_bootstrap_thread 的 early_random 之后（127）、spllo() 之前（130）。
 # 真机 577f/577h 的 last cp 是 526，而 bsd_autoconf() 的 175 之后没有任何探针日志，
