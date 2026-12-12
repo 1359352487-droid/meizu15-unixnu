@@ -6696,27 +6696,28 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12 21:30：577 调用点打通（last cp 577 / reason 2）
+## 2026-12-12 23:00–23:13：577 探针拿到第一批真实寄存器值
 
-`578-early` 镜像（探针只打一行 `emmc early-return probe` 就 `loader_checkpoint(577)` 返回）真机面板：
+用 `loader_last_checkpoint`（stub 一定会打印的 `cp` 字段，十进制）做回传通道，
+一轮一对值。已经拿到的：
 
-```
-ret 1 reason 2 last cp 577 log D0C049A0+1C64
-CP req 241 slot2 241004000 RUN ADFA0000 @ D00
-DARWINBOOT: checkpoint requested 577
-DARWINBOOT: command line: -v loader_return_after=900 checkpoint=577 rd=md0
-```
+| 轮次 | `cp`（十进制） | 换算 | 结论 |
+|---|---|---|---|
+| 1 | 141864419054321664 | `0x01f800f0_00000000` | Present State = **0x01f800f0**（CMD/DAT inhibit 都是 0 → 控制器空闲）；SDHCI Version = **0** |
+| 2 | 1803 | `0x70b` | HC_MODE = 0；clk = 0x7；**pwr = 0x0B** |
+| 3（写 pwr=0x0f 后读回） | 1807 | `0x70f` | HC_MODE 仍 0；clk = 0x7；**pwr = 0x0F** → 写 SDHCI 寄存器是通的、生效的 |
+| 4（写 0xC0C4878 的 HC_MODE） | 1807 | `0x70f` | HC_MODE 仍 0，写不进去；但设备正常返回（300 秒窗口在），**不挂死** |
 
-结论：
+关键结论：
 
-1. `bsd_autoconf()` 里 175 之后那条调用**确实可达**，`loader_stub_slot[2] == 577` 的守卫也通过；
-2. 之前 `last cp 526` / `last cp 127` 都是「主 CPU 卡在探针里、别的打点覆盖了
-   loader_last_checkpoint」或「单核下没有别的打点」，不是调用点没到；
-3. 完整探针在真机上挂死，是因为它自己那 28 项硬件动作（RPM/GLINK、GCC、引脚、SDHCI）。
+1. `ml_io_map(0xC0C4000)` 有效，SDHCI 寄存器读得到真值；
+2. **SDHCI Power Control 可写、可回读**（`0x0B → 0x0F`），说明写通道没问题；
+3. `core_mem+0x78` 的 HC_MODE 写不进去：先是基址用错（`0xC0C5000` → 应为
+   `0xC0C4000+0x800 = 0xC0C4800`），改对之后仍然读回 0，说明还缺前置条件
+   （大概率是 GCC 的 SDCC1 AHB 时钟 `0x16008` 没使能）；
+4. 整个过程中探针都能 orderly 返回，不再挂死——之前的挂死是完整 577 动作里的
+   RPM/GLINK 段。
 
-下一步（`578-ro`）把探针改成**纯只读快照**：只 `ml_io_map_with_prot` 映射 GCC / SDHCI /
-core_mem 窗口并读寄存器，不碰 RPM、不写任何寄存器，然后命中 577 返回，先把
-`sd ver / sd present / sd clk / sd pwr / sd int st / sd vendor / core hc / gcc apps / gcc cfg`
-拿到手。镜像 `out/boot-meizu15-578-ro.img`，8,740,864 B，
-SHA-256 `ba949109dc0425f0e8b267a55369b5355fcd8d8fe78836f73975e6ce1776318b`，
-内核 `5ea67b48…`，21:32:09 `fastboot boot` OKAY。
+下一步（`578-hcread`，23:13:55 已启动）：纯只读确认 `core_mem+0x78` 与
+`GCC 0x16008`（SDCC1 AHB CBCR）的现值，`cp = (hc_mode << 32) | gcc_08`。
+if hc 非 0 → 地址正确、只是写被忽略；若 hc = `0xdeadbeef` 说明窗口没映射。
