@@ -1387,6 +1387,44 @@ EARLY_BOOT_BEFORE = [
 EARLY_BOOT_EXPECTED = (130, 131, 132, 133, 134, 135, 136, 137, 138, 139)
 
 
+MEIZU_EMMC_EARLY_DECL = ('extern void meizu_emmc_clock400k_probe(void);\n'
+                         'extern uint64_t loader_stub_slot[4];\n')
+MEIZU_EMMC_EARLY_CALL = '\tif (loader_stub_slot[2] == 577) meizu_emmc_clock400k_probe();\n'
+
+
+def add_meizu_emmc_early_call(path):
+    """578: call the 577 eMMC probe before spllo() in kernel_bootstrap_thread().
+
+    2026-12-12 真机证据（MVIMG_20261210_012505/020807）：面板 last cp 526、reason 0，
+    内核卡在 GenericARMCPU::run() 的 processor_start()，bsd_autoconf() 里的原调用点
+    从未到达。spllo() 之前这一行晚于 PE_init_iokit（boot-arg 解析可用）、早于 bsd_init()，
+    pmap 与中断状态都已就绪。探针自带 attempted 原子标志，原调用点保留也不会重复
+    操作寄存器。
+    """
+    text = path.read_text(encoding="utf-8")
+    changed = False
+    if "extern void meizu_emmc_clock400k_probe(void);" not in text:
+        anchor = "extern void loader_checkpoint(uint64_t n);\n"
+        if text.count(anchor) != 1:
+            raise SystemExit("%s: expected one loader_checkpoint extern, found %d"
+                             % (path, text.count(anchor)))
+        text = text.replace(anchor, anchor + MEIZU_EMMC_EARLY_DECL, 1)
+        changed = True
+    if MEIZU_EMMC_EARLY_CALL not in text:
+        needle = "\t(void) spllo();         /* Allow interruptions */\n"
+        if text.count(needle) != 1:
+            raise SystemExit("%s: expected one spllo() line, found %d"
+                             % (path, text.count(needle)))
+        text = text.replace(needle, MEIZU_EMMC_EARLY_CALL + needle, 1)
+        changed = True
+    if changed:
+        path.write_text(text, encoding="utf-8")
+        print("  added Meizu eMMC 577 probe before spllo()")
+    else:
+        print("  already present: eMMC 577 probe before spllo()")
+    return changed
+
+
 def add_early_boot_probes(path):
     """Probes 130-139 from spllo() to bsd_init()."""
     text = path.read_text(encoding="utf-8")
@@ -3620,6 +3658,7 @@ def main(argv):
     changed += add_meizu_rpm_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
     changed += install_meizu_rpm_version_rx_scan(root)
     changed += add_meizu_rpm_version_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += add_meizu_emmc_early_call(kstartup)
 
     vm_text = vm.read_text(encoding="utf-8")
     missing = [n for n in EXPECTED if "loader_checkpoint(%d)" % n not in vm_text]
