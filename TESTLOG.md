@@ -6696,23 +6696,27 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-13 00:41—00:46：CMD0 完成；CMD1 报 End Bit Error；引脚写导致异常返回
+## 2026-12-13 01:17—01:37：时钟层确认干净，CMD1 仍 CMD Timeout（引脚未切功能）
 
 | 轮次 | `cp` | 换算 | 结论 |
 |---|---|---|---|
-| cmd0b | 4327997680 | `0x1_01F800F0` | **int_status bit0=1 → CMD0 完成**，present 的 CMD inhibit 已清 |
-| cmd1 | 294912 | `0x0_00048000` | OCR=0；int_status bit18 = **CMD End Bit Error**（bit15 汇总位置位）→ 命令发了，响应 end bit 没采到 |
-| pins（先写 TLMM 0x399A000=0x9FE4 再发 CMD1） | 175 | `0xaf` | `last cp` 停在 175（bsd_autoconf 的 kminit 之后），说明探针没走到编码点就异常返回了 → **写 TLMM 引脚这一步引发异常/panic** |
+| div（分频 0x40） | 98304 | `0x0_00018000` | 错误从 End Bit(bit18) 变成 **CMD Timeout(bit16)** |
+| clkrd（读回时钟字） | 300647809024 | `0x46_00018000` | **Clock Control = 0x46：bit1 stable=1、bit2 SD Clock Enable=1、div=0x40** → 时钟层完全正常 |
+| delay（CMD0 后 10 ms） | 同上 | `0x46_00018000` | 加延时后仍是 CMD Timeout → **不是时序问题** |
+| delay2（cntpct 忙等 + 固件先定格） | 同上 | `0x46_00018000` | 复现一致 |
 
-关键结论：
+结论：SDHCI 侧能做的都对了（power 0x0F、SD Clock 使能、400 kHz 分频、CMD0 完成、
+CMD0→CMD1 之间 10 ms），卡依然不响应。剩下唯一变量是 **TLMM：SDC1 的 CMD/CLK/DATA
+还没真正切到 SDC1 功能**。
 
-1. **CMD0 已经真正完成**（`int_status bit0=1`），SDCC1 的命令通路是通的；
-2. CMD1 的 `CMD End Bit Error` 说明响应阶段采样失败，最可能是 SD 总线引脚/时钟问题；
-3. 直接写 `0x399A000` 会引发异常（`last cp` 退回 175），所以引脚配置不能这样一把写，
-   下一步要按 `sdcc1-pins-reference.json` 的逐 pin 字段（pull/drive 位）去改，或者先只读
-   该寄存器确认窗口与初值，再决定写哪些位。
+固件里写的 `0x399A000 = 0x9FE4` 并不等于"把 pin 114/115/116/120 切到 SDC1"，
+那个地址更像 config 汇总而不是每个 pin 的 ctl。Android 的 `pinmux-pins` 已给出真实
+pin 编号：
 
-下一步（明天）：
-- 先只读 `0x399A000` 与 `0xC0C4000` 周边的引脚相关寄存器，确认窗口可读；
-- 按 reference 里 `sdc1_clk/cmd/data/rclk` 的 pull_bit/drive_bit 逐字段改；
-- 引脚通了之后再发 CMD1，目标 OCR bit31 = 1。
+```
+pin 114 (SDC1_CLK)   pin 115 (SDC1_CMD)   pin 116 (SDC1_DATA)   pin 120 (SDC1_RCLK)
+```
+
+Qualcomm TLMM 每个 pin 一个 0x1000 块的 ctl 寄存器，下一步应改固件按
+`0x3900000 + 0x1000 * (pin + 1)` 逐 pin 写 function=SDC1 + pull/drive，而不是继续动
+0x399A000。
