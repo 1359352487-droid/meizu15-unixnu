@@ -6696,22 +6696,36 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12：本机编译 578 镜像完成，fastboot 传输失败（USB 通信异常）
+## 2026-12-12：本地链的 launcher 一直停在 checkpoint=149（照片定案）
 
-本机（macOS 15.8.3 / x86_64 / 12 核）用 Codex `work/` 的既有工具链完整编出 578 探针前移版：
-内核 17,483,848 B / SHA-256 `bd1141e40f12f7342de246ee3476c149bda77d50b213590a296ed621d20b9e0c`，
-EFI LZMA 4,392,087 B / `78b55b32…`，镜像 8,740,864 B / `41fcbec780baa46c9e30377c26944e53474125aed2eef187370ccf57a62a4b93`
-（暖构建 53–55 s：XNU 5 s + EDK2 40 s）。反汇编确认四个探针调用点：
-`0xfffffff00743fde0`（machine_startup，74 后）、`0xfffffff0077d76cc`（bootstrap_thread，127 后）、
-`0xfffffff007aacee0`（spllo 前）、`0xfffffff007aacf58`（bsd_autoconf 原有）。
-`verify-payload-image.py` 通过：根 launcher、kernel、ADT、startup.nsh 齐全。
-本地链四处修复见 `docs/LOCAL-BUILD-578-20261212.md`。
+20:35:51 那次本机编译镜像（578-local5，内核 17,483,848 B）的面板照片把本地链的
+问题钉死了：
 
-真机侧：`adb reboot bootloader` 成功，fastboot 枚举到 `881QAESM95THY fastboot`，
-但 `fastboot boot` 全部失败在传输阶段：
-`Sending 'boot.img' (8536 KB) FAILED (usb_write failed with status e00002ed)`，
-换 5,508 KB 的 CI 镜像、换 platform-tools 37.0.3 另一份、以及 `fastboot getvar product`
-与 `fastboot reboot` 同样 `usb_read failed with status e00002ed`。
-即设备虽在 fastboot 模式下枚举，命令通道没有建立，镜像没有被发送，**本次没有启动任何镜像**。
-处理：拔插 USB（或长按电源回 Flyme）后重试；镜像仍留在
-`outputs/meizu15-578-local-20261212.img`，未做任何分区写入。
+```
+ret 1 reason 2 last cp 149 log D0C049A0+1C22
+DARWINBOOT: kernel LZMA 4392087 -> 17483848 bytes
+DARWINBOOT: checkpoint requested 149
+DARWINBOOT: command line: -v loader_return_after=60 checkpoint=149 rd=md0
+```
+
+内核本身是好的（LZMA 解压到 17,483,848 B，日志 7,202 字节），问题在
+`edk2-msm/Platform/Meizu/sdm660/Meizu15Launcher/Meizu15Launcher.c` 的
+`Request.BootArgs` 仍是 `-v loader_return_after=60 checkpoint=149 rd=md0`：
+请求的是 149 而不是 577，所以 577 探针不在门控内，149 命中后 60 秒上限内就返回，
+表现就是“本地镜像 20–30 秒自己回 Flyme”，而 CI 镜像（launcher 早已是 577）能撑 158 秒。
+
+已把该文件改成 `-v loader_return_after=900 checkpoint=577 rd=md0`，并逐字节核对
+`AARCH64/Meizu15Launcher.efi`、`DEBUG/Meizu15Launcher.efi`、`OUTPUT/Meizu15Launcher.efi`
+三份产物：`checkpoint=577` 均为 True，`checkpoint=149` 均为 False。
+重建的本地镜像 `out/boot-meizu15-payload-578-local6.img`，8,740,864 B，
+SHA-256 `1d99ccaa63e1cd3bd15b3940f7dbb56eedbd95bdd3003e791e0bbc75a8b006d0`，
+launcher 里 `checkpoint=577 / loader_return_after=900`。
+
+20:50:00 用 `scripts/local/flash-once.sh` 刷入该镜像，`Sending OKAY [0.206s] / Booting OKAY`。
+启动后 `adb` / `fastboot` 在 3 分钟内都没有枚举到设备，与“内核停在 `loader_jump` 之后、
+USB 不工作”的特征一致；随后用户长按电源回 Flyme，未能拍到该次面板。
+
+同时 578 内核分支追加了 `578d`（commit `3199f3e0`）：三处早调用点在调用前先输出
+`slot2 <值>`，用来区分“槽位没同步成 577”和“探针逻辑没跑”。CI run `48976088690`
+的 `Build the kernel` / `Pack the payload volume` / `联合实际模块核对577` 都是 success
+（仍只有 `Publish to a Release` 失败），内核 artifact `16618175052`。
