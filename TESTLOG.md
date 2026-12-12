@@ -6695,3 +6695,18 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 用户明确授权一次从 Flyme 重启到 bootloader 并临时启动。执行前重新确认 ADB serial `881QAESM95THY`、型号 `15`、Flyme `7.0.2.2A`，候选镜像 SHA-256 为 `0847036253549d9cfcac51d2acf99ced14f5db421962a8cd462dcdd6eb712fe3`。`adb reboot bootloader` 后 fastboot 枚举到同一 serial；对 `outputs/meizu15-emmc-cmd577h-probe-20261212.img` 执行一次 `fastboot boot`，host 返回 Sending 与 Booting `OKAY`，总计 0.141 秒。没有执行 flash/erase/update，也没有写 eMMC 用户数据区的命令。
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
+
+## 2026-12-12：577 探针未执行的静态定案（macOS 本机接手复核）
+
+接手包 `Meizu15-mac-handoff-20261211.zip`（SHA-256 `b5ccdb020a6dfb011727ea7f18b7dd7a452b3e2dce4bebb1fea98683758d3485`，与本机实测一致）在 macOS 15.8.3 / x86_64 上解包并体检：`bash -n` 5 个本地链脚本全通过，`python3 -m py_compile scripts/ci/*.py scripts/local/*.py` 全通过，未执行 `git reset`/`git clean`。
+
+对 577h 镜像 `meizu15-cd368756-emmc-command577.img` 做了二进制级复核：
+boot header(4096) → gzip → FV 33,554,432 B；`kernel-6cdae807.efi-lzma` → LZMA1 raw → 16,320,720 B Mach-O，SHA-256 `69c15394414605d923a87bf2dda7798e942c8e3003b91a1718f99600e1b49bb4`，与 `state.json` 的 `kernel_raw_sha256` 一致。
+
+定案结论：**577 探针在真机上从未执行。** 面板照片（`MVIMG_20261210_012505.jpg` 577f、`MVIMG_20261210_020807.jpg` 577h）判读区一致为 `ret 1 reason 0 last cp 526 log D0BC09A0+800`、`checkpoint 577 delta 000000010C9000000`，日志尾巴反复出现 `cpu_signal failed in DebuggerXCallEnter`。反汇编显示 577 探针 `_meizu_emmc_clock400k_probe` 唯一的调用点在 `_bsd_autoconf`（`0xfffffff007810ae8`，前面是 `cmp x8,#0x241`），而 526 在 `__ZN13GenericARMCPU3runEv`（`0xfffffff007a54db8`，紧接着 `bl _processor_start`，527 是 tail call）。`processor_start()` 没有返回，`bsd_init()` 根本没开始，因此 `bsd_autoconf` 里的探针一次都没被调用。
+
+由此：`reason 0` 是 orderly end，`checkpoint 577` 只是 boot-arg 请求值，不是命中值；继续延长 `loader_return_after`（180→420→900 秒）或重拍同一镜像都不会出现寄存器结果。画面在 `delta` ≈ 72.1 s 时已定型，之后只有 BDS 输出覆盖屏幕。
+
+下一步优先级：① 先修 `processor_start()` 不返回 / `cpu_signal failed in DebuggerXCallEnter` 这个真正阻塞点；② 若只想先拿 eMMC 结果，把 577 探针调用点前移到 `bsd_init()` 之前（`machine_startup()` 尾部或 `kernel_bootstrap_thread()`），探针只做 MMIO/RPM/CMD，不依赖 BSD 子系统；③ 不再用延长等待/重复启动验证 577。
+
+完整证据与复核命令见 `docs/ANALYSIS-577-NOT-REACHED-20261212.md`；接手体检见 `docs/MAC-TAKEOVER.md`。
