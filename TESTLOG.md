@@ -6696,35 +6696,27 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12 21:21：checkpoint 173 命中——bsd_autoconf 确实在 526 之前
+## 2026-12-12 21:30：577 调用点打通（last cp 577 / reason 2）
 
-面板照片（`cp173` 镜像，21:18:09 启动）：
+`578-early` 镜像（探针只打一行 `emmc early-return probe` 就 `loader_checkpoint(577)` 返回）真机面板：
 
 ```
-ret 1 reason 2 last cp 173 log D0C049A0+1C53
-CP req AD slot2 ADD0004000 RUN ADFA0000 @ D00
-DARWINBOOT: kernel LZMA 4394569 -> 17483888 bytes
-DARWINBOOT: checkpoint requested 173
-DARWINBOOT: command line: -v loader_return_after=900 checkpoint=173 rd=md0
+ret 1 reason 2 last cp 577 log D0C049A0+1C64
+CP req 241 slot2 241004000 RUN ADFA0000 @ D00
+DARWINBOOT: checkpoint requested 577
+DARWINBOOT: command line: -v loader_return_after=900 checkpoint=577 rd=md0
 ```
 
-`last cp 173` + `reason 2` + 日志 7,251 字节，说明：
+结论：
 
-1. **内核能走到 `bsd_autoconf()` 的 173**（`IOKitBSDInit()` 之后那个点），
-   所以 `bsd_init()` / `bsd_autoconf()` 在 526 之前是可达的；
-2. 之前 577f/577h 的 `last cp 526` 不是「内核到不了 bsd_init」，而是**别的 CPU 上
-   打出的 526 覆盖了 `loader_last_checkpoint`**——主 CPU 那时已经进了 175 之后的
-   577 探针并且没回来；
-3. 所以 577 探针其实**被执行了**，卡在它自己的 RPM/GLCC/引脚动作上，这比「探针没跑」
-   更接近真相。578 把调用点前移到 127 后 `last cp` 变成 127，也是同一机制：
-   主 CPU 卡在探针里，没有别的 CPU 再往前打点。
+1. `bsd_autoconf()` 里 175 之后那条调用**确实可达**，`loader_stub_slot[2] == 577` 的守卫也通过；
+2. 之前 `last cp 526` / `last cp 127` 都是「主 CPU 卡在探针里、别的打点覆盖了
+   loader_last_checkpoint」或「单核下没有别的打点」，不是调用点没到；
+3. 完整探针在真机上挂死，是因为它自己那 28 项硬件动作（RPM/GLINK、GCC、引脚、SDHCI）。
 
-推论：`processor_start()` 的 panic 是并行现象，不是 bsd_init 的前置阻塞。
-下一步要拿的是 577 探针内部到底停在哪个步骤（`rpm 577 result` 之后的负值），
-所以给 `loader_return()` 尾部加了 **180 秒 busy-wait**（`cntpct_el0`，24 MHz 折算），
-让 stub 画完的 `ret/reason/last cp` 和日志尾巴在面板上停住，不再被 BDS 顶掉。
-
-镜像 `out/boot-meizu15-578-smp1-stall.img`，8,740,864 B，
-SHA-256 `9ea901ffaed13db4300f7a657625e0fec918706d47a6b37f5d835a0b22913c59`，
-内含单核 bring-up（次级 CPU parked）与 180 秒留影，launcher `checkpoint=577`。
-21:24:10 `fastboot boot` OKAY。
+下一步（`578-ro`）把探针改成**纯只读快照**：只 `ml_io_map_with_prot` 映射 GCC / SDHCI /
+core_mem 窗口并读寄存器，不碰 RPM、不写任何寄存器，然后命中 577 返回，先把
+`sd ver / sd present / sd clk / sd pwr / sd int st / sd vendor / core hc / gcc apps / gcc cfg`
+拿到手。镜像 `out/boot-meizu15-578-ro.img`，8,740,864 B，
+SHA-256 `ba949109dc0425f0e8b267a55369b5355fcd8d8fe78836f73975e6ce1776318b`，
+内核 `5ea67b48…`，21:32:09 `fastboot boot` OKAY。
