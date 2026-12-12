@@ -6696,27 +6696,26 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-13 01:17—01:37：时钟层确认干净，CMD1 仍 CMD Timeout（引脚未切功能）
+## 2026-12-13 01:53—01:56：发现引脚配置一直写在“返回路径”，移到内核启动前
 
-| 轮次 | `cp` | 换算 | 结论 |
-|---|---|---|---|
-| div（分频 0x40） | 98304 | `0x0_00018000` | 错误从 End Bit(bit18) 变成 **CMD Timeout(bit16)** |
-| clkrd（读回时钟字） | 300647809024 | `0x46_00018000` | **Clock Control = 0x46：bit1 stable=1、bit2 SD Clock Enable=1、div=0x40** → 时钟层完全正常 |
-| delay（CMD0 后 10 ms） | 同上 | `0x46_00018000` | 加延时后仍是 CMD Timeout → **不是时序问题** |
-| delay2（cntpct 忙等 + 固件先定格） | 同上 | `0x46_00018000` | 复现一致 |
-
-结论：SDHCI 侧能做的都对了（power 0x0F、SD Clock 使能、400 kHz 分频、CMD0 完成、
-CMD0→CMD1 之间 10 ms），卡依然不响应。剩下唯一变量是 **TLMM：SDC1 的 CMD/CLK/DATA
-还没真正切到 SDC1 功能**。
-
-固件里写的 `0x399A000 = 0x9FE4` 并不等于"把 pin 114/115/116/120 切到 SDC1"，
-那个地址更像 config 汇总而不是每个 pin 的 ctl。Android 的 `pinmux-pins` 已给出真实
-pin 编号：
+真机照片里的关键一行：
 
 ```
-pin 114 (SDC1_CLK)   pin 115 (SDC1_CMD)   pin 116 (SDC1_DATA)   pin 120 (SDC1_RCLK)
+DARWINBOOT: sdc summary 9FE4 -> 9FE4 (readback 9FE4)
 ```
 
-Qualcomm TLMM 每个 pin 一个 0x1000 块的 ctl 寄存器，下一步应改固件按
-`0x3900000 + 0x1000 * (pin + 1)` 逐 pin 写 function=SDC1 + pull/drive，而不是继续动
-0x399A000。
+说明 `0x399A000` 的汇总配置**是生效的**（原本已是 9FE4，回读一致）。但
+`pin 114/115/116/120 ctl ...` 那四行**完全没有出现**，所以 per-pin 的 function
+切换没有执行到（或读取 ctl 时被异常打断）。
+
+同时确认了一个此前一直没意识到的结构性问题：**这两段代码原本都放在
+`DarwinShowKernelLog()` 里**，那个函数是内核**返回之后**才调用的，因此
+「内核对 SDCC1 发 CMD1 之前引脚是否切过功能」这件事，之前的所有实验都没真正成立过。
+本次已把整段搬到 `ExitBootServices` 之前（`inputs validated` 那行附近）。
+
+待办（明天第一件事）：
+1. 查明 per-pin 循环为何没有打印：是 `*(volatile UINT32*)0x3973000` 在 UEFI 下读取
+   触发异常，还是那段被编译器优化 / `Print` 格式不匹配；
+2. 改成先只读、再把读到的值用 `Print` 打出来，确认 ctl 地址公式 `0x3900000 +
+   0x1000*(pin+1)` 是否指向真实寄存器；
+3. ctl 地址对上后，再写 function=SDC1，然后回到内核 CMD1 看 OCR。
