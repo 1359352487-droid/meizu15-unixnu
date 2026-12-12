@@ -1396,10 +1396,13 @@ def add_meizu_emmc_early_call(path):
     """578: call the 577 eMMC probe before spllo() in kernel_bootstrap_thread().
 
     2026-12-12 真机证据（MVIMG_20261210_012505/020807）：面板 last cp 526、reason 0，
-    内核卡在 GenericARMCPU::run() 的 processor_start()，bsd_autoconf() 里的原调用点
-    从未到达。spllo() 之前这一行晚于 PE_init_iokit（boot-arg 解析可用）、早于 bsd_init()，
-    pmap 与中断状态都已就绪。探针自带 attempted 原子标志，原调用点保留也不会重复
-    操作寄存器。
+    而 bsd_autoconf() 里的 175 与紧随其后的探针调用都没有留下日志，说明内核先到达
+    GenericARMCPU::run() 的 processor_start() 并卡在那里，bsd_init() 还没开始。
+    所以调用点要放在 checkpoint 128 之前（PE_init_iokit 已被 ml_set_max_cpus 替代，
+    CPU 平台驱动匹配不在这条路径上），checkpoint 127（early_random）之后、
+    kernel_bootstrap_thread 后半段之前：此时 pmap、Mach timebase、boot-arg 解析
+    均可用，且早于 bsd_init()。探针自带 attempted 原子标志，bsd_autoconf() 原调用点
+    保留也不会重复操作寄存器。
     """
     text = path.read_text(encoding="utf-8")
     changed = False
@@ -1411,17 +1414,17 @@ def add_meizu_emmc_early_call(path):
         text = text.replace(anchor, anchor + MEIZU_EMMC_EARLY_DECL, 1)
         changed = True
     if MEIZU_EMMC_EARLY_CALL not in text:
-        needle = "\t(void) spllo();         /* Allow interruptions */\n"
+        needle = "\tloader_checkpoint(127);\n"
         if text.count(needle) != 1:
-            raise SystemExit("%s: expected one spllo() line, found %d"
+            raise SystemExit("%s: expected one checkpoint 127 line, found %d"
                              % (path, text.count(needle)))
-        text = text.replace(needle, MEIZU_EMMC_EARLY_CALL + needle, 1)
+        text = text.replace(needle, needle + MEIZU_EMMC_EARLY_CALL, 1)
         changed = True
     if changed:
         path.write_text(text, encoding="utf-8")
-        print("  added Meizu eMMC 577 probe before spllo()")
+        print("  added Meizu eMMC 577 probe after checkpoint 127")
     else:
-        print("  already present: eMMC 577 probe before spllo()")
+        print("  already present: eMMC 577 probe after checkpoint 127")
     return changed
 
 
