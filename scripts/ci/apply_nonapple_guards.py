@@ -1390,41 +1390,61 @@ EARLY_BOOT_EXPECTED = (130, 131, 132, 133, 134, 135, 136, 137, 138, 139)
 MEIZU_EMMC_EARLY_DECL = ('extern void meizu_emmc_clock400k_probe(void);\n'
                          'extern uint64_t loader_stub_slot[4];\n')
 MEIZU_EMMC_EARLY_CALL = '\tif (loader_stub_slot[2] == 577) meizu_emmc_clock400k_probe();\n'
+# 三个插入点都早于 bsd_init()：machine_startup 的 kernel_bootstrap() 之前（74）、
+# kernel_bootstrap_thread 的 early_random 之后（127）、spllo() 之前（130）。
+# 真机 577f/577h 的 last cp 是 526，而 bsd_autoconf() 的 175 之后没有任何探针日志，
+# 说明内核在 bsd_init() 之前就卡在 GenericARMCPU::run()；探针自带的 attempted
+# 原子标志保证无论哪一处先到都只执行一次，其余插入点只做一次判空返回。
+MEIZU_EMMC_EARLY_ANCHORS = {
+    'osfmk/arm64/machine_routines.c': ('\tloader_checkpoint(74);\n',),
+    'osfmk/kern/startup.c': ('\tloader_checkpoint(127);\n',
+                             '\t(void) spllo();         /* Allow interruptions */\n'),
+}
 
 
 def add_meizu_emmc_early_call(path):
-    """578: call the 577 eMMC probe before spllo() in kernel_bootstrap_thread().
+    """578：把 577 eMMC 探针提前到 bsd_init() 之前的所有可达点。
 
-    2026-12-12 真机证据（MVIMG_20261210_012505/020807）：面板 last cp 526、reason 0，
-    而 bsd_autoconf() 里的 175 与紧随其后的探针调用都没有留下日志，说明内核先到达
-    GenericARMCPU::run() 的 processor_start() 并卡在那里，bsd_init() 还没开始。
-    所以调用点要放在 checkpoint 128 之前（PE_init_iokit 已被 ml_set_max_cpus 替代，
-    CPU 平台驱动匹配不在这条路径上），checkpoint 127（early_random）之后、
-    kernel_bootstrap_thread 后半段之前：此时 pmap、Mach timebase、boot-arg 解析
-    均可用，且早于 bsd_init()。探针自带 attempted 原子标志，bsd_autoconf() 原调用点
-    保留也不会重复操作寄存器。
+    2026-12-12 真机证据（MVIMG_20261210_012505/020807）：面板 ret 1 reason 0、
+    last cp 526，日志尾巴反复 cpu_signal failed in DebuggerXCallEnter；而
+    bsd_autoconf() 的 175 与紧随其后的原探针调用没有留下任何 rpm/pin/core/
+    reset/clock/sd 行。结论是内核在 bsd_init() 之前就卡在
+    GenericARMCPU::run() 的 processor_start()。因此把调用点提前到三个更早、
+    都可达的位置；探针自身的 attempted 原子标志保证只真正执行一次。
+
+    幂等：重复运行时只打印 already present。
     """
     text = path.read_text(encoding="utf-8")
     changed = False
+    name = path.name
+    anchors = None
+    for suffix, points in MEIZU_EMMC_EARLY_ANCHORS.items():
+        if str(path).endswith(suffix):
+            anchors = points
+    if anchors is None:
+        raise SystemExit("%s: no anchor set for this file" % path)
     if "extern void meizu_emmc_clock400k_probe(void);" not in text:
-        anchor = "extern void loader_checkpoint(uint64_t n);\n"
-        if text.count(anchor) != 1:
-            raise SystemExit("%s: expected one loader_checkpoint extern, found %d"
-                             % (path, text.count(anchor)))
-        text = text.replace(anchor, anchor + MEIZU_EMMC_EARLY_DECL, 1)
+        decl_anchor = "extern void loader_checkpoint(uint64_t n);\n"
+        if text.count(decl_anchor) == 1:
+            text = text.replace(decl_anchor, decl_anchor + MEIZU_EMMC_EARLY_DECL, 1)
+        elif MACHINE_STARTUP_EXTERN_ANCHOR in text:
+            text = text.replace(MACHINE_STARTUP_EXTERN_ANCHOR,
+                                MACHINE_STARTUP_EXTERN_ANCHOR + MEIZU_EMMC_EARLY_DECL, 1)
+        else:
+            raise SystemExit("%s: no extern anchor" % path)
         changed = True
-    if MEIZU_EMMC_EARLY_CALL not in text:
-        needle = "\tloader_checkpoint(127);\n"
-        if text.count(needle) != 1:
-            raise SystemExit("%s: expected one checkpoint 127 line, found %d"
-                             % (path, text.count(needle)))
-        text = text.replace(needle, needle + MEIZU_EMMC_EARLY_CALL, 1)
+    for anchor in anchors:
+        if anchor + MEIZU_EMMC_EARLY_CALL in text:
+            print("  already present: eMMC 577 probe after %s" % anchor.strip()[:46])
+            continue
+        if text.count(anchor) != 1:
+            raise SystemExit("%s: expected one '%s', found %d"
+                             % (path, anchor.strip()[:46], text.count(anchor)))
+        text = text.replace(anchor, anchor + MEIZU_EMMC_EARLY_CALL, 1)
+        print("  added Meizu eMMC 577 probe after %s" % anchor.strip()[:46])
         changed = True
     if changed:
         path.write_text(text, encoding="utf-8")
-        print("  added Meizu eMMC 577 probe after checkpoint 127")
-    else:
-        print("  already present: eMMC 577 probe after checkpoint 127")
     return changed
 
 
@@ -3661,6 +3681,7 @@ def main(argv):
     changed += add_meizu_rpm_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
     changed += install_meizu_rpm_version_rx_scan(root)
     changed += add_meizu_rpm_version_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += add_meizu_emmc_early_call(mr)
     changed += add_meizu_emmc_early_call(kstartup)
 
     vm_text = vm.read_text(encoding="utf-8")
