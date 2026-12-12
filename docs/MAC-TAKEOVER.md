@@ -60,8 +60,9 @@
 | 2 | 反解内核、确认探针字符串与调用点 | ✅ 完成，`_meizu_emmc_clock400k_probe` 存在，唯一调用点在 `_bsd_autoconf` |
 | 3 | 核对日志窗口与 checkpoint 语义 | ✅ 完成，`reason 0 / last cp 526` 说明 577 未命中 |
 | 4 | 定位 577 未执行的真因 | ✅ 定案：卡在 `GenericARMCPU::run()` 的 `processor_start()` |
-| 5 | 按本地链重建一轮镜像并与 CI 产物对照 | ⬜ 待做 |
-| 6 | 把 577 探针调用点前移（或先修 CPU 启动），交操作者一次临时启动 | ⬜ 待做 |
+| 5 | 把 577 探针调用点前移到 `bsd_init()` 之前（三处：74 / 127 / 130） | ✅ 完成，CI 内核 `4372c68d…` 四个调用点已核对 |
+| 6 | 用 578 内核出镜像并交操作者一次 `fastboot boot` | 🔄 镜像分支 `codex/meizu15-emmc-command578-payload`，run 48971243902 |
+| 7 | 按本地链重建一轮镜像（可选，替代 CI） | ⬜ 待做（本机缺 LLVM/HakiOS/edk2 工具链） |
 
 第 1–4 项的完整证据、反汇编地址与复核命令见
 [`ANALYSIS-577-NOT-REACHED-20261212.md`](ANALYSIS-577-NOT-REACHED-20261212.md)。
