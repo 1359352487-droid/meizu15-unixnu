@@ -6696,28 +6696,31 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12 23:00–23:13：577 探针拿到第一批真实寄存器值
+## 2026-12-12 23:16–23:21：AHB 时钟已开；HC_MODE/MCI_VERSION 在 0xC0C4000 窗口读到 0
 
-用 `loader_last_checkpoint`（stub 一定会打印的 `cp` 字段，十进制）做回传通道，
-一轮一对值。已经拿到的：
-
-| 轮次 | `cp`（十进制） | 换算 | 结论 |
+| 轮次 | `cp` | 换算 | 结论 |
 |---|---|---|---|
-| 1 | 141864419054321664 | `0x01f800f0_00000000` | Present State = **0x01f800f0**（CMD/DAT inhibit 都是 0 → 控制器空闲）；SDHCI Version = **0** |
-| 2 | 1803 | `0x70b` | HC_MODE = 0；clk = 0x7；**pwr = 0x0B** |
-| 3（写 pwr=0x0f 后读回） | 1807 | `0x70f` | HC_MODE 仍 0；clk = 0x7；**pwr = 0x0F** → 写 SDHCI 寄存器是通的、生效的 |
-| 4（写 0xC0C4878 的 HC_MODE） | 1807 | `0x70f` | HC_MODE 仍 0，写不进去；但设备正常返回（300 秒窗口在），**不挂死** |
+| hcread | 536903681 | `0x0_20008001` | `hc_mode(0xC0C4878)=0`；**GCC 0x16008 = 0x20008001，bit0 CLK_ENABLE=1 → SDCC1 AHB 时钟已开** |
+| hcmode2/3（按驱动顺序：VENDOR_SPEC3 清 FIFO_ALT_EN → HC_MODE_EN → FF_CLK_SW_RST_DIS） | 0 | `0x0_00000000` | 写后 `hc_mode=0`，`SDHCI version(0x00)=0` |
 
-关键结论：
+对照 `sdhci-msm-contract.c` 的 `mci_removed` 偏移表（v5 用这一张）：
 
-1. `ml_io_map(0xC0C4000)` 有效，SDHCI 寄存器读得到真值；
-2. **SDHCI Power Control 可写、可回读**（`0x0B → 0x0F`），说明写通道没问题；
-3. `core_mem+0x78` 的 HC_MODE 写不进去：先是基址用错（`0xC0C5000` → 应为
-   `0xC0C4000+0x800 = 0xC0C4800`），改对之后仍然读回 0，说明还缺前置条件
-   （大概率是 GCC 的 SDCC1 AHB 时钟 `0x16008` 没使能）；
-4. 整个过程中探针都能 orderly 返回，不再挂死——之前的挂死是完整 577 动作里的
-   RPM/GLINK 段。
+```
+CORE_VENDOR_SPEC3   = 0x1B0     (不是 0x10C)
+CORE_FIFO_ALT_EN    = 1 << 10   (不是 1 << 4)
+CORE_MCI_VERSION    = 0x318
+CORE_MCI_DATA_CNT   = 0x35C
+CORE_MCI_STATUS     = 0x324
+```
 
-下一步（`578-hcread`，23:13:55 已启动）：纯只读确认 `core_mem+0x78` 与
-`GCC 0x16008`（SDCC1 AHB CBCR）的现值，`cp = (hc_mode << 32) | gcc_08`。
-if hc 非 0 → 地址正确、只是写被忽略；若 hc = `0xdeadbeef` 说明窗口没映射。
+而 `0x00`（SDHCI Version）、`0x78`（CORE_HC_MODE）在这个窗口都读 0，但 `0x24`
+（Present State）能读到 `0x01f800f0`。说明**窗口本身可读，只是 v5 的寄存器布局不在
+标准 SDHCI 偏移上**——下一步要按 `mci_removed` 表去读 `CORE_MCI_VERSION(0x318)` 与
+`CORE_HC_MODE` 在 vendor 区的真实位置，而不是继续在 `0x78` 上试。
+
+今晚的净收获（都有真机面板数据支撑）：
+1. 探针调用点可达（`last cp 577 / reason 2`）；
+2. 输出通道打通（`loader_last_checkpoint` 十进制回传）；
+3. SDHCI Power Control 可写可回读（`0x0B → 0x0F`）；
+4. SDCC1 AHB 时钟已是 enabled（`GCC 0x16008 = 0x20008001`）；
+5. Present State 实测 `0x01f800f0`（CMD/DAT inhibit 全 0 → 控制器空闲）。
