@@ -6696,31 +6696,24 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12 23:16–23:21：AHB 时钟已开；HC_MODE/MCI_VERSION 在 0xC0C4000 窗口读到 0
+## 2026-12-12 23:53：vendor MCI 寄存器组活着
 
-| 轮次 | `cp` | 换算 | 结论 |
-|---|---|---|---|
-| hcread | 536903681 | `0x0_20008001` | `hc_mode(0xC0C4878)=0`；**GCC 0x16008 = 0x20008001，bit0 CLK_ENABLE=1 → SDCC1 AHB 时钟已开** |
-| hcmode2/3（按驱动顺序：VENDOR_SPEC3 清 FIFO_ALT_EN → HC_MODE_EN → FF_CLK_SW_RST_DIS） | 0 | `0x0_00000000` | 写后 `hc_mode=0`，`SDHCI version(0x00)=0` |
-
-对照 `sdhci-msm-contract.c` 的 `mci_removed` 偏移表（v5 用这一张）：
+`578-mci` 镜像面板：
 
 ```
-CORE_VENDOR_SPEC3   = 0x1B0     (不是 0x10C)
-CORE_FIFO_ALT_EN    = 1 << 10   (不是 1 << 4)
-CORE_MCI_VERSION    = 0x318
-CORE_MCI_DATA_CNT   = 0x35C
-CORE_MCI_STATUS     = 0x324
+ret 1 reason 0 cp 1152921964168378368   →  0x1000006b_00007800
 ```
 
-而 `0x00`（SDHCI Version）、`0x78`（CORE_HC_MODE）在这个窗口都读 0，但 `0x24`
-（Present State）能读到 `0x01f800f0`。说明**窗口本身可读，只是 v5 的寄存器布局不在
-标准 SDHCI 偏移上**——下一步要按 `mci_removed` 表去读 `CORE_MCI_VERSION(0x318)` 与
-`CORE_HC_MODE` 在 vendor 区的真实位置，而不是继续在 `0x78` 上试。
+| 寄存器 | 偏移 | 实测值 |
+|---|---|---|
+| `CORE_MCI_VERSION` | `0x318` | **`0x1000006b`** |
+| `CORE_MCI_STATUS` | `0x324` | **`0x00007800`** |
 
-今晚的净收获（都有真机面板数据支撑）：
-1. 探针调用点可达（`last cp 577 / reason 2`）；
-2. 输出通道打通（`loader_last_checkpoint` 十进制回传）；
-3. SDHCI Power Control 可写可回读（`0x0B → 0x0F`）；
-4. SDCC1 AHB 时钟已是 enabled（`GCC 0x16008 = 0x20008001`）；
-5. Present State 实测 `0x01f800f0`（CMD/DAT inhibit 全 0 → 控制器空闲）。
+结论：**SDCC1 的 vendor 寄存器组是活的**。之前 `0x00`（标准 SDHCI Version）与
+`0x78`（`CORE_HC_MODE`）读 0，纯粹是因为 v5 用 `mci_removed` 偏移表、标准偏移在这颗
+SoC 上不存在，不是控制器没上电。这一条把「要不要走 RPM/LDO4」的疑问基本排除了。
+
+`0x318` 与 `0x78` 只差 4 KiB 页（`0xC0C4318` vs `0xC0C4878`），前者可读、后者读 0，
+说明 core_mem 那半页要么需要单独的 core 时钟，要么真实基址不是 `base+0x800`。
+下一步：读 GCC 的 SDCC1 apps clock（`0x1602c` / `0x16030` / `0x16034`），确认 apps
+时钟有没有使能；使能后再回到 `CORE_HC_MODE` 与 SDHCI 软复位，最后才是 CMD0/CMD1。
