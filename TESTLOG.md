@@ -6696,17 +6696,22 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12：577 探针未执行的静态定案（macOS 本机接手复核）
+## 2026-12-12：本机编译 578 镜像完成，fastboot 传输失败（USB 通信异常）
 
-接手包 `Meizu15-mac-handoff-20261211.zip`（SHA-256 `b5ccdb020a6dfb011727ea7f18b7dd7a452b3e2dce4bebb1fea98683758d3485`，与本机实测一致）在 macOS 15.8.3 / x86_64 上解包并体检：`bash -n` 5 个本地链脚本全通过，`python3 -m py_compile scripts/ci/*.py scripts/local/*.py` 全通过，未执行 `git reset`/`git clean`。
+本机（macOS 15.8.3 / x86_64 / 12 核）用 Codex `work/` 的既有工具链完整编出 578 探针前移版：
+内核 17,483,848 B / SHA-256 `bd1141e40f12f7342de246ee3476c149bda77d50b213590a296ed621d20b9e0c`，
+EFI LZMA 4,392,087 B / `78b55b32…`，镜像 8,740,864 B / `41fcbec780baa46c9e30377c26944e53474125aed2eef187370ccf57a62a4b93`
+（暖构建 53–55 s：XNU 5 s + EDK2 40 s）。反汇编确认四个探针调用点：
+`0xfffffff00743fde0`（machine_startup，74 后）、`0xfffffff0077d76cc`（bootstrap_thread，127 后）、
+`0xfffffff007aacee0`（spllo 前）、`0xfffffff007aacf58`（bsd_autoconf 原有）。
+`verify-payload-image.py` 通过：根 launcher、kernel、ADT、startup.nsh 齐全。
+本地链四处修复见 `docs/LOCAL-BUILD-578-20261212.md`。
 
-对 577h 镜像 `meizu15-cd368756-emmc-command577.img` 做了二进制级复核：
-boot header(4096) → gzip → FV 33,554,432 B；`kernel-6cdae807.efi-lzma` → LZMA1 raw → 16,320,720 B Mach-O，SHA-256 `69c15394414605d923a87bf2dda7798e942c8e3003b91a1718f99600e1b49bb4`，与 `state.json` 的 `kernel_raw_sha256` 一致。
-
-定案结论：**577 探针在真机上从未执行。** 面板照片（`MVIMG_20261210_012505.jpg` 577f、`MVIMG_20261210_020807.jpg` 577h）判读区一致为 `ret 1 reason 0 last cp 526 log D0BC09A0+800`、`checkpoint 577 delta 000000010C9000000`，日志尾巴反复出现 `cpu_signal failed in DebuggerXCallEnter`。反汇编显示 577 探针 `_meizu_emmc_clock400k_probe` 唯一的调用点在 `_bsd_autoconf`（`0xfffffff007810ae8`，前面是 `cmp x8,#0x241`），而 526 在 `__ZN13GenericARMCPU3runEv`（`0xfffffff007a54db8`，紧接着 `bl _processor_start`，527 是 tail call）。`processor_start()` 没有返回，`bsd_init()` 根本没开始，因此 `bsd_autoconf` 里的探针一次都没被调用。
-
-由此：`reason 0` 是 orderly end，`checkpoint 577` 只是 boot-arg 请求值，不是命中值；继续延长 `loader_return_after`（180→420→900 秒）或重拍同一镜像都不会出现寄存器结果。画面在 `delta` ≈ 72.1 s 时已定型，之后只有 BDS 输出覆盖屏幕。
-
-下一步优先级：① 先修 `processor_start()` 不返回 / `cpu_signal failed in DebuggerXCallEnter` 这个真正阻塞点；② 若只想先拿 eMMC 结果，把 577 探针调用点前移到 `bsd_init()` 之前（`machine_startup()` 尾部或 `kernel_bootstrap_thread()`），探针只做 MMIO/RPM/CMD，不依赖 BSD 子系统；③ 不再用延长等待/重复启动验证 577。
-
-完整证据与复核命令见 `docs/ANALYSIS-577-NOT-REACHED-20261212.md`；接手体检见 `docs/MAC-TAKEOVER.md`。
+真机侧：`adb reboot bootloader` 成功，fastboot 枚举到 `881QAESM95THY fastboot`，
+但 `fastboot boot` 全部失败在传输阶段：
+`Sending 'boot.img' (8536 KB) FAILED (usb_write failed with status e00002ed)`，
+换 5,508 KB 的 CI 镜像、换 platform-tools 37.0.3 另一份、以及 `fastboot getvar product`
+与 `fastboot reboot` 同样 `usb_read failed with status e00002ed`。
+即设备虽在 fastboot 模式下枚举，命令通道没有建立，镜像没有被发送，**本次没有启动任何镜像**。
+处理：拔插 USB（或长按电源回 Flyme）后重试；镜像仍留在
+`outputs/meizu15-578-local-20261212.img`，未做任何分区写入。
