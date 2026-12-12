@@ -6696,36 +6696,35 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12：本地链的 launcher 一直停在 checkpoint=149（照片定案）
+## 2026-12-12 21:21：checkpoint 173 命中——bsd_autoconf 确实在 526 之前
 
-20:35:51 那次本机编译镜像（578-local5，内核 17,483,848 B）的面板照片把本地链的
-问题钉死了：
+面板照片（`cp173` 镜像，21:18:09 启动）：
 
 ```
-ret 1 reason 2 last cp 149 log D0C049A0+1C22
-DARWINBOOT: kernel LZMA 4392087 -> 17483848 bytes
-DARWINBOOT: checkpoint requested 149
-DARWINBOOT: command line: -v loader_return_after=60 checkpoint=149 rd=md0
+ret 1 reason 2 last cp 173 log D0C049A0+1C53
+CP req AD slot2 ADD0004000 RUN ADFA0000 @ D00
+DARWINBOOT: kernel LZMA 4394569 -> 17483888 bytes
+DARWINBOOT: checkpoint requested 173
+DARWINBOOT: command line: -v loader_return_after=900 checkpoint=173 rd=md0
 ```
 
-内核本身是好的（LZMA 解压到 17,483,848 B，日志 7,202 字节），问题在
-`edk2-msm/Platform/Meizu/sdm660/Meizu15Launcher/Meizu15Launcher.c` 的
-`Request.BootArgs` 仍是 `-v loader_return_after=60 checkpoint=149 rd=md0`：
-请求的是 149 而不是 577，所以 577 探针不在门控内，149 命中后 60 秒上限内就返回，
-表现就是“本地镜像 20–30 秒自己回 Flyme”，而 CI 镜像（launcher 早已是 577）能撑 158 秒。
+`last cp 173` + `reason 2` + 日志 7,251 字节，说明：
 
-已把该文件改成 `-v loader_return_after=900 checkpoint=577 rd=md0`，并逐字节核对
-`AARCH64/Meizu15Launcher.efi`、`DEBUG/Meizu15Launcher.efi`、`OUTPUT/Meizu15Launcher.efi`
-三份产物：`checkpoint=577` 均为 True，`checkpoint=149` 均为 False。
-重建的本地镜像 `out/boot-meizu15-payload-578-local6.img`，8,740,864 B，
-SHA-256 `1d99ccaa63e1cd3bd15b3940f7dbb56eedbd95bdd3003e791e0bbc75a8b006d0`，
-launcher 里 `checkpoint=577 / loader_return_after=900`。
+1. **内核能走到 `bsd_autoconf()` 的 173**（`IOKitBSDInit()` 之后那个点），
+   所以 `bsd_init()` / `bsd_autoconf()` 在 526 之前是可达的；
+2. 之前 577f/577h 的 `last cp 526` 不是「内核到不了 bsd_init」，而是**别的 CPU 上
+   打出的 526 覆盖了 `loader_last_checkpoint`**——主 CPU 那时已经进了 175 之后的
+   577 探针并且没回来；
+3. 所以 577 探针其实**被执行了**，卡在它自己的 RPM/GLCC/引脚动作上，这比「探针没跑」
+   更接近真相。578 把调用点前移到 127 后 `last cp` 变成 127，也是同一机制：
+   主 CPU 卡在探针里，没有别的 CPU 再往前打点。
 
-20:50:00 用 `scripts/local/flash-once.sh` 刷入该镜像，`Sending OKAY [0.206s] / Booting OKAY`。
-启动后 `adb` / `fastboot` 在 3 分钟内都没有枚举到设备，与“内核停在 `loader_jump` 之后、
-USB 不工作”的特征一致；随后用户长按电源回 Flyme，未能拍到该次面板。
+推论：`processor_start()` 的 panic 是并行现象，不是 bsd_init 的前置阻塞。
+下一步要拿的是 577 探针内部到底停在哪个步骤（`rpm 577 result` 之后的负值），
+所以给 `loader_return()` 尾部加了 **180 秒 busy-wait**（`cntpct_el0`，24 MHz 折算），
+让 stub 画完的 `ret/reason/last cp` 和日志尾巴在面板上停住，不再被 BDS 顶掉。
 
-同时 578 内核分支追加了 `578d`（commit `3199f3e0`）：三处早调用点在调用前先输出
-`slot2 <值>`，用来区分“槽位没同步成 577”和“探针逻辑没跑”。CI run `48976088690`
-的 `Build the kernel` / `Pack the payload volume` / `联合实际模块核对577` 都是 success
-（仍只有 `Publish to a Release` 失败），内核 artifact `16618175052`。
+镜像 `out/boot-meizu15-578-smp1-stall.img`，8,740,864 B，
+SHA-256 `9ea901ffaed13db4300f7a657625e0fec918706d47a6b37f5d835a0b22913c59`，
+内含单核 bring-up（次级 CPU parked）与 180 秒留影，launcher `checkpoint=577`。
+21:24:10 `fastboot boot` OKAY。
