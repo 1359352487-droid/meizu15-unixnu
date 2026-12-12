@@ -6696,24 +6696,23 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-12 23:53：vendor MCI 寄存器组活着
+## 2026-12-13 00:41—00:46：CMD0 完成；CMD1 报 End Bit Error；引脚写导致异常返回
 
-`578-mci` 镜像面板：
+| 轮次 | `cp` | 换算 | 结论 |
+|---|---|---|---|
+| cmd0b | 4327997680 | `0x1_01F800F0` | **int_status bit0=1 → CMD0 完成**，present 的 CMD inhibit 已清 |
+| cmd1 | 294912 | `0x0_00048000` | OCR=0；int_status bit18 = **CMD End Bit Error**（bit15 汇总位置位）→ 命令发了，响应 end bit 没采到 |
+| pins（先写 TLMM 0x399A000=0x9FE4 再发 CMD1） | 175 | `0xaf` | `last cp` 停在 175（bsd_autoconf 的 kminit 之后），说明探针没走到编码点就异常返回了 → **写 TLMM 引脚这一步引发异常/panic** |
 
-```
-ret 1 reason 0 cp 1152921964168378368   →  0x1000006b_00007800
-```
+关键结论：
 
-| 寄存器 | 偏移 | 实测值 |
-|---|---|---|
-| `CORE_MCI_VERSION` | `0x318` | **`0x1000006b`** |
-| `CORE_MCI_STATUS` | `0x324` | **`0x00007800`** |
+1. **CMD0 已经真正完成**（`int_status bit0=1`），SDCC1 的命令通路是通的；
+2. CMD1 的 `CMD End Bit Error` 说明响应阶段采样失败，最可能是 SD 总线引脚/时钟问题；
+3. 直接写 `0x399A000` 会引发异常（`last cp` 退回 175），所以引脚配置不能这样一把写，
+   下一步要按 `sdcc1-pins-reference.json` 的逐 pin 字段（pull/drive 位）去改，或者先只读
+   该寄存器确认窗口与初值，再决定写哪些位。
 
-结论：**SDCC1 的 vendor 寄存器组是活的**。之前 `0x00`（标准 SDHCI Version）与
-`0x78`（`CORE_HC_MODE`）读 0，纯粹是因为 v5 用 `mci_removed` 偏移表、标准偏移在这颗
-SoC 上不存在，不是控制器没上电。这一条把「要不要走 RPM/LDO4」的疑问基本排除了。
-
-`0x318` 与 `0x78` 只差 4 KiB 页（`0xC0C4318` vs `0xC0C4878`），前者可读、后者读 0，
-说明 core_mem 那半页要么需要单独的 core 时钟，要么真实基址不是 `base+0x800`。
-下一步：读 GCC 的 SDCC1 apps clock（`0x1602c` / `0x16030` / `0x16034`），确认 apps
-时钟有没有使能；使能后再回到 `CORE_HC_MODE` 与 SDHCI 软复位，最后才是 CMD0/CMD1。
+下一步（明天）：
+- 先只读 `0x399A000` 与 `0xC0C4000` 周边的引脚相关寄存器，确认窗口可读；
+- 按 reference 里 `sdc1_clk/cmd/data/rclk` 的 pull_bit/drive_bit 逐字段改；
+- 引脚通了之后再发 CMD1，目标 OCR bit31 = 1。
