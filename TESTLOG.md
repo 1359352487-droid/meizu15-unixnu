@@ -6719,3 +6719,30 @@ DARWINBOOT: sdc summary 9FE4 -> 9FE4 (readback 9FE4)
 2. 改成先只读、再把读到的值用 `Print` 打出来，确认 ctl 地址公式 `0x3900000 +
    0x1000*(pin+1)` 是否指向真实寄存器；
 3. ctl 地址对上后，再写 function=SDC1，然后回到内核 CMD1 看 OCR。
+
+## 2026-12-13 19:24—19:55：CMD1 定为 Timeout；读 RESPONSE0 会让内核复位
+
+| 版本 | 关键动作 | 结果 |
+|---|---|---|
+| pinmap | 固件 per-pin 只读 | `pin … ctl` 四行不打印、连 `inputs validated` 也不出 → 读 `0x3973000` 直接挂住（TLMM 该页在 UEFI 未映射） |
+| pwrsave | 照 SdccDxe 清 `CORE_VENDOR_SPEC bit1` + 1 ms + 恢复 + CMD1 ×500 | 直接重启，无 ret 行 |
+| vsread / vsread2 | 只读 `0x20C` + 单发 CMD1 | 仍然重启 |
+| rsp / rsp2 / rsp3 | CMD0+10 ms+CMD1，回传 `RESPONSE0` | 全部重启 |
+| **delay2（基线）** | CMD0+10 ms+CMD1，回传 `ClockControl` | **稳定返回 `cp 300647809024` = `0x46_00018000`，int_status bit16 = CMD Timeout** |
+
+结论：
+
+1. **基线是稳定的**：时钟 `0x46`（stable+SD Clock Enable+div 0x40）、CMD0 完成、
+   CMD1 `bit16 Timeout`；
+2. 只要**读 `RESPONSE0(0x10)`**（无论循环内还是循环外、无论是否提前因错误位退出），
+   内核就会复位；`0x20C`（CORE_VENDOR_SPEC）的读/写同样会复位；
+3. 因此 `RESPONSE0` 这个通道在当前状态下不可用，`CMD1` 的应答只能从
+   `int_status` 与后续 CMD 的副作用间接判断。
+
+下一步方向（明天）：
+
+- CMD1 Timeout 更可能是**卡没有 VCC**：DTS 里 `vdd_supply = rpm-regulator-ldob4`
+  （2.95 V、570 mA），这条 LDO 由 RPM 控制，而 RPM/GLINK 这条路径在本移植里一直
+  没打通。573/574 当年能读到 `OCR 0x7fffffff`，说明那时 LDO4 是开着的；
+- 先确认/打开 LDO4（RPM 请求或直接看 RPM 寄存器），再回到 CMD0/CMD1；
+- 在 VCC 确认之前，继续读 `RESPONSE0` 只会反复复位，先不碰它。
