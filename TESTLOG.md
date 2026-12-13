@@ -6724,3 +6724,27 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 - **B. ADMA 描述符**（真正的内核直读）：需要把内核缓冲的 VA 转成 PA（arm64 侧 `pmap_kextract`
   没有现成声明，需要找到等价接口），再写 `ADMA System Address (0x58)` + `Transfer Mode |= DMA`。
   这是最终必须走的路，但要先解决 PA 转换。
+
+## 2026-12-13 23:30—00:51：固件暂存 LBA0/1，内核经 ml_io_map 读取
+
+PIO 在 ADMA 模式下取不到数据（`cp 0`，但 `int_status = 0x21` 说明 CMD17 成功），
+于是改走「固件读、内核取」：
+
+1. `Meizu15Launcher.c`（overlay 副本，含 `ProbeEmmc`）在 `ReadBlocks` 成功后
+   `CopyMem((VOID *)0x8FF00000, Buffer, 2 * 512)`，并打印 `EMMC: staged LBA0/1 at 0x8FF00000`；
+2. 内核探针用 `ml_io_map_with_prot(0x8FF00000, 0x1000, VM_PROT_READ)` 读同一块内存，
+   回传 `cp = (LBA0 首 4 字节 << 32) | (LBA1 首 4 字节)`。
+
+构建过程中遇到并修掉的两处：
+
+- `edk2-msm` 树里的 `Meizu15Launcher.c` 本身没有 `ProbeEmmc`（581 用的是 overlay 副本），
+  必须先把 `edk2-msm-overlay/Platform/Meizu/sdm660/Meizu15Launcher/Meizu15Launcher.c` 覆盖过去；
+- 加了块读之后链接报 `undefined reference to gEfiBlockIoProtocolGuid`，
+  需要在 `Meizu15Launcher.inf` 的 `[Protocols]` 里补 `gEfiBlockIoProtocolGuid`。
+
+镜像 `out/boot-meizu15-584-staged3.img`，8,740,864 B，
+SHA-256 `a81c50703c511a1b47f7fef0fd0e476d98a476e047faf95177f485ed37a32818`，
+00:51:09 `fastboot boot` OKAY。
+
+判据：`cp` 高 32 位是 LBA0 首 4 字节（`EB3C90…` 之类），低 32 位是 LBA1 首 4 字节
+（GPT 头开头应为 `0x45464920` = "EFI "）。看到 `EFI ` 即证明 eMMC 内容已进入 XNU 内存。
