@@ -6779,3 +6779,24 @@ FV 打包   ← 用 meizu15-local-payload.fdf.inc 里的 FILE FREEFORM 读取 ES
 
 最终修法（`593-esp`）：**一次构建跑两轮 EDK** —— 第一轮编译出 launcher.efi，make-esp 打包进 ESP，
 第二轮让 GenFds 用新 ESP 重新生成 FV。镜像总耗时从 ~68 s 升到 113 s。
+
+## 2026-12-14 01:52：593（两轮 EDK）仍未看到 launcher 的新输出
+
+`593-esp`（SHA-256 `62c493ff…`）真机启动后，固件输出里仍然**没有** `MZ15PROBE entry`，
+内核 `cp` 仍为 0。已核对的链路：
+
+| 环节 | 状态 |
+|---|---|
+| `Meizu15Launcher.c` 源码 | 含 `MZ15PROBE entry` / `ProbeEmmc(NULL)` / `EMMC: staged` |
+| `AARCH64/Meizu15Launcher.efi`（01:49） | **含** `MZ15PROBE entry` |
+| `payload/unixnu-esp.img` 内 `bootaa64.efi`、`EFI/UniXNU/launcher.efi` | **含** 标记 |
+| `meizu15.fdf.inc` | 有 `INF …/Meizu15Launcher.inf` |
+| 真机 | **行为仍是 587 版**（有 `initrd … (not passed)`、无 `MZ15PROBE`） |
+
+也就是说固件产物在 `.efi` 与 ESP 两层都正确，但设备上运行的仍是旧镜像里的那一份。
+在凌晨这个时间点继续深挖 GenFds/FFS 的打包细节收益不大，**固件暂存这条路线先冻结**。
+
+转向：回到**内核直读**（ADMA），它只依赖内核改动，没有固件缓存层。需要的只是把内核缓冲
+的 VA 换成 PA：arm64 侧没有 i386 的 `pmap_find_phys`，但内核映像线性映射固定
+（`0xFFFFFFF007004000` ↔ `0x80000000`），静态缓冲区可直接 `pa = va - 0xFFFFFFF007004000 + 0x80000000`
+换算，`585-adma` 已经用了这个换算（但当时描述符格式/流程未验证）。
