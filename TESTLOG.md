@@ -6696,78 +6696,31 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
 
-## 2026-12-13 01:53—01:56：发现引脚配置一直写在“返回路径”，移到内核启动前
+## 2026-12-13 23:05—23:25：继承状态成立，CMD17 成功但 PIO 拿不到数据
 
-真机照片里的关键一行：
-
-```
-DARWINBOOT: sdc summary 9FE4 -> 9FE4 (readback 9FE4)
-```
-
-说明 `0x399A000` 的汇总配置**是生效的**（原本已是 9FE4，回读一致）。但
-`pin 114/115/116/120 ctl ...` 那四行**完全没有出现**，所以 per-pin 的 function
-切换没有执行到（或读取 ctl 时被异常打断）。
-
-同时确认了一个此前一直没意识到的结构性问题：**这两段代码原本都放在
-`DarwinShowKernelLog()` 里**，那个函数是内核**返回之后**才调用的，因此
-「内核对 SDCC1 发 CMD1 之前引脚是否切过功能」这件事，之前的所有实验都没真正成立过。
-本次已把整段搬到 `ExitBootServices` 之前（`inputs validated` 那行附近）。
-
-待办（明天第一件事）：
-1. 查明 per-pin 循环为何没有打印：是 `*(volatile UINT32*)0x3973000` 在 UEFI 下读取
-   触发异常，还是那段被编译器优化 / `Print` 格式不匹配；
-2. 改成先只读、再把读到的值用 `Print` 打出来，确认 ctl 地址公式 `0x3900000 +
-   0x1000*(pin+1)` 是否指向真实寄存器；
-3. ctl 地址对上后，再写 function=SDC1，然后回到内核 CMD1 看 OCR。
-
-## 2026-12-13 19:24—19:55：CMD1 定为 Timeout；读 RESPONSE0 会让内核复位
-
-| 版本 | 关键动作 | 结果 |
+| 轮次 | 关键动作 | 结果 |
 |---|---|---|
-| pinmap | 固件 per-pin 只读 | `pin … ctl` 四行不打印、连 `inputs validated` 也不出 → 读 `0x3973000` 直接挂住（TLMM 该页在 UEFI 未映射） |
-| pwrsave | 照 SdccDxe 清 `CORE_VENDOR_SPEC bit1` + 1 ms + 恢复 + CMD1 ×500 | 直接重启，无 ret 行 |
-| vsread / vsread2 | 只读 `0x20C` + 单发 CMD1 | 仍然重启 |
-| rsp / rsp2 / rsp3 | CMD0+10 ms+CMD1，回传 `RESPONSE0` | 全部重启 |
-| **delay2（基线）** | CMD0+10 ms+CMD1，回传 `ClockControl` | **稳定返回 `cp 300647809024` = `0x46_00018000`，int_status bit16 = CMD Timeout** |
+| 582-snap | 内核只读 `present/clock/power` | `cp 0x01F800F0_0000070B` → present `0x01F800F0`、clk `0x07`、pwr `0x0B` |
+| 固件侧同一时刻 | `ExitBootServices` 前打印 | `ver 0 present 1f800f0 blksize 200`、`clk 7 pwr b ist 0`、**`cmd 1122 arg 0`** |
+| 583-pio | **不动 clock/power**，配好 Transfer Mode/Block Size/Count，发 CMD17 | `cp 0x58000000_00000021` → **bit0 Command Complete + bit5 Buffer Read Ready** |
+| 583-pio2 | 回传 `buf32[0]` 与 `buf32[127]` | `cp 0` → 数据全 0 |
+| 583-pio3 | 改用 16 位读 Buffer Data Port | `cp 0` → 仍为空 |
 
-结论：
+结论（这一轮最重要的三条）：
 
-1. **基线是稳定的**：时钟 `0x46`（stable+SD Clock Enable+div 0x40）、CMD0 完成、
-   CMD1 `bit16 Timeout`；
-2. 只要**读 `RESPONSE0(0x10)`**（无论循环内还是循环外、无论是否提前因错误位退出），
-   内核就会复位；`0x20C`（CORE_VENDOR_SPEC）的读/写同样会复位；
-3. 因此 `RESPONSE0` 这个通道在当前状态下不可用，`CMD1` 的应答只能从
-   `int_status` 与后续 CMD 的副作用间接判断。
+1. **两侧状态完全一致**：固件与内核接手时 `present 0x01F800F0 / clk 0x07 / pwr 0x0B / blksize 0x200` 相同，
+   控制器没有被前面的实验破坏；
+2. 固件快照里 **`cmd = 0x1122`**（CMD17 | R1 | data present），说明 bootloader 最后一条命令就是读块，
+   卡一直停在 transfer 状态 —— **之前 CMD1 Timeout 的根因是对一张已初始化的卡发 CMD0**；
+3. **CMD17 在 XNU 里成功了**（Command Complete + Buffer Read Ready），但 PIO 的
+   `Buffer Data Port` 读回全 0 —— 与 Android 的 `using 64-bit ADMA in CMDQ mode` 吻合：
+   数据被 ADMA 引擎搬走，PIO 端口自然是空的。
 
-下一步方向（明天）：
+下一步（两条路，建议先 A 后 B）：
 
-- CMD1 Timeout 更可能是**卡没有 VCC**：DTS 里 `vdd_supply = rpm-regulator-ldob4`
-  （2.95 V、570 mA），这条 LDO 由 RPM 控制，而 RPM/GLINK 这条路径在本移植里一直
-  没打通。573/574 当年能读到 `OCR 0x7fffffff`，说明那时 LDO4 是开着的；
-- 先确认/打开 LDO4（RPM 请求或直接看 RPM 寄存器），再回到 CMD0/CMD1；
-- 在 VCC 确认之前，继续读 `RESPONSE0` 只会反复复位，先不碰它。
-
-## 2026-12-13 20:00—20:10：分频是唯一能稳定跑通的那一档
-
-| 版本 | 分频 | 其它 | 结果 |
-|---|---|---|---|
-| delay2 | 0x40 | 单周期 + 10 ms | ✅ `cp 0x46_00018000`（CMD Timeout） |
-| div2 | 0x10 / 0x20（同一次启动跑两轮） | — | ❌ 重启 |
-| div80 | 0x80 | 漏了 10 ms | ❌ 重启 |
-| div80b | 0x80 | 补回 10 ms | ❌ 重启 |
-
-结论：
-
-1. **只有 `div = 0x40` + 单命令周期 + CMD0 后 10 ms 这一组合能稳定返回**；
-2. 换分频（0x10/0x20/0x80）、或同一次启动跑两轮命令周期，都会让内核复位，
-   说明 SDCC1 在这颗 SoC 上对分频与"重复初始化"都比较敏感；
-3. 稳定基线给出的唯一硬事实仍是：**CMD0 完成、CMD1 `bit16 Timeout`（卡不应答）**。
-
-下一步（明天）：
-
-- 不再盲调分频。回到 DTS 里的 `vdd_supply = rpm-regulator-ldob4`（2.95 V / 570 mA）：
-  eMMC 的 VCC 走 RPM 控制的 LDO4，本移植里 RPM/GLINK 一直没打通，卡很可能根本没上电；
-- 可行的取证方式：在 Android 侧（root）触发一次 eMMC IO，同时读
-  `/sys/kernel/debug/mmc0/clock` 与 `/sys/kernel/debug/mmc0/ios`，确认工作电压/时钟，
-  再决定是先开 LDO4 还是先确认 CMD 线；
-- 在 VCC 确认之前，任何 CMD1 都会是 Timeout，这一层已经证到头了。
+- **A. 固件预读 + 内核读内存**（快、风险低）：让 UEFI 用 Block I/O 把 LBA0/LBA1 读到约定的物理地址，
+  内核用 `ml_io_map` 读同一块内存并校验 MBR/GPT。这不是"内核自己访问 eMMC"，但能把
+  MBR/GPT 数据通路验证掉，为后续块设备层提供真实数据。
+- **B. ADMA 描述符**（真正的内核直读）：需要把内核缓冲的 VA 转成 PA（arm64 侧 `pmap_kextract`
+  没有现成声明，需要找到等价接口），再写 `ADMA System Address (0x58)` + `Transfer Mode |= DMA`。
+  这是最终必须走的路，但要先解决 PA 转换。
