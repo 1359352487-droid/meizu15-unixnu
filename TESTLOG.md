@@ -6748,3 +6748,34 @@ SHA-256 `a81c50703c511a1b47f7fef0fd0e476d98a476e047faf95177f485ed37a32818`，
 
 判据：`cp` 高 32 位是 LBA0 首 4 字节（`EB3C90…` 之类），低 32 位是 LBA1 首 4 字节
 （GPT 头开头应为 `0x45464920` = "EFI "）。看到 `EFI ` 即证明 eMMC 内容已进入 XNU 内存。
+
+## 2026-12-14 00:50—01:52：固件改动不生效的根因——构建顺序里的循环依赖
+
+连续四版（588/589/591/592）改了 launcher 却看不到任何新输出，排查结论：
+
+```
+EDK 构建  ← 这一步才编译出 launcher.efi
+   ↓
+make-esp  ← 把 launcher.efi 放进 ESP（payload/unixnu-esp.img）
+   ↓
+FV 打包   ← 用 meizu15-local-payload.fdf.inc 里的 FILE FREEFORM 读取 ESP
+```
+
+`GenFds` 打包 FV 时读的是**上一轮**的 ESP，所以 FV 里的 launcher 永远落后一轮：
+
+- `.efi` 新（`MZ15PROBE entry`、`checkpoint=577`、`EMMC: staged` 都在）
+- ESP 新（挂载 ESP 逐文件核对过，`bootaa64.efi` 与 `EFI/UniXNU/launcher.efi` 都含标记）
+- **FV 里仍是旧 launcher** → 真机行为不变
+
+期间的其它修正（都保留）：
+
+| 问题 | 修法 |
+|---|---|
+| `Meizu15Launcher.inf` 缺 `gEfiBlockIoProtocolGuid` | `[Protocols]` 补上，否则链接报 undefined reference |
+| 覆盖 overlay 版 launcher 后 `Compromised Data` | overlay 版 `BootArgs` 是 `checkpoint=139` 且会传 `initrd`；改成 577 并停止传 initrd |
+| `ProbeEmmc` 从未执行 | 它被 `EmmcProbeRequested()` 门控；改为入口无条件调用 |
+| `LAUNCHER_BUILD` 缓存 | 构建前删除该目录 |
+| FV 缓存 | 每次构建 `rm -rf …/FV` |
+
+最终修法（`593-esp`）：**一次构建跑两轮 EDK** —— 第一轮编译出 launcher.efi，make-esp 打包进 ESP，
+第二轮让 GenFds 用新 ESP 重新生成 FV。镜像总耗时从 ~68 s 升到 113 s。
