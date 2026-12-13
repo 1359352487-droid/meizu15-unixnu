@@ -6746,3 +6746,28 @@ DARWINBOOT: sdc summary 9FE4 -> 9FE4 (readback 9FE4)
   没打通。573/574 当年能读到 `OCR 0x7fffffff`，说明那时 LDO4 是开着的；
 - 先确认/打开 LDO4（RPM 请求或直接看 RPM 寄存器），再回到 CMD0/CMD1；
 - 在 VCC 确认之前，继续读 `RESPONSE0` 只会反复复位，先不碰它。
+
+## 2026-12-13 20:00—20:10：分频是唯一能稳定跑通的那一档
+
+| 版本 | 分频 | 其它 | 结果 |
+|---|---|---|---|
+| delay2 | 0x40 | 单周期 + 10 ms | ✅ `cp 0x46_00018000`（CMD Timeout） |
+| div2 | 0x10 / 0x20（同一次启动跑两轮） | — | ❌ 重启 |
+| div80 | 0x80 | 漏了 10 ms | ❌ 重启 |
+| div80b | 0x80 | 补回 10 ms | ❌ 重启 |
+
+结论：
+
+1. **只有 `div = 0x40` + 单命令周期 + CMD0 后 10 ms 这一组合能稳定返回**；
+2. 换分频（0x10/0x20/0x80）、或同一次启动跑两轮命令周期，都会让内核复位，
+   说明 SDCC1 在这颗 SoC 上对分频与"重复初始化"都比较敏感；
+3. 稳定基线给出的唯一硬事实仍是：**CMD0 完成、CMD1 `bit16 Timeout`（卡不应答）**。
+
+下一步（明天）：
+
+- 不再盲调分频。回到 DTS 里的 `vdd_supply = rpm-regulator-ldob4`（2.95 V / 570 mA）：
+  eMMC 的 VCC 走 RPM 控制的 LDO4，本移植里 RPM/GLINK 一直没打通，卡很可能根本没上电；
+- 可行的取证方式：在 Android 侧（root）触发一次 eMMC IO，同时读
+  `/sys/kernel/debug/mmc0/clock` 与 `/sys/kernel/debug/mmc0/ios`，确认工作电压/时钟，
+  再决定是先开 LDO4 还是先确认 CMD 线；
+- 在 VCC 确认之前，任何 CMD1 都会是 Timeout，这一层已经证到头了。
