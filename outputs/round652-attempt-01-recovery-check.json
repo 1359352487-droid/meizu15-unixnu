@@ -1,0 +1,26 @@
+{
+  "attempt_number": 1,
+  "edk_files": {
+    "DarwinBootPkg/Driver/DarwinBoot.c": {
+      "actual_sha256": "29dd8041fb1484da64635938b91b892a0aee8827e851bf2aeca16e9fb5407ca2",
+      "expected_sha256": "29dd8041fb1484da64635938b91b892a0aee8827e851bf2aeca16e9fb5407ca2",
+      "restored": true
+    },
+    "Platform/Meizu/sdm660/Meizu15Launcher/Meizu15Launcher.c": {
+      "actual_sha256": "735fee61f8ecda3f4b1ca64fde88b166ccddf145a81e0c9e0e68733bea36380a",
+      "expected_sha256": "735fee61f8ecda3f4b1ca64fde88b166ccddf145a81e0c9e0e68733bea36380a",
+      "restored": true
+    },
+    "Platform/Meizu/sdm660/Meizu15Launcher/Meizu15Launcher.inf": {
+      "actual_sha256": "b3b99f05515677761b40d5013e5b72164f57a7583e57d65107861a72dd305ee8",
+      "expected_sha256": "b3b99f05515677761b40d5013e5b72164f57a7583e57d65107861a72dd305ee8",
+      "restored": true
+    }
+  },
+  "errors": [],
+  "esp_restored": true,
+  "esp_sha256_actual": "2c724f42f0d21619c332c3883f27ea6167db0105d753e6ea4f3b34357b9ec77c",
+  "esp_sha256_expected": "2c724f42f0d21619c332c3883f27ea6167db0105d753e6ea4f3b34357b9ec77c",
+  "note": "Preflight stopped before compilation. EDK source files and payload ESP match their pre-attempt SHA-256 values.",
+  "ok": true
+}

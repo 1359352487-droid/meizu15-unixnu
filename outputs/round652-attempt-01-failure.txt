@@ -1,0 +1,6 @@
+Round 652 attempt 1 failed before compilation during launcher-template preflight.
+The source template did not contain the runner-required checkpoint=577 rd=md0 anchor.
+No XNU/EDK compilation, image generation, or phone/device operation occurred.
+The three EDK overlay inputs and payload ESP were restored and verified against their pre-attempt SHA-256 values.
+Build end-space measurement was not captured by the pre-patch runner.
+Corrective action: restore the launcher template used for the confirmed 651 flow, then retry 652 with checkpoint=534 rd=md0 mz_boot_gic=1 and without mz_md0_poll.

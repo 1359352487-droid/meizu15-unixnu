@@ -204,7 +204,7 @@ loader_checkpoint(uint64_t n)
 \t}
 }
 """
-LOADER_CHECKPOINT_NEW = """void
+LOADER_CHECKPOINT_PREVIOUS = """void
 loader_checkpoint(uint64_t n)
 {
 \t/*
@@ -220,6 +220,11 @@ loader_checkpoint(uint64_t n)
 \t}
 }
 """
+LOADER_CHECKPOINT_SERIALIZED412 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_BEFORE440 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_BEFORE441 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397 || n == 440) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_BEFORE450 = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397 || n == 440 || n == 441) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
+LOADER_CHECKPOINT_NEW = 'void\nloader_checkpoint(uint64_t n)\n{\n\t/*\n\t * Say which probe this is, not only whether it is the one to stop at. The\n\t * log this writes is what the stub prints, so the trail survives a panic and\n\t * tells which probe was reached last.\n\t */\n\tloader_last_checkpoint = n;\n\tloader_log_number("cp ", n);\n\n\tif (loader_stub_slot[2] == n) {\n\t\tif (n == 412 || n == 397 || n == 440 || n == 441 || n == 450) {\n\t\t\tloader_log_number("rw0 ", loader_probe_values[0]);\n\t\t\tloader_log_number("rw1 ", loader_probe_values[1]);\n\t\t\tloader_log_number("rw2 ", loader_probe_values[2]);\n\t\t\tloader_log_number("rw3 ", loader_probe_values[3]);\n\t\t\tloader_log_number("rw4 ", loader_probe_values[4]);\n\t\t\tloader_log_number("rw5 ", loader_probe_values[5]);\n\t\t\tloader_log_number("rw6 ", loader_probe_values[6]);\n\t\t\tloader_log_number("rw7 ", loader_probe_values[7]);\n\t\t\tloader_log_number("rw8 ", loader_probe_values[8]);\n\t\t\tloader_log_number("rw9 ", loader_probe_values[9]);\n\t\t\tloader_log_number("rw10 ", loader_probe_values[10]);\n\t\t\tloader_log_number("rw11 ", loader_probe_values[11]);\n\t\t\tloader_log_number("rw12 ", loader_probe_values[12]);\n\t\t\tloader_log_number("rw13 ", loader_probe_values[13]);\n\t\t\tloader_log_number("rw14 ", loader_probe_values[14]);\n\t\t\tloader_log_number("rw15 ", loader_probe_values[15]);\n\t\t\tloader_log_number("rw16 ", loader_probe_values[16]);\n\t\t}\n\t\tloader_jump(2, n);\n\t}\n}\n'
 
 LOADER_HELPER_ANCHOR = ("/* Patched by the loader: { magic, PA of its return stub, "
                         "checkpoint to stop at, PA - VA }. See start.s. */\n")
@@ -227,7 +232,7 @@ LOADER_HELPER = """/* The number of the probe just reached, and of the last one 
 static uint64_t loader_last_checkpoint;
 /* Values a probe wants printed even though the tail keeps only the last
  * lines: loader_return() writes them after truncating, so they cannot scroll away. */
-uint64_t loader_probe_values[6];
+uint64_t loader_probe_values[17];
 
 /*
  * How much of the log the stub is asked to print. The console scrolls and the
@@ -588,6 +593,10 @@ def patch_loader_checkpoint(path):
     """Every probe reports itself, and the last one reached is repeated at the end."""
     text = path.read_text(encoding="utf-8")
     changed = False
+    if MEIZU_LOG_HELPER_PREVIOUS in text:
+        assert text.count(MEIZU_LOG_HELPER_PREVIOUS)==1
+        text=text.replace(MEIZU_LOG_HELPER_PREVIOUS,LOADER_HELPER,1)
+        changed=True
     if LOADER_HELPER not in text:
         if text.count(LOADER_HELPER_ANCHOR) != 1:
             raise SystemExit("%s: expected one slot comment, found %d"
@@ -596,10 +605,16 @@ def patch_loader_checkpoint(path):
         print("  added loader_log_number() / loader_last_checkpoint")
         changed = True
     if LOADER_CHECKPOINT_NEW not in text:
-        if text.count(LOADER_CHECKPOINT_OLD) != 1:
-            raise SystemExit("%s: expected the stock loader_checkpoint(), found %d"
-                             % (path, text.count(LOADER_CHECKPOINT_OLD)))
-        text = text.replace(LOADER_CHECKPOINT_OLD, LOADER_CHECKPOINT_NEW, 1)
+        anchor = (LOADER_CHECKPOINT_BEFORE450 if LOADER_CHECKPOINT_BEFORE450 in text
+                  else LOADER_CHECKPOINT_BEFORE441 if LOADER_CHECKPOINT_BEFORE441 in text
+                  else LOADER_CHECKPOINT_BEFORE440 if LOADER_CHECKPOINT_BEFORE440 in text
+                  else LOADER_CHECKPOINT_SERIALIZED412 if LOADER_CHECKPOINT_SERIALIZED412 in text
+                  else LOADER_CHECKPOINT_PREVIOUS if LOADER_CHECKPOINT_PREVIOUS in text
+                  else LOADER_CHECKPOINT_OLD)
+        if text.count(anchor) != 1:
+            raise SystemExit("%s: expected one stock/previous loader_checkpoint(), found %d"
+                             % (path, text.count(anchor)))
+        text = text.replace(anchor, LOADER_CHECKPOINT_NEW, 1)
         print("  loader_checkpoint -> logs every probe it passes")
         changed = True
     if LOADER_TAIL_NEW not in text:
@@ -648,17 +663,17 @@ def add_sp_measure(path):
 
 
 def add_secure_dt_reinit(path):
-    """Point SecureDT at the physmap alias once the physmap exists."""
-    text = path.read_text(encoding="utf-8")
-    if "SecureDTInit((void const *)((uintptr_t)args->deviceTreeP" in text:
-        print("  SecureDT reinit already present")
-        return False
-    if text.count(SECUREDT_ANCHOR) != 1:
-        raise SystemExit("%s: expected one PE_slide_devicetree block, found %d"
-                         % (path, text.count(SECUREDT_ANCHOR)))
-    path.write_text(text.replace(SECUREDT_ANCHOR, SECUREDT_PATCH, 1), encoding="utf-8")
-    print("  SecureDTInit() after PE_slide_devicetree()")
-    return True
+    """非监控构建也保持PE与SecureDT共享同一个物理映射根地址。"""
+    text=path.read_text(encoding='utf-8')
+    if SECUREDT_PATCH in text:return False
+    if MEIZU_SECUREDT_PREVIOUS in text:
+        assert text.count(MEIZU_SECUREDT_PREVIOUS)==1
+        text=text.replace(MEIZU_SECUREDT_PREVIOUS,SECUREDT_PATCH,1)
+    else:
+        assert text.count(SECUREDT_ANCHOR)==1
+        assert 'SecureDTInit((void const *)((uintptr_t)args->deviceTreeP' not in text
+        text=text.replace(SECUREDT_ANCHOR,SECUREDT_PATCH,1)
+    path.write_text(text,encoding='utf-8');return True
 
 
 # osfmk/arm/arm_init.c, the stretch between checkpoint 20 (PE_create_console) and
@@ -707,10 +722,17 @@ def add_arm_late2_probes(path):
         if replacement in text:
             print("  already present: checkpoints 38/39/36")
             continue
-        if text.count(needle) != 1:
+        if all("\tloader_checkpoint(%d);\n" % n in text for n in (38, 39, 36)):
+            print("  already present: checkpoints 38/39/36 (annotated form)")
+            continue
+        candidates = [needle]
+        if "PE_init_cpu();" in needle:
+            candidates.append(needle.replace("\n\tfiq_context_init", "\n\n\tfiq_context_init"))
+        matched = [c for c in candidates if text.count(c) == 1]
+        if not matched:
             raise SystemExit("%s: expected one PE_init_cpu/fiq_context pair, found %d"
                              % (path, text.count(needle)))
-        text = text.replace(needle, replacement, 1)
+        text = text.replace(matched[0], replacement, 1)
         print("  added checkpoints 38 (before PE_init_cpu), 39 (after it), 36 (after fiq_context_init)")
         changed = True
     for needle, number in ARM_LATE2_BEFORE:
@@ -813,12 +835,13 @@ PE_INIT_CPU_OLD = """\tloader_checkpoint(38);
 """
 PE_INIT_CPU_NEW = """\tloader_checkpoint(38);
 \t/*
-\t * PE_init_cpu() does not exist in the open source tree (pexpert/pexpert/arm64
-\t * carries headers only, and the symbol is stripped from the linked kernel),
-\t * and it is the one call between probes 38 and 39: the run stops there with
-\t * no panic text. Whatever it does on Apple silicon has no SDM660 equivalent,
-\t * so skip it and see how far the rest of arm_init() gets.
+\t * 2026-12-01: put the call back. The linked kernel does carry _PE_init_cpu and it
+\t * tail-branches into _pe_init_fiq -> _gic_v3_irq_cpu_init. Skipping it left the BSP
+\t * with no GIC CPU-interface or redistributor setup at all, so PPI 19 never became
+\t * pending: on the phone CPU0 (MPIDR 0x80000000) reported ICC_IGRPEN1=0, and forcing
+\t * IGRPEN1=1 still left ICC_HPPIR1=1023 while CNTV_CTL kept ISTATUS=1.
 \t */
+\tPE_init_cpu();
 \tloader_checkpoint(39);
 """
 
@@ -870,6 +893,9 @@ def add_machine_startup_probes(path):
     for needle, number, position in MACHINE_STARTUP_PROBES:
         if position == "after" and needle + "\tloader_checkpoint(%d);\n" % number in text:
             print("  already present: checkpoint %d" % number)
+            continue
+        if "\tloader_checkpoint(%d);\n" % number in text:
+            print("  already present: checkpoint %d (anchor rewritten)" % number)
             continue
         if position == "before" and "\tloader_checkpoint(%d);\n" % number + needle in text:
             print("  already present: checkpoint %d" % number)
@@ -1020,7 +1046,7 @@ def add_load_context_probes(path):
         text = text.replace("extern void loader_checkpoint(uint64_t n);\n",
                             "extern void loader_checkpoint(uint64_t n);\n"
                             "extern void loader_log_number(const char *prefix, uint64_t n);\n"
-                            "extern uint64_t loader_probe_values[6];\n", 1)
+                            "extern uint64_t loader_probe_values[17];\n", 1)
         print("  added extern loader_log_number() to startup.c")
         changed = True
 
@@ -1200,6 +1226,9 @@ def add_thread_tail_probes(path):
         if needle + "\tloader_checkpoint(%d);\n" % number in text:
             print("  already present: checkpoint %d" % number)
             continue
+        if "\tloader_checkpoint(%d);\n" % number in text:
+            print("  already present: checkpoint %d (anchor rewritten)" % number)
+            continue
         if text.count(needle) != 1:
             raise SystemExit("%s: expected one '%s', found %d"
                              % (path, needle.strip()[:46], text.count(needle)))
@@ -1237,14 +1266,8 @@ PE_IOKIT_IOLIB_ONLY = PE_IOKIT_CPU_ONLY.replace(
     "\tIOLibInit();\n"
     "\tloader_checkpoint(260);\n"
     "\tml_set_max_cpus(machine_info.max_cpus);\n", 1)
-PE_IOKIT_NEW = PE_IOKIT_IOLIB_ONLY.replace(
-    "\tloader_checkpoint(260);\n",
-    "\tloader_checkpoint(260);\n"
-    "\textern void OSlibkernInit(void);\n"
-    "\tloader_checkpoint(344);\n"
-    "\tOSlibkernInit();\n"
-    "\tloader_checkpoint(345);\n", 1)
-
+PE_IOKIT_PREVIOUS = '\t/*\n\t * Meizu supplies CPU topology before IOKit. Publish it through the normal\n\t * XNU handshake so mcache_init() and other ml_wait_max_cpus() callers\n\t * can proceed. The startup lock phase has already run here.\n\t */\n\t/* Restore the IOLib services normally initialized by InitIOKit(). */\n\textern void IOLibInit(void);\n\tloader_checkpoint(259);\n\tIOLibInit();\n\tloader_checkpoint(260);\n\textern void OSlibkernInit(void);\n\tloader_checkpoint(344);\n\tOSlibkernInit();\n\tloader_checkpoint(345);\n\tml_set_max_cpus(machine_info.max_cpus);\n\tloader_checkpoint(128);\n'
+PE_IOKIT_NEW = '\t/*\n\t * Meizu supplies CPU topology before IOKit. Publish it through the normal\n\t * XNU handshake so mcache_init() and other ml_wait_max_cpus() callers\n\t * can proceed. The startup lock phase has already run here.\n\t */\n\t/* Restore the IOLib services normally initialized by InitIOKit(). */\n\textern void IOLibInit(void);\n\tloader_checkpoint(259);\n\tIOLibInit();\n\tloader_checkpoint(260);\n\textern void OSlibkernInit(void);\n\tloader_checkpoint(344);\n\tOSlibkernInit();\n\tloader_checkpoint(345);\n\textern void meizu_init_device_tree_registry(void);\n\tmeizu_init_device_tree_registry();\n\tml_set_max_cpus(machine_info.max_cpus);\n\tloader_checkpoint(128);\n'
 
 def skip_pe_init_iokit(path):
     """Keep IOLib services and CPU notification in the non-Apple startup path."""
@@ -1252,7 +1275,7 @@ def skip_pe_init_iokit(path):
     if PE_IOKIT_NEW in text:
         print("  Meizu IOLib startup and CPU topology notification already present")
         return False
-    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED, PE_IOKIT_CPU_ONLY, PE_IOKIT_IOLIB_ONLY)
+    anchors = (PE_IOKIT_OLD, PE_IOKIT_SKIPPED, PE_IOKIT_CPU_ONLY, PE_IOKIT_IOLIB_ONLY, PE_IOKIT_PREVIOUS)
     if sum(text.count(anchor) for anchor in anchors) != 1:
         raise SystemExit("%s: expected one PE_init_iokit/128 block" % path)
     anchor = next(anchor for anchor in anchors if anchor in text)
@@ -1377,6 +1400,71 @@ EARLY_BOOT_BEFORE = [
 EARLY_BOOT_EXPECTED = (130, 131, 132, 133, 134, 135, 136, 137, 138, 139)
 
 
+MEIZU_EMMC_EARLY_DECL = ('extern void meizu_emmc_clock400k_probe(void);\n'
+                         'extern uint64_t loader_stub_slot[4];\n'
+                         'extern void loader_log_number(const char *prefix, uint64_t n);\n')
+MEIZU_EMMC_EARLY_CALL = (
+    '\tloader_log_number("slot2 ", loader_stub_slot[2]);\n'
+    '\tif (loader_stub_slot[2] == 577) meizu_emmc_clock400k_probe();\n')
+# 三个插入点都早于 bsd_init()：machine_startup 的 kernel_bootstrap() 之前（74）、
+# kernel_bootstrap_thread 的 early_random 之后（127）、spllo() 之前（130）。
+# 真机 577f/577h 的 last cp 是 526，而 bsd_autoconf() 的 175 之后没有任何探针日志，
+# 说明内核在 bsd_init() 之前就卡在 GenericARMCPU::run()；探针自带的 attempted
+# 原子标志保证无论哪一处先到都只执行一次，其余插入点只做一次判空返回。
+MEIZU_EMMC_EARLY_ANCHORS = {
+    # 74（machine_startup）太早：pmap 之外的中断/异常向量还没建立，
+    # 真机 578-local8 在这次插入点上直接卡死不打印。只留 kernel_bootstrap_thread 里的两处。
+    'osfmk/kern/startup.c': ('\tloader_checkpoint(127);\n',
+                             '\t(void) spllo();         /* Allow interruptions */\n'),
+}
+
+
+def add_meizu_emmc_early_call(path):
+    """578：把 577 eMMC 探针提前到 bsd_init() 之前的所有可达点。
+
+    2026-12-12 真机证据（MVIMG_20261210_012505/020807）：面板 ret 1 reason 0、
+    last cp 526，日志尾巴反复 cpu_signal failed in DebuggerXCallEnter；而
+    bsd_autoconf() 的 175 与紧随其后的原探针调用没有留下任何 rpm/pin/core/
+    reset/clock/sd 行。结论是内核在 bsd_init() 之前就卡在
+    GenericARMCPU::run() 的 processor_start()。因此把调用点提前到三个更早、
+    都可达的位置；探针自身的 attempted 原子标志保证只真正执行一次。
+
+    幂等：重复运行时只打印 already present。
+    """
+    text = path.read_text(encoding="utf-8")
+    changed = False
+    name = path.name
+    anchors = None
+    for suffix, points in MEIZU_EMMC_EARLY_ANCHORS.items():
+        if str(path).endswith(suffix):
+            anchors = points
+    if anchors is None:
+        raise SystemExit("%s: no anchor set for this file" % path)
+    if "extern void meizu_emmc_clock400k_probe(void);" not in text:
+        decl_anchor = "extern void loader_checkpoint(uint64_t n);\n"
+        if text.count(decl_anchor) == 1:
+            text = text.replace(decl_anchor, decl_anchor + MEIZU_EMMC_EARLY_DECL, 1)
+        elif MACHINE_STARTUP_EXTERN_ANCHOR in text:
+            text = text.replace(MACHINE_STARTUP_EXTERN_ANCHOR,
+                                MACHINE_STARTUP_EXTERN_ANCHOR + MEIZU_EMMC_EARLY_DECL, 1)
+        else:
+            raise SystemExit("%s: no extern anchor" % path)
+        changed = True
+    for anchor in anchors:
+        if anchor + MEIZU_EMMC_EARLY_CALL in text:
+            print("  already present: eMMC 577 probe after %s" % anchor.strip()[:46])
+            continue
+        if text.count(anchor) != 1:
+            raise SystemExit("%s: expected one '%s', found %d"
+                             % (path, anchor.strip()[:46], text.count(anchor)))
+        text = text.replace(anchor, anchor + MEIZU_EMMC_EARLY_CALL, 1)
+        print("  added Meizu eMMC 577 probe after %s" % anchor.strip()[:46])
+        changed = True
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    return changed
+
+
 def add_early_boot_probes(path):
     """Probes 130-139 from spllo() to bsd_init()."""
     text = path.read_text(encoding="utf-8")
@@ -1384,6 +1472,9 @@ def add_early_boot_probes(path):
     for needle, number in EARLY_BOOT_PROBES:
         if needle + "\tloader_checkpoint(%d);\n" % number in text:
             print("  already present: checkpoint %d" % number)
+            continue
+        if "\tloader_checkpoint(%d);\n" % number in text:
+            print("  already present: checkpoint %d (anchor rewritten)" % number)
             continue
         if text.count(needle) != 1:
             raise SystemExit("%s: expected one '%s', found %d"
@@ -1489,6 +1580,9 @@ def add_prot_finalize_probes(path):
         print("  added loader_checkpoint(140) at arm_vm_prot_finalize entry")
         changed = True
     for needle, number in PROT_FINALIZE_PROBES:
+        if "\tloader_checkpoint(%d);\n" % number in text:
+            print("  already present: checkpoint %d (anchor rewritten)" % number)
+            continue
         if needle + "\tloader_checkpoint(%d);\n" % number in text:
             print("  already present: checkpoint %d" % number)
             continue
@@ -1652,31 +1746,28 @@ BSD_AUTOCONF_STOPS = [
 #   pseudo-device initializers, IOKitBSDInit, dtrace_postinit, ... , inittodr,
 #   checkpoint(149), ... VFS_ROOT ..., checkpoint(151), vfs_mountroot
 #
-# bsd_autoconf() is inlined into that stream. The pre-skip image calls kminit()
-# immediately before 175; the post-skip image still contains 175. kminit()
-# loads kernel modules, and the mockfs test root does not need any.
-def skip_kminit(path):
-    """Leave kminit() out of bsd_init()."""
-    text = path.read_text(encoding="utf-8")
-    if "meizu15: kminit() never returns" in text:
-        print("  kminit already skipped")
-        return False
-    old = "\tkminit();\n"
-    if text.count(old) != 1:
-        print("  kminit skip: anchor found %d time(s), left alone" % text.count(old))
-        return False
-    new = """\t/*
-\t * meizu15: kminit() never returns here.
-\t *
-\t * The call map puts kminit() immediately before checkpoint 175.
-\t * Keeping the probe lets us test whether bypassing the module loader
-\t * advances this mockfs bring-up.
-\t */
-\t/* kminit(); */
+# kminit在ARM实现中分配默认控制台tty，并非模块加载器。
+# 恢复原始调用；早期未返回的历史观察不能作为永久跳过初始化的依据。
+def restore_meizu_kminit(path):
+    """恢复唯一的原生kminit调用，保留既有175返回后检查点。"""
+    text=path.read_text(encoding='utf-8')
+    legacy="""	/*
+	 * meizu15: kminit() never returns here.
+	 *
+	 * The call map puts kminit() immediately before checkpoint 175.
+	 * Keeping the probe lets us test whether bypassing the module loader
+	 * advances this mockfs bring-up.
+	 */
+	/* kminit(); */
 """
-    path.write_text(text.replace(old, new, 1), encoding="utf-8")
-    print("  kminit() skipped in bsd_init()")
-    return True
+    call='\tkminit();\n'
+    if legacy in text:
+        assert text.count(legacy)==1 and text.count(call)==0
+        text=text.replace(legacy,call,1)
+        path.write_text(text,encoding='utf-8')
+        return True
+    assert text.count(call)==1,'必须保留唯一的原生kminit调用，不接受未知替代实现'
+    return False
 
 
 def add_bsd_autoconf_stops(path):
@@ -1795,7 +1886,7 @@ def add_vfsinit_probes(path):
             last += 1
         lines.insert(last + 1,
                      "\nextern void loader_checkpoint(uint64_t n);\n"
-                     "extern uint64_t loader_probe_values[6];\n\n")
+                     "extern uint64_t loader_probe_values[17];\n\n")
         text = "".join(lines)
         print("  added extern loader_checkpoint()/loader_probe_values to vfs_init.c")
         changed = True
@@ -2441,6 +2532,1052 @@ def skip_kperf_init_early(path):
     return True
 
 
+# 2026-12-01: real hardware hit 149, but the 151 request produced no returned
+# result. Keep root discovery behavior intact and trace its prerequisites.
+IOFIND_ROOT_STOPS = (
+    (379, 'matching = IOService::serviceMatching(gIOResourcesKey);', 'before'),
+    (380, 'matching = IOService::serviceMatching(gIOResourcesKey);', 'after'),
+    (381, 'matching->setObject(gIOResourceMatchedKey, gIOBSDKey);', 'after'),
+    (382, 'if ((service = IOService::waitForMatchingService(matching,', 'before'),
+    (383, 'matching->release();', 'before'),
+    (384, 'matching->release();', 'after'),
+    (385, 'str = OSDataAllocation<char>( kMaxPathBuf + kMaxBootVar, OSAllocateMemory );', 'before'),
+    (386, 'str = OSDataAllocation<char>( kMaxPathBuf + kMaxBootVar, OSAllocateMemory );', 'after'),
+    (387, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen", gIODTPlane ))) {', 'before'),
+    (388, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen", gIODTPlane ))) {', 'after'),
+    (389, 'di_root_ramfile(regEntry);', 'after'),
+    (390, 'if (!didRam) {', 'before'),
+    (391, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen/memory-map", gIODTPlane ))) {', 'before'),
+    (392, 'if ((regEntry = IORegistryEntry::fromPath( "/chosen/memory-map", gIODTPlane ))) {', 'after'),
+    (393, 'data = (OSData *)regEntry->getProperty("RAMDisk");', 'after'),
+    (394, '(void)mdevadd(-1, ml_static_ptovirt(ramdParms[0]) >> 12, (unsigned int) (ramdParms[1] >> 12), 0);        /* Initialize it and pass back the device number */', 'before'),
+    (395, '(void)mdevadd(-1, ml_static_ptovirt(ramdParms[0]) >> 12, (unsigned int) (ramdParms[1] >> 12), 0);        /* Initialize it and pass back the device number */', 'after'),
+    (396, '*root = mdevlookup(xchar);', 'before'),
+    (397, '*root = mdevlookup(xchar);', 'after'),
+    (398, 'goto iofrootx;', 'before'),
+    (399, 'IOService::setRootMedia(service);', 'before'),
+    (400, 'return kIOReturnSuccess;', 'before'),
+)
+
+
+
+MEIZU_MDEV_READBACK = 'if (loader_stub_slot[2] == 397) {\n\tfor (unsigned i = 0; i < 17; i++) loader_probe_values[i] = 0;\n\tloader_probe_values[0] = (uint32_t)*root;\n\tloader_probe_values[1] = (uint32_t)xchar;\n\tloader_probe_values[2] = didRam;\n\tloader_probe_values[14] = (uintptr_t)gIODTPlane;\n\tloader_probe_values[15] = ((uint64_t)(uint8_t)rdBootVar[0]) |\n\t    ((uint64_t)(uint8_t)rdBootVar[1] << 8) |\n\t    ((uint64_t)(uint8_t)rdBootVar[2] << 16) |\n\t    ((uint64_t)(uint8_t)rdBootVar[3] << 24);\n\tloader_probe_values[16] = (uint32_t)mdevlookup(0);\n\tif (gIODTPlane) {\n\t\tIORegistryEntry *chosen = IORegistryEntry::fromPath("/chosen", gIODTPlane);\n\t\tloader_probe_values[3] = chosen != NULL;\n\t\tOSSafeReleaseNULL(chosen);\n\t\tIORegistryEntry *map = IORegistryEntry::fromPath("/chosen/memory-map", gIODTPlane);\n\t\tloader_probe_values[4] = map != NULL;\n\t\tif (map) {\n\t\t\tOSData *disk = OSDynamicCast(OSData, map->getProperty("RAMDisk"));\n\t\t\tloader_probe_values[5] = disk != NULL;\n\t\t\tif (disk) {\n\t\t\t\tloader_probe_values[6] = disk->getLength();\n\t\t\t\tif (disk->getLength() == 16) {\n\t\t\t\t\tuint64_t range[2];\n\t\t\t\t\tbcopy(disk->getBytesNoCopy(), range, sizeof(range));\n\t\t\t\t\tloader_probe_values[7] = range[0];\n\t\t\t\t\tloader_probe_values[8] = range[1];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tOSSafeReleaseNULL(map);\n\t}\n\tDTEntry raw = NULL;\n\tvoid const *property = NULL;\n\tunsigned length = 0;\n\tint lookup = SecureDTLookupEntry(NULL, "/chosen/memory-map", &raw);\n\tloader_probe_values[9] = (uint32_t)lookup;\n\tloader_probe_values[10] = UINT32_MAX;\n\tif (lookup == kSuccess) {\n\t\tint status = SecureDTGetProperty(raw, "RAMDisk", &property, &length);\n\t\tloader_probe_values[10] = (uint32_t)status;\n\t\tloader_probe_values[11] = length;\n\t\tif (status == kSuccess && property && length == 16) {\n\t\t\tuint64_t range[2];\n\t\t\tbcopy(property, range, sizeof(range));\n\t\t\tloader_probe_values[12] = range[0];\n\t\t\tloader_probe_values[13] = range[1];\n\t\t}\n\t}\n}\n'
+
+def mdev_probe_text(number, indent):
+    probe=indent+'loader_checkpoint(%d);\n'%number
+    if number!=397:return probe
+    return ''.join(indent+line+'\n' for line in MEIZU_MDEV_READBACK.splitlines())+probe
+
+
+def add_iofind_root_stops(path):
+    """Add diagnostic calls only; reject missing, duplicate or displaced anchors."""
+    text = path.read_text(encoding="utf-8")
+    signature = '\nIOFindBSDRoot( char * rootName, unsigned int rootNameSize,\n'
+    before, found, tail = text.partition(signature)
+    body, closing, after = tail.partition('\n}\n')
+    if not found or not closing or signature in after:
+        raise SystemExit('%s: expected one IOFindBSDRoot body' % path)
+    # partition removes the newline before the closing brace. Retain it while
+    # matching the last return statement, then restore the original boundary.
+    body += '\n'
+    for number, fragment, where in IOFIND_ROOT_STOPS:
+        lines = [line for line in body.splitlines(keepends=True) if fragment in line]
+        if len(lines) != 1 or not lines[0].endswith('\n'):
+            raise SystemExit('%s: expected one root probe %d anchor, got %d'
+                             % (path, number, len(lines)))
+        line = lines[0]
+        indent = line[:len(line) - len(line.lstrip())]
+        # An "after" probe on an opening if belongs inside that conditional.
+        if where == 'after' and line.rstrip().endswith('{'):
+            indent += '\t'
+        probe = mdev_probe_text(number, indent)
+        if number == 397 and probe not in body:
+            simple = indent + 'loader_checkpoint(397);\n'
+            if body.count(simple) == 1: body = body.replace(simple, probe, 1)
+        expected = probe + line if where == 'before' else line + probe
+        marker = 'loader_checkpoint(%d);' % number
+        if marker in body:
+            if body.count(marker) != 1 or expected not in body:
+                raise SystemExit('%s: displaced/duplicate root probe %d' % (path, number))
+            continue
+        body = body.replace(line, expected, 1)
+    declaration = 'extern "C" void loader_checkpoint(uint64_t n);\n'
+    if declaration not in before:
+        include = '#include <IOKit/IOBSD.h>\n'
+        if before.count(include) != 1:
+            raise SystemExit('%s: expected one IOBSD include' % path)
+        before = before.replace(include, include + '\n' + declaration, 1)
+    declaration='extern "C" uint64_t loader_probe_values[17];\nextern "C" uint64_t loader_stub_slot[4];\n'
+    if declaration not in before:
+        mark='extern "C" void loader_checkpoint(uint64_t n);\n'
+        assert before.count(mark)==1;before=before.replace(mark,mark+declaration,1)
+    include='#include <pexpert/device_tree.h>\n'
+    if include not in before:
+        mark='#include <pexpert/pexpert.h>\n'
+        assert before.count(mark)==1;before=before.replace(mark,mark+include,1)
+    updated = before + signature + body[:-1] + closing + after
+    if updated == text:
+        return False
+    path.write_text(updated, encoding='utf-8')
+    print('  added IOFindBSDRoot probes 379-400 (behavior preserved)')
+    return True
+
+
+# Trace only the IOBSD-resource wait used by IOFindBSDRoot. Other matching
+# users do not acquire these diagnostic stops.
+ROOT_WAIT_STOPS = (
+    (401, 'if (!matching) {', 'before'),
+    (402, 'if (checkInToken) {', 'before'),
+    (403, 'LOCKWRITENOTIFY();', 'before'),
+    (404, 'LOCKWRITENOTIFY();', 'after'),
+    (405, 'result = (IOService *) copyExistingServices( matching,', 'before'),
+    (406, 'kIOServiceMatchedState, kIONotifyOnce );', 'after'),
+    (407, 'notify = IOService::setNotification( gIOMatchedNotification, matching,', 'before'),
+    (408, '&result, priority );', 'after'),
+    (409, 'nanoseconds_to_absolutetime(timeout, &deadline);', 'before'),
+    (410, 'nanoseconds_to_absolutetime(timeout, &deadline);', 'after'),
+    (411, 'clock_absolutetime_interval_to_deadline(deadline, &deadline);', 'after'),
+    (412, 'SLEEPNOTIFYTO(&result, deadline);', 'before'),
+    (413, 'SLEEPNOTIFYTO(&result, deadline);', 'after'),
+    (414, 'UNLOCKNOTIFY();', 'before'),
+    (415, 'UNLOCKNOTIFY();', 'after'),
+    (416, 'if (notify) {', 'before'),
+    (417, 'notify->remove(); // dequeues', 'before'),
+    (418, 'notify->remove(); // dequeues', 'after'),
+    (419, 'return result;', 'before'),
+)
+ROOT_WAIT_SCOPE = (
+    '\tconst bool meizuRootWait = matching && gIOResourceMatchedKey && gIOBSDKey &&\n'
+    '\t    (matching->getObject(gIOResourceMatchedKey) == gIOBSDKey);\n\n'
+)
+
+
+def root_wait_probe_text(number, indent):
+    return delivery_wait_probe(number, indent)
+
+
+def add_root_wait_stops(path):
+    text = path.read_text(encoding='utf-8')
+    signature = '\nIOService::waitForMatchingServiceWithToken( OSDictionary * matching,\n'
+    before, found, tail = text.partition(signature)
+    body, closing, after = tail.partition('\n}\n')
+    if not found or not closing or signature in after:
+        raise SystemExit('%s: expected one waitForMatchingServiceWithToken body' % path)
+    body += '\n'
+    anchor = '\tif (!matching) {\n'
+    if ROOT_WAIT_SCOPE not in body:
+        if body.count(anchor) != 1:
+            raise SystemExit('%s: ambiguous root-wait scope anchor' % path)
+        body = body.replace(anchor, ROOT_WAIT_SCOPE + anchor, 1)
+    for number, fragment, where in ROOT_WAIT_STOPS:
+        # checkInToken occurs both at setup and cleanup. Match setup exactly.
+        lines = [line for line in body.splitlines(True) if fragment in line]
+        if len(lines) != 1 or not lines[0].endswith('\n'):
+            raise SystemExit('%s: expected one wait probe %d anchor, got %d'
+                             % (path, number, len(lines)))
+        line = lines[0]
+        indent = line[:len(line)-len(line.lstrip())]
+        probe = root_wait_probe_text(number, indent)
+        expected = probe + line if where == 'before' else line + probe
+        marker = 'loader_checkpoint(%d);' % number
+        if marker in body:
+            if body.count(marker) != 1 or expected not in body:
+                raise SystemExit('%s: displaced/duplicate wait probe %d' % (path, number))
+            continue
+        body = body.replace(line, expected, 1)
+    declarations = ('extern "C" void loader_checkpoint(uint64_t n);\n'
+                    'extern "C" uint64_t loader_probe_values[17];\n'
+                    'extern "C" uint64_t loader_stub_slot[4];\n'
+                    'extern "C" void meizu_gic_delivery_snapshot(uint64_t *values);\n')
+    if declarations not in before:
+        include = '#include <IOKit/IOService.h>\n'
+        if before.count(include) != 1:
+            raise SystemExit('%s: expected one IOService include' % path)
+        before = before.replace(include, include + '\n' + declarations, 1)
+    updated = before + signature + body[:-1] + closing + after
+    if updated == text:
+        return False
+    path.write_text(updated, encoding='utf-8')
+    print('  added scoped root-wait probes 401-419 and pre-sleep snapshot')
+    return True
+
+
+MEIZU_VTIMER_OLD = '#define GIC_INTID_VTIMER        27          /* EL1 virtual timer PPI */\n'
+MEIZU_VTIMER_NEW = ('#include "sdm660_irq_config.h"\n'
+                    '#define GIC_INTID_VTIMER SDM660_EL1_VTIMER_INTID\n')
+
+
+def configure_meizu_vtimer(path):
+    """Select the board timer route for init, dispatch and shutdown together."""
+    text=path.read_text(encoding='utf-8')
+    if text.count('#define GIC_INTID_VTIMER') != 1:
+        raise SystemExit('%s: expected exactly one virtual timer route definition' % path)
+    original = text
+    if MEIZU_VTIMER_NEW not in text:
+        if text.count(MEIZU_VTIMER_OLD) != 1:
+            raise SystemExit('%s: expected pinned generic INTID27 before applying Meizu routing' % path)
+        text = text.replace(MEIZU_VTIMER_OLD,MEIZU_VTIMER_NEW,1)
+    # The actual packaged Meizu ADT names this controller /arm-io/intc.
+    old_lookup = 'SecureDTLookupEntry(NULL, "/arm-io/gic", &entry)'
+    new_lookup = 'SecureDTLookupEntry(NULL, "/arm-io/intc", &entry)'
+    if new_lookup not in text:
+        if text.count(old_lookup) != 1:
+            raise SystemExit('%s: expected one pinned GIC DT lookup' % path)
+        text = text.replace(old_lookup,new_lookup,1)
+    if text.count(new_lookup) != 1 or old_lookup in text:
+        raise SystemExit('%s: ambiguous Meizu GIC DT lookup' % path)
+    text = text.replace('gic: no usable /arm-io/gic node', 'gic: no usable /arm-io/intc node')
+    if text == original:
+        return False
+    path.write_text(text,encoding='utf-8')
+    print('  selected Meizu EL1 virtual timer INTID19 from the board header')
+    return True
+
+
+MEIZU_GIC_COUNTERS = ('static uint64_t meizu_irq_entries[MAX_CPUS];\n'
+                      'static uint64_t meizu_timer_entries[MAX_CPUS];\n')
+MEIZU_GIC_SNAPSHOT = '/* Read-only init/late observations for the distributor-before-PPI candidate. */\nvoid\nmeizu_gic_delivery_snapshot(uint64_t *values)\n{\n\tint cpu = cpu_number();\n\tvm_offset_t gicr = gicr_cpu_base[cpu];\n\tfor (int i = 0; i < 6; i++) values[6+i] = meizu_order_readback[cpu][i];\n\tif (!gicr || !gicd_base) {\n\t\tfor (int i = 12; i < 17; i++) values[i] = UINT64_MAX;\n\t\treturn;\n\t}\n\tvalues[12] = gic_read32(gicr + GICR_ISENABLER0);\n\tvalues[13] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n\tvalues[14] = gic_read32(gicr + GICR_SGI_BASE + 0x0200);\n\tvalues[15] = gic_read32(gicr); /* GICR_CTLR */\n\tvalues[16] = gic_read32(gicd_base + GICD_CTLR);\n}\n'
+
+
+def add_meizu_delivery_diagnostics(path):
+    text=path.read_text(encoding='utf-8')
+    original=text
+    anchor='static uint64_t gic_active_iar[MAX_CPUS];\n'
+    initial_array = 'static uint64_t meizu_init_readback[MAX_CPUS][4];\n'
+    if initial_array not in text:
+        if text.count(anchor) != 1: raise SystemExit('Missing GIC active array')
+        text = text.replace(anchor, anchor + initial_array, 1)
+    if MEIZU_GIC_COUNTERS not in text:
+        if text.count(anchor)!=1:raise SystemExit('Expected one GIC active array')
+        text=text.replace(anchor,anchor+MEIZU_GIC_COUNTERS,1)
+    signature='\ngic_irq_handler(__unused void *target, __unused void *refCon, __unused void *nub, __unused int source)\n{\n'
+    before,found,tail=text.partition(signature)
+    body,closing,after=tail.partition('\n}\n')
+    if not found or not closing:raise SystemExit('Missing IRQ handler body')
+    anchor='\tint cpu = cpu_number();\n'
+    probe='\tos_atomic_inc(&meizu_irq_entries[cpu], relaxed);\n'
+    if probe not in body:
+        if body.count(anchor)!=1:raise SystemExit('Ambiguous IRQ CPU anchor')
+        body=body.replace(anchor,anchor+probe,1)
+    anchor='\t\tif (intid == GIC_INTID_VTIMER) {\n'
+    probe='\t\t\tos_atomic_inc(&meizu_timer_entries[cpu], relaxed);\n'
+    if probe not in body:
+        if body.count(anchor)!=1:raise SystemExit('Ambiguous timer branch')
+        body=body.replace(anchor,anchor+probe,1)
+    text=before+signature+body+closing+after
+    init_anchor = '\tml_install_interrupt_handler(NULL, 0, NULL, gic_irq_handler, NULL);\n'
+    readback = ('\t__asm__ volatile("dsb sy" ::: "memory");\n'
+                '\tmeizu_init_readback[cpu][0] = gic_read32(gicr + GICR_ISENABLER0);\n'
+                '\tmeizu_init_readback[cpu][1] = gic_read32(gicr + GICR_IGROUPR0);\n'
+                '\tmeizu_init_readback[cpu][2] = gic_read32(gicd_base + GICD_CTLR);\n'
+                '\tmeizu_init_readback[cpu][3] = __builtin_arm_rsr64("ICC_PMR_EL1");\n')
+    if readback not in text:
+        if text.count(init_anchor) != 1: raise SystemExit('Missing GIC init readback anchor')
+        text = text.replace(init_anchor, readback + init_anchor, 1)
+    if MEIZU_GIC_SNAPSHOT not in text:
+        anchor='\n#endif /* GENERIC_GIC_V3_IRQ */'
+        if text.count(anchor)!=1:raise SystemExit('Ambiguous GIC conditional end')
+        text=text.replace(anchor,'\n'+MEIZU_GIC_SNAPSHOT+anchor,1)
+    if text==original:return False
+    path.write_text(text,encoding='utf-8')
+    print('  added per-CPU IRQ/timer entry counters and read-only GIC snapshot')
+    return True
+
+
+def delivery_wait_probe(number,indent):
+    if number!=412:return indent+'if (meizuRootWait) loader_checkpoint(%d);\n'%number
+    lines=[indent+'if (meizuRootWait) {\n',
+           indent+'\t/* Only the requested diagnostic stops here; real sleep stays passive. */\n',
+           indent+'\tif (loader_stub_slot[2] == 412) {\n']
+    for index,value in enumerate(('__builtin_arm_rsr64("DAIF")','mach_absolute_time()',
+                                   'deadline','timeout','__builtin_arm_rsr64("CNTV_CTL_EL0")')):
+        lines.append(indent+'\t\tloader_probe_values[%d] = %s;\n'%(index,value))
+    lines.extend([
+        indent+'\t\tuint64_t until = 0;\n',
+        indent+'\t\tnanoseconds_to_absolutetime(150000000ULL, &until);\n',
+        indent+'\t\tuntil += loader_probe_values[1];\n',
+        indent+'\t\tfor (uint32_t tries = 0; tries < 100000000U && mach_absolute_time() < until; ++tries) {\n',
+        indent+'\t\t\t__asm__ volatile("yield" ::: "memory");\n',
+        indent+'\t\t}\n',
+        indent+'\t\tloader_probe_values[5] = __builtin_arm_rsr64("CNTV_CTL_EL0");\n',
+        indent+'\t\tmeizu_gic_delivery_snapshot(loader_probe_values);\n',
+        indent+'\t}\n',
+        indent+'\tloader_checkpoint(412);\n',
+        indent+'}\n'])
+    return ''.join(lines)
+
+
+
+def correct_meizu_gicd_group_enable(path):
+    text=path.read_text(encoding='utf-8')
+    old='#define GICD_CTLR_ENABLE_G1NS   (1u << 1)\n'
+    new=('#define GICD_CTLR_ENABLE_G1NS   ((1u << 0) | (1u << 1))\n'
+         '/* Linux-compatible mask for both affinity modes: bit0 is RES0 in the NS view when ARE_NS=1; bit1 is then the active alias. */\n')
+    if new in text:return False
+    if text.count(old)!=1:raise SystemExit('Expected pinned GICD group-enable definition')
+    text=text.replace(old,new,1)
+    path.write_text(text,encoding='utf-8')
+    print('  enabled both non-secure GICD Group1 controls (bits0 and1)')
+    return True
+
+
+
+def order_meizu_gic_init(path):
+    text=path.read_text(encoding='utf-8')
+    array='static uint64_t meizu_order_readback[MAX_CPUS][6];\n'
+    if array in text:return False
+    block='\t/* Distributor: affinity routing, Group 1 enabled (normally already so) */\n\tuint32_t ctlr = gic_read32(gicd_base + GICD_CTLR);\n\tif ((ctlr & (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) != (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) {\n\t\tgic_write32(gicd_base + GICD_CTLR, ctlr | GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS);\n\t\twhile (gic_read32(gicd_base + GICD_CTLR) & GICD_CTLR_RWP) {\n\t\t\t/* wait for the write to take effect */\n\t\t}\n\t}\n'
+    assert text.count(block)==1
+    text=text.replace(block,'',1)
+    anchor='static uint64_t meizu_init_readback[MAX_CPUS][4];\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,anchor+array,1)
+    anchor='\t/* System-register CPU interface */\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,'\t/* Enable distributor before touching the per-CPU GICR configuration. */\n\tmeizu_order_readback[cpu][0] = gic_read32(gicd_base + GICD_CTLR);\n\t/* Distributor: affinity routing, Group 1 enabled (normally already so) */\n\tuint32_t ctlr = gic_read32(gicd_base + GICD_CTLR);\n\tif ((ctlr & (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) != (GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS)) {\n\t\tgic_write32(gicd_base + GICD_CTLR, ctlr | GICD_CTLR_ENABLE_G1NS | GICD_CTLR_ARE_NS);\n\t\twhile (gic_read32(gicd_base + GICD_CTLR) & GICD_CTLR_RWP) {\n\t\t\t/* wait for the write to take effect */\n\t\t}\n\t}\n\n\t__asm__ volatile("dsb sy" ::: "memory");\n\tmeizu_order_readback[cpu][1] = gic_read32(gicd_base + GICD_CTLR);\n\n'+anchor,1)
+    anchor='\t/* Virtual timer PPI (and those): Group 1 (IRQ), default priority, enabled */\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,'\tmeizu_order_readback[cpu][2] = gic_read32(gicr + GICR_ISENABLER0);\n\tmeizu_order_readback[cpu][4] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n'+anchor,1)
+    anchor='\tgic_write32(gicr + GICR_ISENABLER0, mine);\n'
+    assert text.count(anchor)==1;text=text.replace(anchor,anchor+'\t__asm__ volatile("dsb sy" ::: "memory");\n\tmeizu_order_readback[cpu][3] = gic_read32(gicr + GICR_ISENABLER0);\n\tmeizu_order_readback[cpu][5] = *(volatile uint8_t *)(gicr + GICR_IPRIORITYR(GIC_INTID_VTIMER));\n',1)
+    path.write_text(text,encoding='utf-8')
+    return True
+
+
+
+MEIZU_IODT_IMPORT = '/* The Meizu boot path initializes IOLib and the C++ runtime independently of\n * the platform expert. Import the loader tree using the native registry code\n * before BSD root selection; do not manufacture a memory device here. */\nextern "C" void loader_checkpoint(uint64_t);\nextern "C" void\nmeizu_init_device_tree_registry(void)\n{\n\tif (gIODTPlane) return;\n\tif (!IORegistryEntry::getRegistryRoot()) {\n\t\tpanic("meizu: device-tree import requires the initialized IORegistry root");\n\t}\n\tDTEntry root = NULL;\n\tif (SecureDTLookupEntry(NULL, "/", &root) != kSuccess || !root) {\n\t\tpanic("meizu: no raw device tree for IORegistry import");\n\t}\n\tloader_checkpoint(420);\n\tIORegistryEntry *imported = IODeviceTreeAlloc((void *)root);\n\tloader_checkpoint(421);\n\tif (!imported || !gIODTPlane) {\n\t\tpanic("meizu: native device-tree registry import failed");\n\t}\n\t/* IODeviceTreeAlloc returns a non-owned registry entry; do not release it. */\n}\n'
+
+def restore_meizu_iodt_import(path):
+    text=path.read_text(encoding='utf-8')
+    if MEIZU_IODT_IMPORT in text:return False
+    assert 'meizu_init_device_tree_registry' not in text
+    assert text.count('IODeviceTreeAlloc( void * dtTop )')==1
+    path.write_text(text+'\n'+MEIZU_IODT_IMPORT,encoding='utf-8')
+    return True
+
+
+
+MEIZU_IODT_STOPS = [(422, 'gIODTPlane = IORegistryEntry::makePlane( kIODeviceTreePlane );', 'before'), (423, 'gIODTPlane = IORegistryEntry::makePlane( kIODeviceTreePlane );', 'after'), (424, '\tgIODTDefaultInterruptController\n', 'before'), (425, 'gIODTResolvers->lock      = IOLockAlloc();', 'after'), (426, 'parent = MakeReferenceTable((DTEntry)dtTop, freeDT );', 'before'), (427, 'parent = MakeReferenceTable((DTEntry)dtTop, freeDT );', 'after'), (428, 'stack = OSArray::withObjects((const OSObject **) &parent, 1, 10 );', 'after'), (429, 'SecureDTInitEntryIterator((DTEntry)dtTop, &iter );', 'after'), (430, 'child = MakeReferenceTable( dtChild, freeDT );', 'after'), (431, 'child->attachToParent( parent, gIODTPlane);', 'after'), (432, 'AddPHandle( child );', 'after'), (433, 'stack->release();', 'before'), (434, 'parent->attachToParent( IORegistryEntry::getRegistryRoot(), gIODTPlane);', 'before'), (435, 'parent->release();', 'after'), (436, 'gIODTSharedInterrupts = OSDictionary::withCapacity(4);', 'before'), (437, 'IODTMapInterruptsSharing( child, allInts );', 'before'), (438, 'IODTMapInterruptsSharing( child, allInts );', 'after'), (439, 'return parent;', 'before')]
+
+def trace_meizu_iodt_import(path):
+    text=path.read_text(encoding='utf-8')
+    signature='\nIODeviceTreeAlloc( void * dtTop )\n{\n'
+    before,found,tail=text.partition(signature)
+    body,closing,after=tail.partition('\n}\n')
+    assert found and closing
+    body+='\n'
+    for number,fragment,where in MEIZU_IODT_STOPS:
+        lines=[line for line in body.splitlines(True) if fragment in line and not line.lstrip().startswith('//')]
+        assert len(lines)==1,(number,lines)
+        line=lines[0];indent=line[:len(line)-len(line.lstrip())]
+        probe=indent+'loader_checkpoint(%d);\n'%number
+        wanted=probe+line if where=='before' else line+probe
+        if probe in body:
+            assert wanted in body
+        else:body=body.replace(line,wanted,1)
+    declaration='extern "C" void loader_checkpoint(uint64_t);\n'
+    if declaration not in before:
+        include='#include <IOKit/IODeviceTreeSupport.h>\n'
+        assert before.count(include)==1;before=before.replace(include,include+'\n'+declaration,1)
+    updated=before+signature+body[:-1]+closing+after
+    if updated==text:return False
+    path.write_text(updated,encoding='utf-8');return True
+
+
+
+MEIZU_IODT_INTERRUPT_SNAPSHOT = 'extern "C" uint64_t loader_probe_values[17];\nextern "C" uint64_t loader_stub_slot[4];\n\n/* 只读取首个实际带中断属性的节点，不修改映射或父子关系。 */\nstatic void\nmeizu_iodt_interrupt_snapshot(IORegistryEntry *entry, OSData *local, bool nw)\n{\n\tfor (unsigned i = 0; i < 17; i++) loader_probe_values[i] = 0;\n\tloader_probe_values[0] = nw;\n\tloader_probe_values[1] = local->getLength();\n\tconst char *name = entry->getName();\n\tfor (unsigned i = 0; name && i < 8 && name[i]; i++)\n\t\tloader_probe_values[2] |= (uint64_t)(uint8_t)name[i] << (8 * i);\n\tIORegistryEntry *parent = IODTFindInterruptParent(entry, 0);\n\tloader_probe_values[4] = parent != NULL;\n\tloader_probe_values[5] = UINT32_MAX;\n\tloader_probe_values[6] = UINT32_MAX;\n\tloader_probe_values[9] = UINT32_MAX;\n\tloader_probe_values[10] = UINT32_MAX;\n\tloader_probe_values[15] = UINT32_MAX;\n\tuint32_t cell;\n\tif (GetUInt32(entry, gIODTInterruptParentKey, &cell)) loader_probe_values[9] = cell;\n\tif (parent) {\n\t\tname = parent->getName();\n\t\tfor (unsigned i = 0; name && i < 8 && name[i]; i++)\n\t\t\tloader_probe_values[3] |= (uint64_t)(uint8_t)name[i] << (8 * i);\n\t\tif (GetUInt32(parent, gIODTInterruptCellKey, &cell)) loader_probe_values[5] = cell;\n\t\tif (GetUInt32(parent, gIODTAddressCellKey, &cell)) loader_probe_values[6] = cell;\n\t\tloader_probe_values[7] = parent->getProperty("interrupt-controller") != NULL;\n\t\tOSData *map = OSDynamicCast(OSData, parent->getProperty("interrupt-map"));\n\t\tif (map) loader_probe_values[8] = map->getLength();\n\t\tif (GetUInt32(parent, gIODTPHandleKey, &cell)) loader_probe_values[10] = cell;\n\t\tif (GetUInt32(parent, gIODTInterruptParentKey, &cell)) loader_probe_values[15] = cell;\n\t}\n\tfor (unsigned i = 0; i < 3 && local->getLength() >= (i + 1) * sizeof(cell); i++) {\n\t\tbcopy((const uint8_t *)local->getBytesNoCopy() + i * sizeof(cell), &cell, sizeof(cell));\n\t\tloader_probe_values[11 + i] = cell;\n\t}\n\tloader_probe_values[14] = (uintptr_t)gIODTPlane;\n\tOSData *ownController = OSDynamicCast(OSData, entry->getProperty("interrupt-controller"));\n\tloader_probe_values[16] = ownController != NULL;\n\t/* 查得的parent属于注册表借用引用，不释放。 */\n}\n'
+
+def add_meizu_iodt_interrupt_snapshot(path):
+    text=path.read_text(encoding='utf-8')
+    anchor='\nstatic bool\nIODTMapInterruptsSharing( IORegistryEntry * regEntry, OSDictionary * allInts )\n'
+    signature=text.index(anchor)
+    if MEIZU_IODT_INTERRUPT_SNAPSHOT not in text:
+        text=text[:signature]+'\n'+MEIZU_IODT_INTERRUPT_SNAPSHOT+text[signature:]
+    signature=text.index(anchor)
+    before=text[:signature];tail=text[signature:]
+    mark='\tlocalBits = (UInt32 *) local->getBytesNoCopy();\n'
+    probe=('\tif (loader_stub_slot[2] == 440) {\n'
+           '\t\tmeizu_iodt_interrupt_snapshot(regEntry, local, nw);\n'
+           '\t\tloader_checkpoint(440);\n'
+           '\t}\n')
+    assert tail.count(mark)==1
+    if probe not in tail:tail=tail.replace(mark,probe+mark,1)
+    updated=before+tail
+    if updated==path.read_text(encoding='utf-8'):return False
+    path.write_text(updated,encoding='utf-8');return True
+
+
+def fix_meizu_iodt_map_failure(path):
+    """无效父拓扑必须报告映射失败，不能空指针访问或重复同一父节点。"""
+    text=path.read_text(encoding='utf-8')
+    start=text.index('static UInt32\nIODTMapOneInterrupt(')
+    end=text.index('\nIOReturn\nIODTGetInterruptOptions',start)
+    original=text[start:end];body=original
+    before='\tparent = IODTFindInterruptParent( regEntry, index );\n'
+    after=before+'\tif (!parent) {\n\t\treturn 0;\n\t}\n'
+    if after not in body:
+        assert body.count(before)==1
+        body=body.replace(before,after,1)
+    before='\t\tif (parent) {\n\t\t\tIODTGetICellCounts( parent, &icells, &acells );'
+    # 前一大分支没有控制器或映射时，不能保留同一parent进入下一轮。
+    anchor='\t\t}\n\n'+before
+    replacement=('\t\t} else {\n'
+                 '\t\t\t/* 父节点没有映射信息，不能伪造中断路由或重复当前节点。 */\n'
+                 '\t\t\tbreak;\n\t\t}\n\n'+before)
+    if replacement not in body:
+        assert body.count(anchor)==1
+        body=body.replace(anchor,replacement,1)
+    if body==original:return False
+    path.write_text(text[:start]+body+text[end:],encoding='utf-8')
+    return True
+
+MEIZU_MOUNT_RETURN = '\t\terr = vfs_mountroot();\n\t\tif (loader_stub_slot[2] == 441) {\n\t\t\tfor (unsigned i = 0; i < 17; i++) loader_probe_values[i] = 0;\n\t\t\tloader_probe_values[0] = (uint32_t)err;\n\t\t\tloader_checkpoint(441);\n\t\t}\n\t\tif (0 == err) {\n'
+
+def add_meizu_mount_return(path):
+    """仅在请求441时记录根挂载返回码，不改成功/失败语义。"""
+    text=path.read_text(encoding='utf-8')
+    if MEIZU_MOUNT_RETURN in text:return False
+    anchor='\t\tif (0 == (err = vfs_mountroot())) {\n'
+    if 'loader_stub_slot' in text or 'loader_probe_values' in text:
+        print("  skipped 441 mount-return probe (globals already declared)")
+        return False
+    assert text.count(anchor)==1
+    declaration='extern void loader_checkpoint(uint64_t n);\n'
+    assert text.count(declaration)==1
+    additions='extern uint64_t loader_probe_values[17];\nextern uint64_t loader_stub_slot[4];\n'
+    assert 'loader_stub_slot' not in text and 'loader_probe_values' not in text
+    text=text.replace(declaration,declaration+additions,1)
+    text=text.replace(anchor,MEIZU_MOUNT_RETURN,1)
+    path.write_text(text,encoding='utf-8');return True
+
+MEIZU_POST_MOUNT_STAGES = [
+    (442, '\tIOSecureBSDRoot(rootdevice);\n'),
+    (443, '\tlck_rw_unlock_exclusive(&rootvnode_rw_lock);\n'),
+    (444, '\t\tdevfs_kernel_mount(mounthere);\n'),
+]
+
+def add_meizu_post_mount_stages(path):
+    """只增加原调用后的阶段标记，444在板级硬件钩子之前。"""
+    text=path.read_text(encoding='utf-8');old=text
+    for number,anchor in MEIZU_POST_MOUNT_STAGES:
+        assert text.count(anchor)==1
+        indent=anchor[:len(anchor)-len(anchor.lstrip())]
+        marker=indent+'loader_checkpoint(%d);\n' % number
+        if anchor+marker in text:continue
+        assert marker not in text
+        text=text.replace(anchor,anchor+marker,1)
+    if text==old:return False
+    path.write_text(text,encoding='utf-8');return True
+
+MEIZU_MOUNT_DISPATCH_SNAPSHOT = '\t\tif (loader_stub_slot[2] == 450) {\n\t\t\tfor (unsigned i = 0; i < 17; i++) loader_probe_values[i] = 0;\n\t\t\tloader_probe_values[0] = (uint32_t)error;\n\t\t\tfor (unsigned i = 0; i < 8 && vfsp->vfc_name[i]; i++)\n\t\t\t\tloader_probe_values[1] |= (uint64_t)(uint8_t)vfsp->vfc_name[i] << (8 * i);\n\t\t\tloader_probe_values[2] = (uint32_t)vfsp->vfc_vfsflags;\n\t\t\tloader_probe_values[3] = vfsp->vfc_mountroot != NULL;\n\t\t\tloader_probe_values[4] = (uintptr_t)mp;\n\t\t\tloader_probe_values[5] = (uintptr_t)rootvp;\n\t\t\tloader_probe_values[6] = (uint32_t)rootdev;\n\t\t\tloader_probe_values[7] = (uintptr_t)ctx;\n\t\t}\n'
+MEIZU_MOUNT_DISPATCH_STAGES = [(445, 'int\nvfs_mountroot(void)\n{\n', 'after'), (446, '\tif ((error = bdevvp(rootdev, &rootvp))) {\n', 'before'), (447, '\tbdevvp_rootvp = rootvp;\n', 'after'), (448, '\t\tmp = vfs_rootmountalloc_internal(vfsp, "root_device");\n', 'before'), (449, '\t\tmp = vfs_rootmountalloc_internal(vfsp, "root_device");\n\t\tmp->mnt_devvp = rootvp;\n', 'after'), (450, '\t\tif (!error) {\n', 'before'), (451, '\t\t\tvfs_init_io_attributes(rootvp, mp);\n', 'after'), (452, '\t\t\t(void)VFS_START(mp, 0, ctx);\n', 'after'), (453, '\t\t\tvnode_put(rootvp);\n', 'before')]
+
+def add_meizu_mount_dispatch(path):
+    """增加原生挂载内部分段，仅请求450只读回调返回和文件系统元数据。"""
+    text=path.read_text(encoding='utf-8');old=text
+    signature='int\nvfs_mountroot(void)\n{\n'
+    start=text.index(signature);end=text.index('\nstatic int\ncache_purge_callback',start)
+    body=text[start:end]
+    for number,anchor,where in MEIZU_MOUNT_DISPATCH_STAGES:
+        assert body.count(anchor)==1,(number,body.count(anchor))
+        indent='\t' if number==445 else anchor[:len(anchor)-len(anchor.lstrip())]
+        marker=indent+'loader_checkpoint(%d);\n' % number
+        block=(MEIZU_MOUNT_DISPATCH_SNAPSHOT if number==450 else '')+marker
+        patched=(block+anchor) if where=='before' else (anchor+block)
+        if patched in body:continue
+        assert marker not in body
+        body=body.replace(anchor,patched,1)
+    declarations='extern void loader_checkpoint(uint64_t n);\nextern uint64_t loader_stub_slot[4];\nextern uint64_t loader_probe_values[17];\n'
+    if declarations not in text[:start]:body=declarations+'\n'+body
+    updated=text[:start]+body+text[end:]
+    if updated==old:return False
+    path.write_text(updated,encoding='utf-8');return True
+
+MEIZU_TAIL_MARKERS = [
+ (454, '\t\t\tvnode_put(rootvp);\n', 'after'),
+ (456, '\t\t\terror = VFS_ROOT(mp, &vp, ctx);\n', 'after'),
+ (457, '\t\t\terror = vnode_label(mp, NULL, vp, NULL, 0, ctx);\n', 'after'),
+ (458, '\t\t\tvnode_put(vp);\n', 'after'),
+ (459, '\t\t\t\tKDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, 0, 2);\n', 'after'),
+ (460, '\t\t\tKDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, 0, 3);\n', 'after'),
+]
+MEIZU_DROP_MARKERS = [
+ (461, '\tvnode_lock_spin(vp);\n', 'before'),
+ (462, '\tvnode_lock_spin(vp);\n', 'after'),
+ (463, '\tvnode_hold(vp);\n', 'after'),
+ (464, '\tretval = vnode_put_internal_locked(vp, false);\n', 'after'),
+ (465, '\tvnode_drop_and_unlock(vp);\n', 'after'),
+]
+MEIZU_DROP_INTERNAL_MARKERS = [
+ (466, '\tvfs_context_t ctx = vfs_context_current();      /* hoist outside loop */\n', 'before'),
+ (467, '\tvfs_context_t ctx = vfs_context_current();      /* hoist outside loop */\n', 'after'),
+ (468, '\t\tvnode_dropiocount(vp);\n', 'after'),
+ (469, '\t\tVNOP_INACTIVE(vp, ctx);\n', 'before'),
+ (470, '\t\tVNOP_INACTIVE(vp, ctx);\n', 'after'),
+ (471, '\t\tvnode_lock_spin(vp);\n', 'after'),
+]
+
+def add_meizu_mount_tail(path):
+    """只读请求及目标节点后加阶段，保持原锁和引用路径。"""
+    text=path.read_text(encoding='utf-8');old=text
+    def patch_region(text, signature, end_signature, markers, scoped):
+        start=text.index(signature);end=text.index(end_signature,start)
+        body=text[start:end]
+        for number,anchor,where in markers:
+            assert body.count(anchor)==1,(number,body.count(anchor))
+            indent=anchor[:len(anchor)-len(anchor.lstrip())]
+            marker=indent+('if (loader_stub_slot[2] == 444 && vp == rootvp) ' if scoped else '')+'loader_checkpoint(%d);\n' % number
+            added=(marker+anchor) if where=='before' else (anchor+marker)
+            if added in body:continue
+            assert marker not in body
+            body=body.replace(anchor,added,1)
+        return text[:start]+body+text[end:]
+    text=patch_region(text,'int\nvfs_mountroot(void)\n{\n','\nstatic int\ncache_purge_callback',MEIZU_TAIL_MARKERS,False)
+    before='\t\t\tif ((vfs_flags(mp) & MNT_MULTILABEL) == 0) {\n'
+    after='\t\t\tint meizu_mount_flags = vfs_flags(mp);\n\t\t\tloader_checkpoint(455);\n\t\t\tif ((meizu_mount_flags & MNT_MULTILABEL) == 0) {\n'
+    if after not in text:
+        assert text.count(before)==1
+        text=text.replace(before,after,1)
+    text=patch_region(text,'int\nvnode_put(vnode_t vp)\n{\n','\nint\nvnode_put_from_pager',MEIZU_DROP_MARKERS,True)
+    text=patch_region(text,'static int\nvnode_put_internal_locked(vnode_t vp, bool from_pager)\n{\n','\nint\nvnode_put_locked',MEIZU_DROP_INTERNAL_MARKERS,True)
+    if text==old:return False
+    path.write_text(text,encoding='utf-8');return True
+
+MEIZU_SECURE_ROOT_STAGES = [
+ (473, '#if CONFIG_SECURE_BSD_ROOT\n', 'after'),
+ (474, '\tconst OSSymbol   *functionName = OSSymbol::withCStringNoCopy("SecureRootName");\n', 'after'),
+ (475, '\tmatching = IOService::serviceMatching("IOPlatformExpert");\n', 'after'),
+ (476, '\tpe = (IOPlatformExpert *) IOService::waitForMatchingService(matching, 30ULL * kSecondScale);\n', 'before'),
+ (477, '\tpe = (IOPlatformExpert *) IOService::waitForMatchingService(matching, 30ULL * kSecondScale);\n', 'after'),
+ (478, '\tmatching->release();\n', 'after'),
+ (479, '\tassert(pe);\n', 'after'),
+ (480, '\tresult = pe->callPlatformFunction(functionName, false, (void *)rootName, (void *)NULL, (void *)NULL, (void *)NULL);\n', 'after'),
+ (481, '\tOSSafeReleaseNULL(pe);\n', 'after'),
+ (482, '\t\tmdevremoveall();\n', 'after'),
+ (483, '#endif  // CONFIG_SECURE_BSD_ROOT\n', 'before'),
+]
+
+def add_meizu_secure_root(path):
+    """标记真实安全检查边界；保持等待、断言、回调和错误分支。"""
+    text=path.read_text(encoding='utf-8');old=text
+    start=text.index('void\nIOSecureBSDRoot(const char * rootName)\n{\n')
+    end=text.index('\nvoid *\nIOBSDRegistryEntryForDeviceTree',start)
+    body=text[start:end]
+    for number,anchor,where in MEIZU_SECURE_ROOT_STAGES:
+        assert body.count(anchor)==1,(number,body.count(anchor))
+        indent='\t' if anchor.startswith('#') else anchor[:len(anchor)-len(anchor.lstrip())]
+        marker=indent+'loader_checkpoint(%d);\n' % number
+        patched=anchor+marker if where=='after' else marker+anchor
+        if patched in body:continue
+        assert marker not in body
+        body=body.replace(anchor,patched,1)
+    updated=text[:start]+body+text[end:]
+    if updated==old:return False
+    path.write_text(updated,encoding='utf-8');return True
+
+def add_meizu_mount_return_boundary(path):
+    """记录原生挂载调用返回，不修改真实err。"""
+    text=path.read_text(encoding='utf-8')
+    anchor='\t\terr = vfs_mountroot();\n'
+    marker='\t\tloader_checkpoint(472);\n'
+    if anchor+marker in text:return False
+    assert text.count(anchor)==1
+    path.write_text(text.replace(anchor,anchor+marker,1),encoding='utf-8');return True
+
+
+MEIZU_NATIVE_IOKIT_STARTUP = '\t/* 原生冷启动统一拥有运行库、设备树和根设备初始化。 */\n\tloader_checkpoint(484);\n\tPE_init_iokit();\n\tloader_checkpoint(128);\n'
+MEIZU_NATIVE_IOKIT_LOCKDOWN = '\t/* 保持驱动匹配位于machine_lockdown之后。 */\n\tloader_checkpoint(494);\n\tPE_lockdown_iokit();\n\tloader_checkpoint(137);\n'
+MEIZU_NATIVE_INIT_STAGES = [
+ (485, 'void\nInitIOKit(void *dtTop)\n{\n', 'after'),
+ (486, '\tIOLibInit();\n', 'after'),
+ (487, '\tOSlibkernInit();\n', 'after'),
+ (488, '\tIOMachPortInitialize();\n', 'after'),
+ (489, '\tinterruptAccountingInit();\n', 'after'),
+ (490, '\tbool ok = gRootNub->init(dtTop);\n', 'before'),
+ (491, '\tbool ok = gRootNub->init(dtTop);\n', 'after'),
+ (492, '\tgRootNub->attach(NULL);\n', 'after'),
+ (493, '\t\trecord_startup_extensions_function();\n\t}\n', 'after'),
+]
+MEIZU_MINI_STARTS = ('\tMiniIOSurfaceStart(this);\n', '\tMiniIOMobileFramebufferStart(this);\n', '\tMiniAppleKeyStoreStart();\n', '\tMiniIONetworkStackStart();\n')
+
+def restore_meizu_native_iokit(startup, iostart, generic):
+    """替换拆分冷启动，保留锁定顺序；不以Mini服务填充真实驱动。"""
+    text=startup.read_text(encoding='utf-8');old=text
+    if MEIZU_NATIVE_IOKIT_STARTUP not in text:
+        assert text.count(PE_IOKIT_NEW)==1
+        text=text.replace(PE_IOKIT_NEW,MEIZU_NATIVE_IOKIT_STARTUP,1)
+    if MEIZU_NATIVE_IOKIT_LOCKDOWN not in text:
+        assert text.count(PE_LOCKDOWN_NEW)==1
+        text=text.replace(PE_LOCKDOWN_NEW,MEIZU_NATIVE_IOKIT_LOCKDOWN,1)
+    changed=text!=old
+    if changed:startup.write_text(text,encoding='utf-8')
+    text=iostart.read_text(encoding='utf-8');old=text
+    declarations='extern "C" void loader_checkpoint(uint64_t);\n'
+    if declarations not in text:
+        anchor='#include "IOKitKernelInternal.h"\n';assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+'\n'+declarations,1)
+    at=text.index('void\nInitIOKit(void *dtTop)\n{\n');end=text.index('\nvoid\nConfigureIOKit(void)',at)
+    body=text[at:end]
+    for number,anchor,where in MEIZU_NATIVE_INIT_STAGES:
+        assert body.count(anchor)==1,(number,body.count(anchor))
+        marker='\tloader_checkpoint(%d);\n' % number
+        patched=anchor+marker if where=='after' else marker+anchor
+        if patched in body:continue
+        assert marker not in body
+        body=body.replace(anchor,patched,1)
+    text=text[:at]+body+text[end:]
+    if text!=old:iostart.write_text(text,encoding='utf-8');changed=True
+    text=generic.read_text(encoding='utf-8');old=text
+    replacement='\t/* 魅族真实驱动独立实现；不自动发布上游Mini图形、密钥库或网络服务。 */\n'
+    original=''.join(MEIZU_MINI_STARTS)
+    if replacement not in text:
+        assert text.count(original)==1
+        text=text.replace(original,replacement,1)
+        generic.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
+MEIZU_CPU_START_OLD = '\t\t(void) PE_cpu_start(cpu_data_ptr->cpu_id, (vm_offset_t)NULL, (vm_offset_t)NULL);\n'
+MEIZU_CPU_START_NEW = '#if defined(GENERIC_PSCI_SMP)\n\t\t/* 真实固件启动失败必须传回调用方，不能覆盖为成功。 */\n\t\treturn PE_cpu_start(cpu_data_ptr->cpu_id, (vm_offset_t)NULL, (vm_offset_t)NULL);\n#else\n'+MEIZU_CPU_START_OLD+'#endif\n'
+
+def propagate_meizu_cpu_start_status(path):
+    """仅通用PSCI路径传播真实返回；保留主CPU与其他平台行为。"""
+    text=path.read_text(encoding='utf-8')
+    start=text.index('kern_return_t\ncpu_start(int cpu)\n{\n');end=text.index('\n}\n',start)+3
+    body=text[start:end]
+    if MEIZU_CPU_START_NEW in body:return False
+    assert body.count(MEIZU_CPU_START_OLD)==1
+    body=body.replace(MEIZU_CPU_START_OLD,MEIZU_CPU_START_NEW,1)
+    path.write_text(text[:start]+body+text[end:],encoding='utf-8');return True
+
+
+# 非监控构建同样使用原生双基址重定位；不能只更新SecureDT。
+MEIZU_SECUREDT_PREVIOUS = '\tarm_vm_physmap_slide(temp_ptov_table, (args->topOfKernelData - gPhysBase + gVirtBase),\n\t    real_avail_end - args->topOfKernelData, AP_RWNA, ARM64_GRANULE_ALLOW_BLOCK | ARM64_GRANULE_ALLOW_HINT); // rest of physmem\n\t/*\n\t * No PE_slide_devicetree() in this (non-XNU_MONITOR) arm, so nothing rebased the\n\t * blob the loader handed over as a physical address. Point SecureDT at the\n\t * physmap alias: args->deviceTreeP is that physical address, and\n\t * gVirtBase - gPhysBase is the offset phystokv() uses.\n\t */\n\tSecureDTInit((void const *)((uintptr_t)args->deviceTreeP + (gVirtBase - gPhysBase)),\n\t    (size_t)args->deviceTreeLength);\n'
+SECUREDT_PATCH = '\tarm_vm_physmap_slide(temp_ptov_table, (args->topOfKernelData - gPhysBase + gVirtBase),\n\t    real_avail_end - args->topOfKernelData, AP_RWNA, ARM64_GRANULE_ALLOW_BLOCK | ARM64_GRANULE_ALLOW_HINT); // rest of physmem\n\t/* 同步平台专家与SecureDT两处基址，保持原生IOKit的DT输入有效。 */\n\tPE_slide_devicetree((vm_offset_t)(gVirtBase - gPhysBase));\n'
+
+MEIZU_MATCHING_MARKERS = {
+ 'start': [
+  (495, 'void\nStartIOKitMatching(void)\n{\n', 'after'),
+  (496, '\tbool ok = gRootNub->startIOServiceMatching();\n', 'before'),
+  (497, '\tbool ok = gRootNub->startIOServiceMatching();\n', 'after'),
+ ],
+ 'device': [
+  (499, 'bool\nIOPlatformExpertDevice::startIOServiceMatching(void)\n{\n', 'after'),
+  (500, '\tworkLoop = IOWorkLoop::workLoop();\n', 'after'),
+  (501, '\tregisterService();\n', 'before'),
+  (502, '\tregisterService();\n', 'after'),
+ ],
+ 'platform': [
+  (503, 'bool\nGenericARMPE::start(IOService * provider)\n{\n', 'after'),
+  (504, '\tIOLog("GenericARMPE: platform \\"%s\\"\\n", provider->getName());\n', 'before'),
+  (505, '\tOSIterator * iter = getChildIterator(gIOServicePlane);\n', 'before'),
+  (506, '\tOSIterator * iter = getChildIterator(gIOServicePlane);\n', 'after'),
+  (507, '\t\t\t\tif (cpu->start(nub)) {\n', 'before'),
+  (508, '\t\t\t\t\tcount++;\n', 'after'),
+  (509, '\t\tml_set_max_cpus(count);\n', 'before'),
+  (510, '\t\tml_set_max_cpus(count);\n', 'after'),
+  (511, '\t\t\tpsci_smp_init();\n', 'before'),
+  (512, '\t\t\tpsci_smp_init();\n', 'after'),
+  (513, '\t\tcpus[master_cpu]->run();\n', 'before'),
+  (514, '\t\tcpus[master_cpu]->run();\n', 'after'),
+  (517, '\tregisterService();\n', 'before'),
+  (518, '\tregisterService();\n', 'after'),
+  (519, '\treturn true;\n', 'before'),
+ ],
+ 'cpu': [
+  (520, 'bool\nGenericARMCPU::start(IOService * provider)\n{\n', 'after'),
+  (521, '\tconst ml_topology_cpu_t * topology = &ml_get_topology_info()->cpus[cpu];\n', 'before'),
+  (522, '\tif (ml_processor_register(&info, &machProcessor, &ipi_handler, &pmi_handler) != KERN_SUCCESS) {\n', 'before'),
+  (523, '\tsetCPUState(kIOCPUStateUninitalized);\n', 'before'),
+  (524, '\tregisterService();\n', 'before'),
+  (525, '\tregisterService();\n', 'after'),
+ ],
+ 'run': [
+  (526, '\tprocessor_start(machProcessor);\n', 'before'),
+  (527, '\tprocessor_start(machProcessor);\n', 'after'),
+ ],
+ 'initcpu': [
+  (528, 'void\nGenericARMCPU::initCPU(bool boot)\n{\n', 'after'),
+  (529, '\tsetCPUState(kIOCPUStateRunning);\n', 'after'),
+ ],
+}
+
+def trace_meizu_native_matching(iostart, platform, generic):
+    """只添加真实匹配/平台/CPU边界，不改返回值、启动策略或线程模型。"""
+    def region(path, signature, closing, markers, secondary=False):
+        text=path.read_text(encoding='utf-8');old=text
+        start=text.index(signature);end=text.index(closing,start)
+        body=text[start:end]
+        for number,anchor,where in markers:
+            assert body.count(anchor)==1,(number,body.count(anchor))
+            indent='\t' if '::' in anchor or anchor.startswith('void\n') else anchor[:len(anchor)-len(anchor.lstrip())]
+            marker=indent+'loader_checkpoint(%d);\n' % number
+            patched=anchor+marker if where=='after' else marker+anchor
+            if patched in body:continue
+            assert marker not in body
+            body=body.replace(anchor,patched,1)
+        if secondary:
+            lines=[line for line in body.splitlines(True) if line.strip()=='cpus[number]->run();']
+            assert len(lines)==2
+            for line in lines:
+                indent=line[:len(line)-len(line.lstrip())]
+                before=indent+'loader_checkpoint(515);\n';after=indent+'loader_checkpoint(516);\n'
+                if before+line+after not in body:body=body.replace(line,before+line+after,1)
+        text=text[:start]+body+text[end:]
+        declaration='extern "C" void loader_checkpoint(uint64_t);\n'
+        if declaration not in text:
+            include='#include <IOKit/IOPlatformExpert.h>\n'
+            assert text.count(include)==1
+            text=text.replace(include,include+declaration,1)
+        if text==old:return False
+        path.write_text(text,encoding='utf-8');return True
+    changed=region(iostart,'void\nStartIOKitMatching(void)\n{\n','\nvoid\nIORegistrySetOSBuildVersion',MEIZU_MATCHING_MARKERS['start'])
+    changed|=region(platform,'bool\nIOPlatformExpertDevice::startIOServiceMatching(void)\n{\n','\nIOWorkLoop *\nIOPlatformExpertDevice::getWorkLoop',MEIZU_MATCHING_MARKERS['device'])
+    changed|=region(generic,'bool\nGenericARMPE::start(IOService * provider)\n{\n','\n/*\n * The time of day.',MEIZU_MATCHING_MARKERS['platform'],True)
+    changed|=region(generic,'bool\nGenericARMCPU::start(IOService * provider)\n{\n','\n/*\n * The boot processor:',MEIZU_MATCHING_MARKERS['cpu'])
+    changed|=region(generic,'void\nGenericARMCPU::run(void)\n{\n','\n/* On the processor itself, with its interrupts off',MEIZU_MATCHING_MARKERS['run'])
+    changed|=region(generic,'void\nGenericARMCPU::initCPU(bool boot)\n{\n','\n/* On the processor itself, at the end',MEIZU_MATCHING_MARKERS['initcpu'])
+    return changed
+
+
+MEIZU_EXEC_DECLARATIONS = 'extern void loader_checkpoint(uint64_t);\nextern void loader_log_number(const char *, uint64_t);\nextern uint64_t loader_stub_slot[4];\n'
+MEIZU_EXEC_RETURN_OLD = '\treturn execve(p, &init_exec_args, retval);\n'
+MEIZU_EXEC_RETURN_NEW = '\terror = execve(p, &init_exec_args, retval);\n\tif (loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539) {\n\t\tloader_log_number("init exec errno ", (uint32_t)error);\n\t\tloader_checkpoint(535);\n\t}\n\treturn error;\n'
+MEIZU_EXEC_STAGES = [
+ (530, 'void\nload_init_program(proc_t p)\n{\n', 'after'),
+ (531, '\t(void) mach_vm_allocate_kernel(map, &scratch_addr, map_page_size, VM_FLAGS_ANYWHERE, VM_KERN_MEMORY_NONE);\n', 'after'),
+ (532, '\tassert(path);\n', 'after'),
+ (533, '\tscratch_addr = USER_ADDR_ALIGN(scratch_addr + path_length, sizeof(user_addr_t));\n', 'before'),
+ (534, '\tset_security_token(p);\n', 'after'),
+]
+MEIZU_USER_SCOPE = '(((loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539 && (syscode == SYS_write || syscode == SYS_exit || syscode == SYS_open || syscode == SYS_dup2)) || (loader_stub_slot[2] == 552 && syscode == SYS_dup2) || (loader_stub_slot[2] == 553 && syscode == SYS_write)) && pid == 1 && is_saved_state64(state))'
+MEIZU_USER_ENTRY = '\tif '+MEIZU_USER_SCOPE+' {\n\t\tloader_log_number("user pid ", (uint32_t)pid);\n\t\tloader_log_number("user syscall ", syscode);\n\t\tloader_log_number("user pc ", saved_state64(state)->pc);\n\t\tloader_log_number("user x0 ", saved_state64(state)->x[0]);\n\t\tloader_log_number("user x1 ", saved_state64(state)->x[1]);\n\t\tloader_log_number("user x2 ", saved_state64(state)->x[2]);\n\t\tloader_checkpoint(536);\n\t\tif (syscode == SYS_exit) loader_checkpoint(539);\n\t}\n'
+MEIZU_USER_BEFORE = '\tif '+MEIZU_USER_SCOPE+' loader_checkpoint(537);\n'
+MEIZU_USER_AFTER = '\tif '+MEIZU_USER_SCOPE+' {\n\t\tloader_log_number("user errno ", (uint32_t)error);\n\t\tloader_log_number("user rval0 ", (uint32_t)uthread->uu_rval[0]);\n\t\tloader_checkpoint(538);\n\t\tif (loader_stub_slot[2] == 552 && syscode == SYS_dup2) loader_checkpoint(552);\n\t\tif (loader_stub_slot[2] == 553 && syscode == SYS_write) loader_checkpoint(553);\n\t}\n'
+
+def trace_meizu_init_exec(exec_path, syscall_path):
+    """保留真实exec/系统调用返回和安全策略，只按请求观察PID1边界。"""
+    text=exec_path.read_text(encoding='utf-8');old=text
+    for number,anchor,where in MEIZU_EXEC_STAGES:
+        assert text.count(anchor)==1,(number,text.count(anchor))
+        marker='\tif (loader_stub_slot[2] >= 530 && loader_stub_slot[2] <= 539) loader_checkpoint(%d);\n' % number
+        patched=anchor+marker if where=='after' else marker+anchor
+        if patched in text:continue
+        assert marker not in text;text=text.replace(anchor,patched,1)
+    if MEIZU_EXEC_RETURN_NEW not in text:
+        assert text.count(MEIZU_EXEC_RETURN_OLD)==1
+        text=text.replace(MEIZU_EXEC_RETURN_OLD,MEIZU_EXEC_RETURN_NEW,1)
+    include='#include <sys/param.h>\n'
+    if MEIZU_EXEC_DECLARATIONS not in text:
+        assert text.count(include)==1;text=text.replace(include,include+MEIZU_EXEC_DECLARATIONS,1)
+    changed=text!=old
+    if changed:exec_path.write_text(text,encoding='utf-8')
+    text=syscall_path.read_text(encoding='utf-8');old=text
+    stop=text.index('void\nunix_syscall_return(int error)');tail=text[stop:];text=text[:stop]
+    for anchor,block,where in [
+        ('\tpid = proc_pid(proc);\n',MEIZU_USER_ENTRY,'after'),
+        ('\terror = (*(callp->sy_call))(proc, &uthread->uu_arg[0], &(uthread->uu_rval[0]));\n',MEIZU_USER_BEFORE,'before'),
+        ('\tAUDIT_SYSCALL_EXIT(code, proc, uthread, error);\n',MEIZU_USER_AFTER,'after')]:
+        assert text.count(anchor)==1
+        patched=anchor+block if where=='after' else block+anchor
+        if patched not in text:text=text.replace(anchor,patched,1)
+    include='#include <sys/systm.h>\n'
+    if MEIZU_EXEC_DECLARATIONS not in text:
+        assert text.count(include)==1;text=text.replace(include,include+MEIZU_EXEC_DECLARATIONS,1)
+    text+=tail
+    if text!=old:syscall_path.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
+# 修复日志格式化容量和前缀读取边界，保留缓存清理与探针行为。
+MEIZU_LOG_HELPER_PREVIOUS = '/* The number of the probe just reached, and of the last one reached at all. */\nstatic uint64_t loader_last_checkpoint;\n/* Values a probe wants printed even though the tail keeps only the last\n * lines: loader_return() writes them after truncating, so they cannot scroll away. */\nuint64_t loader_probe_values[17];\n\n/*\n * How much of the log the stub is asked to print. The console scrolls and the\n * stub paints its barcodes at y = 1694..1888, so a longer log has its final\n * lines covered by them -- and the final lines are the ones worth reading.\n * A probe line is six bytes ("cp 62\n") and one console line, and about forty\n * console lines fit above the barcodes, hence 224 rather than 448.\n *\n * 2026-11-28: 224 was too small to answer anything. The orderly path of\n * loader_return() (reason 0) trims the log to this many bytes, and by then the\n * kernel has printed far more than that -- the checkpoint trail of the run that\n * hung inside bsd_init() was cut off entirely and the panel only carried console\n * noise. 2048 keeps roughly 300 probe lines; the panel draws what fits and the\n * rest is simply not reached.\n */\n#define LOADER_RETURN_TAIL 2048\n\n/* "cp 62\\n" -- digits only, so no printf and no locale; safe this early. */\nvoid\nloader_log_number(const char *prefix, uint64_t n)\n{\n\tchar line[32];\n\tsize_t p = 0;\n\tuint32_t d = 0;\n\tuint64_t v = n;\n\n\twhile (prefix[p] != 0 && p < 20) {\n\t\tline[p] = prefix[p];\n\t\tp++;\n\t}\n\tdo {\n\t\tline[p + d] = (char)(\'0\' + (v % 10));\n\t\tv /= 10;\n\t\td++;\n\t} while (v != 0 && d < 20);\n\tfor (uint32_t i = 0; i < d / 2; i++) {\n\t\tchar t = line[p + i];\n\t\tline[p + i] = line[p + d - 1 - i];\n\t\tline[p + d - 1 - i] = t;\n\t}\n\tline[p + d] = \'\\n\';\n\tline[p + d + 1] = 0;\n\tloader_log_line(line);\n\t/*\n\t * A fault leaves through the early exception vector, not through\n\t * loader_jump(), so nothing writes the log back before the stub reads it and\n\t * the last line can still be dirty in the cache. Write the touched lines\n\t * through here, where every probe passes.\n\t */\n\t__asm__ volatile ("dc cvac, %0" : : "r" ((uintptr_t)loader_log & ~63UL));\n\t__asm__ volatile ("dc cvac, %0" : : "r" (((uintptr_t)loader_log + loader_log_len) & ~63UL));\n\t__asm__ volatile ("dsb sy");\n}\n\n/* Patched by the loader: { magic, PA of its return stub, checkpoint to stop at, PA - VA }. See start.s. */\n'
+LOADER_HELPER = '/* The number of the probe just reached, and of the last one reached at all. */\nstatic uint64_t loader_last_checkpoint;\n/* Values a probe wants printed even though the tail keeps only the last\n * lines: loader_return() writes them after truncating, so they cannot scroll away. */\nuint64_t loader_probe_values[17];\n\n/*\n * How much of the log the stub is asked to print. The console scrolls and the\n * stub paints its barcodes at y = 1694..1888, so a longer log has its final\n * lines covered by them -- and the final lines are the ones worth reading.\n * A probe line is six bytes ("cp 62\n") and one console line, and about forty\n * console lines fit above the barcodes, hence 224 rather than 448.\n *\n * 2026-11-28: 224 was too small to answer anything. The orderly path of\n * loader_return() (reason 0) trims the log to this many bytes, and by then the\n * kernel has printed far more than that -- the checkpoint trail of the run that\n * hung inside bsd_init() was cut off entirely and the panel only carried console\n * noise. 2048 keeps roughly 300 probe lines; the panel draws what fits and the\n * rest is simply not reached.\n */\n#define LOADER_RETURN_TAIL 2048\n\n/* "cp 62\\n" -- digits only, so no printf and no locale; safe this early. */\nvoid\nloader_log_number(const char *prefix, uint64_t n)\n{\n\t/* 20字节前缀+uint64最大20位+换行+NUL。 */\n\tchar line[42];\n\tsize_t p = 0;\n\tuint32_t d = 0;\n\tuint64_t v = n;\n\n\twhile (p < 20 && prefix[p] != 0) {\n\t\tline[p] = prefix[p];\n\t\tp++;\n\t}\n\tdo {\n\t\tline[p + d] = (char)(\'0\' + (v % 10));\n\t\tv /= 10;\n\t\td++;\n\t} while (v != 0 && d < 20);\n\tfor (uint32_t i = 0; i < d / 2; i++) {\n\t\tchar t = line[p + i];\n\t\tline[p + i] = line[p + d - 1 - i];\n\t\tline[p + d - 1 - i] = t;\n\t}\n\tline[p + d] = \'\\n\';\n\tline[p + d + 1] = 0;\n\tloader_log_line(line);\n\t/*\n\t * A fault leaves through the early exception vector, not through\n\t * loader_jump(), so nothing writes the log back before the stub reads it and\n\t * the last line can still be dirty in the cache. Write the touched lines\n\t * through here, where every probe passes.\n\t */\n\t__asm__ volatile ("dc cvac, %0" : : "r" ((uintptr_t)loader_log & ~63UL));\n\t__asm__ volatile ("dc cvac, %0" : : "r" (((uintptr_t)loader_log + loader_log_len) & ~63UL));\n\t__asm__ volatile ("dsb sy");\n}\n\n/* Patched by the loader: { magic, PA of its return stub, checkpoint to stop at, PA - VA }. See start.s. */\n'
+
+
+MEIZU_EXCEPTION_DECL = '\n#if defined(__arm64__) && defined(MACH_BSD)\n#include <arm/thread.h>\n#include <arm64/proc_reg.h>\nextern void loader_checkpoint(uint64_t);\nextern void loader_log_number(const char *, uint64_t);\nextern uint64_t loader_stub_slot[4];\n#endif\n'
+MEIZU_EXCEPTION_BLOCK = '\t/* 请求554仅观察原生异常分派，不改寄存器、异常参数或处理结果。 */\n#if defined(__arm64__) && defined(MACH_BSD)\n\tif (loader_stub_slot[2] == 554 && proc_selfpid() == 1 && codeCnt > 0 && code != NULL) {\n\t\tarm_saved_state_t *meizu_user_state = get_user_regs(thread);\n\t\tif (meizu_user_state != NULL && is_saved_state64(meizu_user_state)) {\n\t\t\tloader_log_number("user exception ", (uint64_t)exception);\n\t\t\tloader_log_number("user code0 ", (uint64_t)code[0]);\n\t\t\tloader_log_number("user code1 ", codeCnt > 1 ? (uint64_t)code[1] : 0);\n\t\t\tloader_log_number("user pc ", get_saved_state_pc(meizu_user_state));\n\t\t\tloader_log_number("user sp ", get_saved_state_sp(meizu_user_state));\n\t\t\tloader_log_number("user cpsr ", get_saved_state_cpsr(meizu_user_state));\n\t\t\tloader_log_number("user x0 ", saved_state64(meizu_user_state)->x[0]);\n\t\t\tloader_log_number("user x1 ", saved_state64(meizu_user_state)->x[1]);\n\t\t\tloader_log_number("user x2 ", saved_state64(meizu_user_state)->x[2]);\n\t\t\tloader_log_number("user x16 ", saved_state64(meizu_user_state)->x[16]);\n\t\t\tloader_checkpoint(554);\n\t\t}\n\t}\n#endif\n'
+MEIZU_EXCEPTION_ANCHOR = '\tassert(codeCnt > 0);\n'
+
+def trace_meizu_user_exception(path):
+    text=path.read_text(encoding='utf-8');old=text
+    scope='exception_triage(\n'
+    start=text.index(scope)
+    anchor=MEIZU_EXCEPTION_ANCHOR
+    assert text[start:].count(anchor)==1,'异常分派断言位置不唯一'
+    if MEIZU_EXCEPTION_BLOCK not in text:
+        tail=text[start:].replace(anchor,anchor+MEIZU_EXCEPTION_BLOCK,1)
+        text=text[:start]+tail
+    include='#include <sys/code_signing.h> /* for developer mode state */\n'
+    if MEIZU_EXCEPTION_DECL not in text:
+        assert text.count(include)==1
+        text=text.replace(include,include+MEIZU_EXCEPTION_DECL,1)
+    if text!=old:path.write_text(text,encoding='utf-8')
+    return text!=old
+
+
+MEIZU_RPM_TOC_BLOCK = '\n/* 本板运行FDT与原厂驱动绑定：RPM MSGRAM 0x778000，长度0x7000。\n * 仅请求556时读取末256字节两次；不读写FIFO索引，不写门铃或电源。\n * 两次相同只说明本次采样一致，不证明生命周期隔离、无ABA或可发送消息。\n */\nstatic uint32_t\nmeizu_rpm_toc_read32(vm_offset_t base, uint32_t offset)\n{\n\treturn *(volatile uint32_t *)(base + offset);\n}\n\nstatic void\nmeizu_rpm_toc_barrier(void)\n{\n\t__asm__ volatile ("dsb sy" ::: "memory");\n}\n\nvoid\nmeizu_rpm_toc_readonly_probe(void)\n{\n\tif (loader_stub_slot[2] != 556) return;\n\tloader_log_line("rpm toc begin\\n");\n\tloader_log_number("rpm pa ", 0x778000);\n\tloader_log_number("rpm span ", 0x7000);\n\tvm_offset_t base = ml_io_map(0x778000, 0x7000);\n\tloader_log_number("rpm mapped ", base != 0);\n\tif (base != 0) {\n\t\tuint32_t first[64], second[64];\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i = 0; i < 64; i++) first[i] = meizu_rpm_toc_read32(base, 0x6f00 + i * 4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i = 0; i < 64; i++) second[i] = meizu_rpm_toc_read32(base, 0x6f00 + i * 4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tunsigned differences = 0;\n\t\tfor (unsigned i = 0; i < 64; i++) if (first[i] != second[i]) differences++;\n\t\tloader_log_number("rpm diffs ", differences);\n\t\tloader_log_number("rpm words ", 64);\n\t\tconst char hex[] = "0123456789abcdef";\n\t\tfor (unsigned row = 0; row < 16; row++) {\n\t\t\tchar line[43];\n\t\t\tunsigned at = 0;\n\t\t\tline[at++]=\'r\'; line[at++]=\'p\'; line[at++]=\'m\'; line[at++]=hex[row]; line[at++]=\' \';\n\t\t\tfor (unsigned column = 0; column < 4; column++) {\n\t\t\t\tuint32_t value=first[row*4+column];\n\t\t\t\tfor (unsigned digit = 0; digit < 8; digit++) line[at++]=hex[(value >> (28-digit*4)) & 15];\n\t\t\t\tif (column != 3) line[at++]=\' \';\n\t\t\t}\n\t\t\tline[at++]=\'\\n\'; line[at]=0;\n\t\t\tloader_log_line(line);\n\t\t}\n\t}\n\tloader_checkpoint(556);\n}\n'
+MEIZU_RPM_TOC_DECL = 'extern void meizu_rpm_toc_readonly_probe(void);\n'
+MEIZU_RPM_TOC_CALL = '\tif (loader_stub_slot[2] == 556) meizu_rpm_toc_readonly_probe();\n'
+
+def add_meizu_rpm_toc_readonly(bsd, lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_TOC_DECL not in text:
+        anchor='extern void kminit(void);\n'
+        assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_TOC_DECL,1)
+    if MEIZU_RPM_TOC_CALL not in text:
+        anchor='\tloader_checkpoint(175);\n'
+        assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_TOC_CALL,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old
+    text=lret.read_text(encoding='utf-8')
+    if MEIZU_RPM_TOC_BLOCK not in text:
+        assert 'meizu_rpm_toc_readonly_probe' not in text
+        index_block=globals().get('MEIZU_RPM_INDEX_BLOCK')
+        if index_block and index_block in text:
+            text=text.replace(index_block,MEIZU_RPM_TOC_BLOCK+index_block,1)
+        else:text+=MEIZU_RPM_TOC_BLOCK
+        lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
+MEIZU_RPM_INDEX_BLOCK = '\n/* 557仅只读观察索引；三个快照不是会话初始化，更不代表远端重启已隔离。 */\nvoid\nmeizu_rpm_index_readonly_probe(void)\n{\n\tif (loader_stub_slot[2] != 557) return;\n\tloader_log_line("rpm idx begin\\n");\n\tloader_log_number("rpm pa ", 0x778000);\n\tloader_log_number("rpm span ", 0x7000);\n\tvm_offset_t base = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ);\n\tloader_log_number("rpm mapped ", base != 0);\n\tif (base != 0) {\n\t\tuint32_t first[64], second[64], post[64], indices[3][4];\n\t\tstruct rpm_glink_layout layout;\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i=0;i<64;i++) first[i]=meizu_rpm_toc_read32(base,0x6f00+i*4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tfor (unsigned i=0;i<64;i++) second[i]=meizu_rpm_toc_read32(base,0x6f00+i*4);\n\t\tmeizu_rpm_toc_barrier();\n\t\tunsigned differences=0;\n\t\tfor (unsigned i=0;i<64;i++) if(first[i]!=second[i])differences++;\n\t\tloader_log_number("rpm toc diffs ", differences);\n\t\tif (!differences) {\n\t\t\tint result=rpm_glink_parse_toc((const uint8_t *)first,sizeof(first),0x7000,&layout);\n\t\t\tloader_log_number("rpm parse ", (uint32_t)result);\n\t\t\tif (!result) {\n\t\t\t\tloader_log_number("rpm tx desc ",layout.tx.descriptor_offset);\n\t\t\t\tloader_log_number("rpm tx size ",layout.tx.data_bytes);\n\t\t\t\tloader_log_number("rpm rx desc ",layout.rx.descriptor_offset);\n\t\t\t\tloader_log_number("rpm rx size ",layout.rx.data_bytes);\n\t\t\t\tfor (unsigned sample=0;sample<3;sample++) {\n\t\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\t\tindices[sample][0]=meizu_rpm_toc_read32(base,layout.tx.descriptor_offset);\n\t\t\t\t\tindices[sample][1]=meizu_rpm_toc_read32(base,layout.tx.descriptor_offset+4);\n\t\t\t\t\tindices[sample][2]=meizu_rpm_toc_read32(base,layout.rx.descriptor_offset);\n\t\t\t\t\tindices[sample][3]=meizu_rpm_toc_read32(base,layout.rx.descriptor_offset+4);\n\t\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\t}\n\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\tfor (unsigned i=0;i<64;i++) post[i]=meizu_rpm_toc_read32(base,0x6f00+i*4);\n\t\t\t\tmeizu_rpm_toc_barrier();\n\t\t\t\tconst char hex[]="0123456789abcdef";\n\t\t\t\tunsigned changed=0,valid=1,postdiff=0;\n\t\t\t\tfor (unsigned i=0;i<64;i++)if(first[i]!=post[i])postdiff++;\n\t\t\t\tfor (unsigned sample=0;sample<3;sample++) {\n\t\t\t\t\tchar line[43];unsigned at=0;\n\t\t\t\t\tline[at++]=\'i\';line[at++]=\'d\';line[at++]=\'x\';line[at++]=hex[sample];line[at++]=\' \';\n\t\t\t\t\tfor (unsigned column=0;column<4;column++) {\n\t\t\t\t\t\tuint32_t value=indices[sample][column];\n\t\t\t\t\t\tuint32_t limit=column<2?layout.tx.data_bytes:layout.rx.data_bytes;\n\t\t\t\t\t\tif(value>=limit || (value&7))valid=0;\n\t\t\t\t\t\tif(sample && value!=indices[0][column])changed++;\n\t\t\t\t\t\tfor(unsigned digit=0;digit<8;digit++)line[at++]=hex[(value>>(28-digit*4))&15];\n\t\t\t\t\t\tif(column!=3)line[at++]=\' \';\n\t\t\t\t\t}\n\t\t\t\t\tline[at++]=\'\\n\';line[at]=0;loader_log_line(line);\n\t\t\t\t}\n\t\t\t\tloader_log_number("rpm idx diffs ",changed);\n\t\t\t\tloader_log_number("rpm idx range ",valid);\n\t\t\t\tloader_log_number("rpm toc postdiff ",postdiff);\n\t\t\t}\n\t\t}\n\t}\n\tloader_checkpoint(557);\n}\n'
+MEIZU_RPM_INDEX_DECL = 'extern void meizu_rpm_index_readonly_probe(void);\n'
+MEIZU_RPM_INDEX_CALL = '\tif (loader_stub_slot[2] == 557) meizu_rpm_index_readonly_probe();\n'
+MEIZU_RPM_INDEX_INCLUDE = '#include "rpm_glink_layout.h"\n'
+
+def install_meizu_rpm_layout(root, source_root=None):
+    if source_root is None:source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64');dest=files.parents[1]/'arm64';changed=False
+    for name in ('rpm_glink_layout.c','rpm_glink_layout.h'):
+        src=Path(source_root)/name;assert src.is_file(),name
+        target=dest/name
+        if target.exists():assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:target.write_bytes(src.read_bytes());changed=True
+    text=files.read_text(encoding='utf-8')
+    line='osfmk/arm64/rpm_glink_layout.c\t\tstandard\n'
+    if line not in text:
+        assert 'osfmk/arm64/rpm_glink_layout.c' not in text
+        files.write_text(text.rstrip('\n')+'\n'+line,encoding='utf-8');changed=True
+    return changed
+
+def add_meizu_rpm_index_readonly(bsd,lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_INDEX_DECL not in text:
+        anchor=MEIZU_RPM_TOC_DECL;assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_INDEX_DECL,1)
+    if MEIZU_RPM_INDEX_CALL not in text:
+        anchor=MEIZU_RPM_TOC_CALL;assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_INDEX_CALL,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old;text=lret.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_INDEX_INCLUDE not in text:
+        anchor='#include <vm/vm_compressor.h>\n';assert text.count(anchor)==1
+        text=text.replace(anchor,anchor+MEIZU_RPM_INDEX_INCLUDE,1)
+    if MEIZU_RPM_INDEX_BLOCK not in text:
+        assert 'meizu_rpm_index_readonly_probe' not in text
+        version_block=globals().get('MEIZU_RPM_VERSION_BLOCK')
+        if version_block and version_block in text:
+            text=text.replace(version_block,MEIZU_RPM_INDEX_BLOCK+version_block,1)
+        else:text+=MEIZU_RPM_INDEX_BLOCK
+    if text!=old:lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+MEIZU_RPM_VERSION_BLOCK = '\n/* 558为一次性主动诊断：仅VERSION，不建立可复用会话或发送供电请求。\n * 部署前须核对本次构建的全部RPM访问者。缺省参数检查只排除列明的六个入口参数，\n * 原子单次门仅保护本函数，均不构成跨固件或全系统的独占证明。\n */\nstruct meizu_rpm_once_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_once_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_once_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_once_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_rpm_once_io *io = context;\n    if (!((offset == 0x208 && value == 0x00010000) ||\n          (offset == 0x20c && value == 0) || (offset == 0x204 && value == 8))) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_once_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_once_notify(void *context)\n{\n    struct meizu_rpm_once_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_once_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_once_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nvoid\nmeizu_rpm_version_once_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 558) return;\n    loader_log_line("rpm ver begin\\n");\n    uint32_t expected = 0;\n    int result = -66;\n    struct rpm_version_once_report report = {0};\n    struct meizu_rpm_once_io io = {0};\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) goto finished;\n\n    /* 参数存在即拒绝，不将值0误当成驱动绝不会启用的证明。 */\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); i++) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -67;\n            goto finished;\n        }\n    }\n\n    /* 此处确有写入，不能使用只读映射，也不能声称只读诊断。 */\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { result = -68; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { result = -69; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_once_read, meizu_rpm_once_write, meizu_rpm_once_barrier,\n        meizu_rpm_once_notify, meizu_rpm_once_now, meizu_rpm_once_delay\n    };\n    result = rpm_version_once(&io, &ops, 2000000, &report);\n\nfinished:\n    loader_log_number("rpm mapped ", io.memory != 0);\n    loader_log_number("rpm bell mapped ", io.doorbell != 0);\n    loader_log_number("rpm result ", (uint32_t)result);\n    loader_log_number("rpm stage ", report.stage);\n    loader_log_number("rpm sidefx ", report.side_effects_possible);\n    loader_log_number("rpm reads ", report.reads);\n    loader_log_number("rpm data writes ", report.data_write_attempts);\n    loader_log_number("rpm head writes ", report.head_write_attempts);\n    loader_log_number("rpm notify ", report.notify_attempts);\n    loader_log_number("rpm head ok ", report.head_readback_ok);\n    loader_log_number("rpm elapsed us ", report.elapsed_us);\n    loader_log_number("rpm tx read ", report.tx_read);\n    loader_log_number("rpm tx write ", report.tx_write);\n    loader_log_number("rpm rx read ", report.rx_read);\n    loader_log_number("rpm rx write ", report.rx_write);\n    loader_log_number("rpm rx word0 ", report.rx_words[0]);\n    loader_log_number("rpm rx word1 ", report.rx_words[1]);\n    loader_log_number("rpm peer seen ", report.peer_control_observed);\n    loader_log_number("rpm peer cmd ", report.peer_command);\n    loader_log_number("rpm peer features ", report.peer_features);\n    loader_checkpoint(558);\n}\n'
+MEIZU_RPM_VERSION_DECL = 'extern void meizu_rpm_version_once_probe(void);\n'
+MEIZU_RPM_VERSION_CALL = '\tif (loader_stub_slot[2] == 558) meizu_rpm_version_once_probe();\n'
+MEIZU_RPM_VERSION_INCLUDE = '#include "rpm_version_once.h"\n'
+
+def install_meizu_rpm_version(root, source_root=None):
+    if source_root is None:source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64');dest=files.parents[1]/'arm64';changed=False
+    for name in ('rpm_glink_frame.c','rpm_glink_frame.h','rpm_version_once.c','rpm_version_once.h'):
+        src=Path(source_root)/name;assert src.is_file(),name
+        target=dest/name
+        if target.exists():assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:target.write_bytes(src.read_bytes());changed=True
+    text=files.read_text(encoding='utf-8');old=text
+    for name in ('rpm_glink_frame.c','rpm_version_once.c'):
+        line='osfmk/arm64/'+name+'\t\tstandard\n'
+        if line not in text:
+            assert 'osfmk/arm64/'+name not in text
+            text=text.rstrip('\n')+'\n'+line
+    if text!=old:files.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+def add_meizu_rpm_version_once(bsd,lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    for anchor,extra in ((MEIZU_RPM_INDEX_DECL,MEIZU_RPM_VERSION_DECL),(MEIZU_RPM_INDEX_CALL,MEIZU_RPM_VERSION_CALL)):
+        if extra not in text:
+            assert text.count(anchor)==1
+            text=text.replace(anchor,anchor+extra,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old;text=lret.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_VERSION_INCLUDE not in text:
+        assert text.count(MEIZU_RPM_INDEX_INCLUDE)==1
+        text=text.replace(MEIZU_RPM_INDEX_INCLUDE,MEIZU_RPM_INDEX_INCLUDE+MEIZU_RPM_VERSION_INCLUDE,1)
+    if MEIZU_RPM_VERSION_BLOCK not in text:
+        assert 'meizu_rpm_version_once_probe' not in text
+        scan_block=globals().get('MEIZU_RPM_RX_SCAN_BLOCK')
+        if scan_block and scan_block in text:
+            text=text.replace(scan_block,MEIZU_RPM_VERSION_BLOCK+scan_block,1)
+        else:text+=MEIZU_RPM_VERSION_BLOCK
+    if text!=old:lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
+MEIZU_RPM_RX_SCAN_BLOCK = '\n/* 559只读扫描RPM RX队列；不推进索引、不发门铃、不发送ACK或电源请求。 */\nstruct meizu_rpm_rx_scan_io {\n    vm_offset_t memory;\n};\n\nstatic int\nmeizu_rpm_rx_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_rx_scan_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_rx_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic void\nmeizu_rpm_rx_append_hex(char *line, unsigned *at, uint32_t value, unsigned digits)\n{\n    static const char hex[] = "0123456789abcdef";\n    for (unsigned i = 0; i < digits; ++i) {\n        unsigned shift = (digits - i - 1) * 4;\n        line[(*at)++] = hex[(value >> shift) & 15];\n    }\n}\n\nvoid\nmeizu_rpm_rx_scan_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 559) return;\n    loader_log_line("rpm rx begin\\n");\n    uint32_t expected = 0;\n    struct rpm_rx_scan_report report = {0};\n    struct meizu_rpm_rx_scan_io io = {0};\n    int result = -76;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -77;\n            goto finished;\n        }\n    }\n\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ);\n    if (!io.memory) {\n        result = -78;\n        goto finished;\n    }\n    const struct rpm_rx_scan_ops ops = {meizu_rpm_rx_read, meizu_rpm_rx_barrier};\n    result = rpm_rx_scan(&io, &ops, 0x7000, 1024, &report);\n\nfinished:\n    loader_log_number("rpm mapped ", io.memory != 0);\n    loader_log_number("rpm result ", (uint32_t)result);\n    loader_log_number("rpm stage ", report.stage);\n    loader_log_number("rpm samples ", report.samples);\n    loader_log_number("rpm stable ", report.stable);\n    loader_log_number("rpm reads ", report.reads);\n    loader_log_number("rpm tx read ", report.tx_read);\n    loader_log_number("rpm tx write ", report.tx_write);\n    loader_log_number("rpm rx read ", report.rx_read);\n    loader_log_number("rpm rx write ", report.rx_write);\n    loader_log_number("rpm used ", report.used_bytes);\n    loader_log_number("rpm captured ", report.captured_bytes);\n    loader_log_number("rpm frames ", report.frames);\n    loader_log_number("rpm bad off ", report.bad_offset);\n    loader_log_number("rpm bad cmd ", report.bad_command);\n    loader_log_number("rpm bad p1 ", report.bad_parameter1);\n    loader_log_number("rpm bad p2 ", report.bad_parameter2);\n    unsigned shown = report.frames < RPM_RX_SCAN_MAX_FRAMES ?\n        report.frames : RPM_RX_SCAN_MAX_FRAMES;\n    if (shown > 6) shown = 6;\n    for (unsigned i = 0; i < shown; ++i) {\n        char line[48];\n        unsigned at = 0;\n        const struct rpm_rx_scan_frame *frame = &report.frame[i];\n        line[at++] = \'r\';\n        line[at++] = \'x\';\n        line[at++] = "0123456789abcdef"[i];\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->command, 4);\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->parameter1, 4);\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->parameter2, 8);\n        line[at++] = \' \';\n        meizu_rpm_rx_append_hex(line, &at, frame->length, 8);\n        line[at++] = \'\\n\';\n        line[at] = 0;\n        loader_log_line(line);\n    }\n    loader_checkpoint(559);\n}\n'
+MEIZU_RPM_RX_SCAN_DECL = 'extern void meizu_rpm_rx_scan_probe(void);\n'
+MEIZU_RPM_RX_SCAN_CALL = '\tif (loader_stub_slot[2] == 559) meizu_rpm_rx_scan_probe();\n'
+MEIZU_RPM_RX_SCAN_INCLUDE = '#include "rpm_rx_scan.h"\n'
+
+def install_meizu_rpm_rx_scan(root, source_root=None):
+    if source_root is None:source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64');dest=files.parents[1]/'arm64';changed=False
+    for name in ('rpm_rx_scan.c','rpm_rx_scan.h'):
+        src=Path(source_root)/name;assert src.is_file(),name
+        target=dest/name
+        if target.exists():assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:target.write_bytes(src.read_bytes());changed=True
+    text=files.read_text(encoding='utf-8');old=text
+    line='osfmk/arm64/rpm_rx_scan.c\t\tstandard\n'
+    if line not in text:
+        assert 'osfmk/arm64/rpm_rx_scan.c' not in text
+        text=text.rstrip('\n')+'\n'+line
+    if text!=old:files.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+def add_meizu_rpm_rx_scan(bsd,lret):
+    text=bsd.read_text(encoding='utf-8');old=text
+    for anchor,extra in ((MEIZU_RPM_VERSION_DECL,MEIZU_RPM_RX_SCAN_DECL),
+                         (MEIZU_RPM_VERSION_CALL,MEIZU_RPM_RX_SCAN_CALL)):
+        if extra not in text:
+            assert text.count(anchor)==1
+            text=text.replace(anchor,anchor+extra,1)
+    if text!=old:bsd.write_text(text,encoding='utf-8')
+    changed=text!=old;text=lret.read_text(encoding='utf-8');old=text
+    if MEIZU_RPM_RX_SCAN_INCLUDE not in text:
+        assert text.count(MEIZU_RPM_VERSION_INCLUDE)==1
+        text=text.replace(MEIZU_RPM_VERSION_INCLUDE,
+            MEIZU_RPM_VERSION_INCLUDE+MEIZU_RPM_RX_SCAN_INCLUDE,1)
+    if MEIZU_RPM_RX_SCAN_BLOCK not in text:
+        assert 'meizu_rpm_rx_scan_probe' not in text
+        combo_block=globals().get('MEIZU_RPM_VERSION_RX_SCAN_BLOCK')
+        if combo_block and combo_block in text:
+            text=text.replace(combo_block,MEIZU_RPM_RX_SCAN_BLOCK+combo_block,1)
+        else:text+=MEIZU_RPM_RX_SCAN_BLOCK
+    if text!=old:lret.write_text(text,encoding='utf-8');changed=True
+    return changed
+
+
+MEIZU_RPM_VERSION_RX_SCAN_BLOCK = '/* 577补齐原厂TLMM引脚、HC_MODE和SDHCI命令线复位后再发送CMD1。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc577_io {\n    vm_offset_t gcc;\n    vm_offset_t host;\n    vm_offset_t core;\n    vm_offset_t pins;\n};\n\nstatic int\nmeizu_clock577_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x18000) return -1;\n    *value = *(volatile uint32_t *)(io->gcc + offset);\n    return 0;\n}\n\nstatic int\nmeizu_clock577_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc577_io *io = context;\n    if ((offset != 0x1602c && offset != 0x16030 &&\n         offset != 0x16034 && offset != 0x16038 &&\n         offset != 0x1603c) || offset >= 0x18000)\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci577_read8(void *context, uint32_t offset, uint8_t *value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (!value || offset >= 0x1000) return -1;\n    *value = *(volatile uint8_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci577_read16(void *context, uint32_t offset, uint16_t *value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (!value || (offset & 1) || offset >= 0x1000) return -1;\n    *value = *(volatile uint16_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci577_read32(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x1000) return -1;\n    *value = *(volatile uint32_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci577_write16(void *context, uint32_t offset, uint16_t value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (offset != 0x0e || (offset & 1) || offset >= 0x1000) return -1;\n    *(volatile uint16_t *)(io->host + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci577_write32(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc577_io *io = context;\n    if ((offset != 0x08 && offset != 0x30 && offset != 0x20c) ||\n        (offset & 3) || offset >= 0x1000)\n        return -1;\n    *(volatile uint32_t *)(io->host + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_pins_read32(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (!value || offset != 0x99a000) return -1;\n    *value = *(volatile uint32_t *)(io->pins + offset);\n    return 0;\n}\n\nstatic int\nmeizu_pins_write32(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (offset != 0x99a000) return -1;\n    *(volatile uint32_t *)(io->pins + offset) = value;\n    return 0;\n}\n\nstatic void\nmeizu_pins_barrier(void *context)\n{\n    (void)meizu_rpm_v0_barrier(context);\n}\n\nstatic uint8_t\nmeizu_reset_read8(void *context, uint16_t offset)\n{\n    struct meizu_emmc577_io *io = context;\n    if (offset >= 0x1000) return UINT8_MAX;\n    return *(volatile uint8_t *)(io->host + offset);\n}\n\nstatic void\nmeizu_reset_write8(void *context, uint16_t offset, uint8_t value)\n{\n    struct meizu_emmc577_io *io = context;\n    if (offset < 0x1000)\n        *(volatile uint8_t *)(io->host + offset) = value;\n}\n\nvoid\nmeizu_emmc_clock400k_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 577) return;\n    loader_log_line("emmc clock begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_clock_report clock = {0};\n    struct emmc_sdcc1_cmd_report command = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc577_io memory = {0};\n    struct emmc_pio_host pin_host = {0};\n    struct emmc_sdm660_pin_snapshot pins = {0};\n    struct emmc_sdhci_reset_ops reset_ops = {\n        meizu_reset_read8, meizu_reset_write8,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    int rpm_result = -140;\n    int clock_result = -174;\n    int command_result = -190;\n    int pin_result = -192;\n    int reset_result = -193;\n    uint8_t reset_last = 0xff;\n    uint32_t core_before = 0, core_after = 0;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { clock_result = -175; goto finished; }\n    memory.core = ml_io_map_with_prot(0xc0c5000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.core) { pin_result = -194; goto finished; }\n    memory.pins = ml_io_map_with_prot(0x3900000, 0xa00000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.pins) { pin_result = -195; goto finished; }\n\n    const struct emmc_sdm660_pin_ops pin_ops = {\n        meizu_pins_read32, meizu_pins_write32, meizu_pins_barrier\n    };\n    pin_host.context = &memory;\n    pin_result = emmc_sdm660_sdcc1_pins_apply(&pin_host, &memory,\n        &pin_ops, EMMC_SDCC1_ACTIVE, &pins);\n    if (pin_result) goto finished;\n\n    core_before = *(volatile uint32_t *)(memory.core + 0x78);\n    *(volatile uint32_t *)(memory.core + 0x78) = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)(memory.core + 0x78) =\n        (*(volatile uint32_t *)(memory.core + 0x78) | 0x2000);\n    __asm__ volatile ("dsb sy" ::: "memory");\n    core_after = *(volatile uint32_t *)(memory.core + 0x78);\n\n    const struct emmc_sdcc1_clock_ops clock_ops = {\n        meizu_clock577_read, meizu_clock577_write,\n        meizu_rpm_v0_barrier, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    clock_result = emmc_sdcc1_clock_400k(&memory, &clock_ops, &clock);\n    if (clock_result || !clock.target_400khz) goto finished;\n\n    memory.host = ml_io_map_with_prot(0xc0c4000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.host) { command_result = -191; goto finished; }\n    const struct emmc_sdcc1_cmd_ops command_ops = {\n        meizu_sdhci577_read8, meizu_sdhci577_read16,\n        meizu_sdhci577_read32, meizu_sdhci577_write16,\n        meizu_sdhci577_write32, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    reset_result = emmc_sdhci_reset_lines(&pin_host, &reset_ops,\n        EMMC_SDHCI_RESET_COMMAND_DATA, 100000, 100);\n    if (reset_result) goto finished;\n    reset_last = meizu_reset_read8(&memory, 0x2f);\n    command_result = emmc_sdcc1_cmd0_cmd1(\n        &memory, &command_ops, &command);\n\nfinished:\n    loader_log_number("rpm 577 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 577 ready ", rpm.ready);\n    loader_log_number("pin result ", (uint32_t)pin_result);\n    loader_log_number("pin before ", pins.previous_fields);\n    loader_log_number("pin after ", pins.written_fields);\n    loader_log_number("core before ", core_before);\n    loader_log_number("core after ", core_after);\n    loader_log_number("reset result ", (uint32_t)reset_result);\n    loader_log_number("reset last ", reset_last);\n    loader_log_number("clock result ", (uint32_t)clock_result);\n    loader_log_number("clock apps after ", clock.apps_after);\n    loader_log_number("clock writes ", clock.write_attempts);\n    loader_log_number("clock apps writes ", clock.apps_write_attempts);\n    loader_log_number("clock ready ", clock.target_400khz);\n    loader_log_number("sd result ", (uint32_t)command_result);\n    loader_log_number("sd power ", command.power_before);\n    loader_log_number("sd clock ", command.clock_before);\n    loader_log_number("sd vendor before ", command.vendor_spec_before);\n    loader_log_number("sd vendor after ", command.vendor_spec_after);\n    loader_log_number("sd cmd0 status ", command.cmd0_status);\n    loader_log_number("sd cmd1 status ", command.cmd1_status);\n    loader_log_number("sd cmd1 first arg ", command.cmd1_first_argument);\n    loader_log_number("sd cmd1 first ocr ", command.cmd1_first_ocr);\n    loader_log_number("sd cmd1 final arg ", command.cmd1_final_argument);\n    loader_log_number("sd cmd1 attempts ", command.cmd1_attempts);\n    loader_log_number("sd ocr ", command.ocr);\n    loader_log_number("sd ready ", command.ready);\n    loader_checkpoint(577);\n}\n\n'
+MEIZU_EMMC_COMMAND577_PREVIOUS_BLOCK = '/* 575复现原厂SdccDxe的CORE_CLK_PWRSAVE脉冲和0x40ff8000 CMD1参数。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc575_io {\n    vm_offset_t gcc;\n    vm_offset_t host;\n};\n\nstatic int\nmeizu_clock575_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc575_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x18000) return -1;\n    *value = *(volatile uint32_t *)(io->gcc + offset);\n    return 0;\n}\n\nstatic int\nmeizu_clock575_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc575_io *io = context;\n    if ((offset != 0x1602c && offset != 0x16030 &&\n         offset != 0x16034 && offset != 0x16038 &&\n         offset != 0x1603c) || offset >= 0x18000)\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci575_read8(void *context, uint32_t offset, uint8_t *value)\n{\n    struct meizu_emmc575_io *io = context;\n    if (!value || offset >= 0x1000) return -1;\n    *value = *(volatile uint8_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci575_read16(void *context, uint32_t offset, uint16_t *value)\n{\n    struct meizu_emmc575_io *io = context;\n    if (!value || (offset & 1) || offset >= 0x1000) return -1;\n    *value = *(volatile uint16_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci575_read32(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc575_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x1000) return -1;\n    *value = *(volatile uint32_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci575_write16(void *context, uint32_t offset, uint16_t value)\n{\n    struct meizu_emmc575_io *io = context;\n    if (offset != 0x0e || (offset & 1) || offset >= 0x1000) return -1;\n    *(volatile uint16_t *)(io->host + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci575_write32(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc575_io *io = context;\n    if ((offset != 0x08 && offset != 0x30 && offset != 0x20c) ||\n        (offset & 3) || offset >= 0x1000)\n        return -1;\n    *(volatile uint32_t *)(io->host + offset) = value;\n    return 0;\n}\n\nvoid\nmeizu_emmc_clock400k_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 575) return;\n    loader_log_line("emmc clock begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_clock_report clock = {0};\n    struct emmc_sdcc1_cmd_report command = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc575_io memory = {0};\n    int rpm_result = -140;\n    int clock_result = -174;\n    int command_result = -190;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { clock_result = -175; goto finished; }\n\n    const struct emmc_sdcc1_clock_ops clock_ops = {\n        meizu_clock575_read, meizu_clock575_write,\n        meizu_rpm_v0_barrier, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    clock_result = emmc_sdcc1_clock_400k(&memory, &clock_ops, &clock);\n    if (clock_result || !clock.target_400khz) goto finished;\n\n    memory.host = ml_io_map_with_prot(0xc0c4000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.host) { command_result = -191; goto finished; }\n    const struct emmc_sdcc1_cmd_ops command_ops = {\n        meizu_sdhci575_read8, meizu_sdhci575_read16,\n        meizu_sdhci575_read32, meizu_sdhci575_write16,\n        meizu_sdhci575_write32, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    command_result = emmc_sdcc1_cmd0_cmd1(\n        &memory, &command_ops, &command);\n\nfinished:\n    loader_log_number("rpm 575 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 575 ready ", rpm.ready);\n    loader_log_number("clock result ", (uint32_t)clock_result);\n    loader_log_number("clock apps after ", clock.apps_after);\n    loader_log_number("clock writes ", clock.write_attempts);\n    loader_log_number("clock apps writes ", clock.apps_write_attempts);\n    loader_log_number("clock ready ", clock.target_400khz);\n    loader_log_number("sd result ", (uint32_t)command_result);\n    loader_log_number("sd power ", command.power_before);\n    loader_log_number("sd clock ", command.clock_before);\n    loader_log_number("sd vendor before ", command.vendor_spec_before);\n    loader_log_number("sd vendor after ", command.vendor_spec_after);\n    loader_log_number("sd cmd0 status ", command.cmd0_status);\n    loader_log_number("sd cmd1 status ", command.cmd1_status);\n    loader_log_number("sd cmd1 first arg ", command.cmd1_first_argument);\n    loader_log_number("sd cmd1 first ocr ", command.cmd1_first_ocr);\n    loader_log_number("sd cmd1 final arg ", command.cmd1_final_argument);\n    loader_log_number("sd cmd1 attempts ", command.cmd1_attempts);\n    loader_log_number("sd ocr ", command.ocr);\n    loader_log_number("sd ready ", command.ready);\n    loader_checkpoint(575);\n}\n\n'
+MEIZU_EMMC_COMMAND573_PREVIOUS_BLOCK = '/* 572重复CMD1，等待eMMC OCR的power-up位，再报告就绪状态。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc572_io {\n    vm_offset_t gcc;\n    vm_offset_t host;\n};\n\nstatic int\nmeizu_clock572_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc572_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x18000) return -1;\n    *value = *(volatile uint32_t *)(io->gcc + offset);\n    return 0;\n}\n\nstatic int\nmeizu_clock572_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc572_io *io = context;\n    if ((offset != 0x1602c && offset != 0x16030 &&\n         offset != 0x16034 && offset != 0x16038 &&\n         offset != 0x1603c) || offset >= 0x18000)\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci572_read8(void *context, uint32_t offset, uint8_t *value)\n{\n    struct meizu_emmc572_io *io = context;\n    if (!value || offset >= 0x1000) return -1;\n    *value = *(volatile uint8_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci572_read16(void *context, uint32_t offset, uint16_t *value)\n{\n    struct meizu_emmc572_io *io = context;\n    if (!value || (offset & 1) || offset >= 0x1000) return -1;\n    *value = *(volatile uint16_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci572_read32(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc572_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x1000) return -1;\n    *value = *(volatile uint32_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci572_write16(void *context, uint32_t offset, uint16_t value)\n{\n    struct meizu_emmc572_io *io = context;\n    if (offset != 0x0e || (offset & 1) || offset >= 0x1000) return -1;\n    *(volatile uint16_t *)(io->host + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci572_write32(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc572_io *io = context;\n    if ((offset != 0x00 && offset != 0x30) ||\n        (offset & 3) || offset >= 0x1000)\n        return -1;\n    *(volatile uint32_t *)(io->host + offset) = value;\n    return 0;\n}\n\nvoid\nmeizu_emmc_clock400k_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 572) return;\n    loader_log_line("emmc clock begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_clock_report clock = {0};\n    struct emmc_sdcc1_cmd_report command = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc572_io memory = {0};\n    int rpm_result = -140;\n    int clock_result = -174;\n    int command_result = -190;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { clock_result = -175; goto finished; }\n\n    const struct emmc_sdcc1_clock_ops clock_ops = {\n        meizu_clock572_read, meizu_clock572_write,\n        meizu_rpm_v0_barrier, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    clock_result = emmc_sdcc1_clock_400k(&memory, &clock_ops, &clock);\n    if (clock_result || !clock.target_400khz) goto finished;\n\n    memory.host = ml_io_map_with_prot(0xc0c4000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.host) { command_result = -191; goto finished; }\n    const struct emmc_sdcc1_cmd_ops command_ops = {\n        meizu_sdhci572_read8, meizu_sdhci572_read16,\n        meizu_sdhci572_read32, meizu_sdhci572_write16,\n        meizu_sdhci572_write32, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    command_result = emmc_sdcc1_cmd0_cmd1(\n        &memory, &command_ops, &command);\n\nfinished:\n    loader_log_number("rpm 572 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 572 ready ", rpm.ready);\n    loader_log_number("clock result ", (uint32_t)clock_result);\n    loader_log_number("clock apps after ", clock.apps_after);\n    loader_log_number("clock writes ", clock.write_attempts);\n    loader_log_number("clock apps writes ", clock.apps_write_attempts);\n    loader_log_number("clock ready ", clock.target_400khz);\n    loader_log_number("sd result ", (uint32_t)command_result);\n    loader_log_number("sd power ", command.power_before);\n    loader_log_number("sd clock ", command.clock_before);\n    loader_log_number("sd state ", command.state_before);\n    loader_log_number("sd cmd0 status ", command.cmd0_status);\n    loader_log_number("sd cmd1 status ", command.cmd1_status);\n    loader_log_number("sd cmd1 attempts ", command.cmd1_attempts);\n    loader_log_number("sd ocr ", command.ocr);\n    loader_log_number("sd writes ", command.write_attempts);\n    loader_log_number("sd polls ", command.poll_attempts);\n    loader_log_number("sd ready ", command.ready);\n    loader_checkpoint(572);\n}\n\n'
+MEIZU_EMMC_COMMAND572_PREVIOUS_BLOCK = '/* 571修正SDHCI命令字编码后，向400kHz SDCC1发送CMD0与CMD1。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc571_io {\n    vm_offset_t gcc;\n    vm_offset_t host;\n};\n\nstatic int\nmeizu_clock571_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc571_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x18000) return -1;\n    *value = *(volatile uint32_t *)(io->gcc + offset);\n    return 0;\n}\n\nstatic int\nmeizu_clock571_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc571_io *io = context;\n    if ((offset != 0x1602c && offset != 0x16030 &&\n         offset != 0x16034 && offset != 0x16038 &&\n         offset != 0x1603c) || offset >= 0x18000)\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci571_read8(void *context, uint32_t offset, uint8_t *value)\n{\n    struct meizu_emmc571_io *io = context;\n    if (!value || offset >= 0x1000) return -1;\n    *value = *(volatile uint8_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci571_read16(void *context, uint32_t offset, uint16_t *value)\n{\n    struct meizu_emmc571_io *io = context;\n    if (!value || (offset & 1) || offset >= 0x1000) return -1;\n    *value = *(volatile uint16_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci571_read32(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc571_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x1000) return -1;\n    *value = *(volatile uint32_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci571_write16(void *context, uint32_t offset, uint16_t value)\n{\n    struct meizu_emmc571_io *io = context;\n    if (offset != 0x0e || (offset & 1) || offset >= 0x1000) return -1;\n    *(volatile uint16_t *)(io->host + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci571_write32(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc571_io *io = context;\n    if ((offset != 0x00 && offset != 0x30) ||\n        (offset & 3) || offset >= 0x1000)\n        return -1;\n    *(volatile uint32_t *)(io->host + offset) = value;\n    return 0;\n}\n\nvoid\nmeizu_emmc_clock400k_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 571) return;\n    loader_log_line("emmc clock begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_clock_report clock = {0};\n    struct emmc_sdcc1_cmd_report command = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc571_io memory = {0};\n    int rpm_result = -140;\n    int clock_result = -174;\n    int command_result = -190;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { clock_result = -175; goto finished; }\n\n    const struct emmc_sdcc1_clock_ops clock_ops = {\n        meizu_clock571_read, meizu_clock571_write,\n        meizu_rpm_v0_barrier, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    clock_result = emmc_sdcc1_clock_400k(&memory, &clock_ops, &clock);\n    if (clock_result || !clock.target_400khz) goto finished;\n\n    memory.host = ml_io_map_with_prot(0xc0c4000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.host) { command_result = -191; goto finished; }\n    const struct emmc_sdcc1_cmd_ops command_ops = {\n        meizu_sdhci571_read8, meizu_sdhci571_read16,\n        meizu_sdhci571_read32, meizu_sdhci571_write16,\n        meizu_sdhci571_write32, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    command_result = emmc_sdcc1_cmd0_cmd1(\n        &memory, &command_ops, &command);\n\nfinished:\n    loader_log_number("rpm 571 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 571 ready ", rpm.ready);\n    loader_log_number("clock result ", (uint32_t)clock_result);\n    loader_log_number("clock apps after ", clock.apps_after);\n    loader_log_number("clock writes ", clock.write_attempts);\n    loader_log_number("clock apps writes ", clock.apps_write_attempts);\n    loader_log_number("clock ready ", clock.target_400khz);\n    loader_log_number("sd result ", (uint32_t)command_result);\n    loader_log_number("sd power ", command.power_before);\n    loader_log_number("sd clock ", command.clock_before);\n    loader_log_number("sd state ", command.state_before);\n    loader_log_number("sd cmd0 status ", command.cmd0_status);\n    loader_log_number("sd cmd1 status ", command.cmd1_status);\n    loader_log_number("sd ocr ", command.ocr);\n    loader_log_number("sd writes ", command.write_attempts);\n    loader_log_number("sd polls ", command.poll_attempts);\n    loader_log_number("sd ready ", command.ready);\n    loader_checkpoint(571);\n}\n\n'
+MEIZU_EMMC_COMMAND571_PREVIOUS_BLOCK = '/* 570沿用569的400kHz源，向已供电的SDCC1发送CMD0与CMD1。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc570_io {\n    vm_offset_t gcc;\n    vm_offset_t host;\n};\n\nstatic int\nmeizu_clock570_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc570_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x18000) return -1;\n    *value = *(volatile uint32_t *)(io->gcc + offset);\n    return 0;\n}\n\nstatic int\nmeizu_clock570_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc570_io *io = context;\n    if ((offset != 0x1602c && offset != 0x16030 &&\n         offset != 0x16034 && offset != 0x16038 &&\n         offset != 0x1603c) || offset >= 0x18000)\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci570_read8(void *context, uint32_t offset, uint8_t *value)\n{\n    struct meizu_emmc570_io *io = context;\n    if (!value || offset >= 0x1000) return -1;\n    *value = *(volatile uint8_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci570_read16(void *context, uint32_t offset, uint16_t *value)\n{\n    struct meizu_emmc570_io *io = context;\n    if (!value || (offset & 1) || offset >= 0x1000) return -1;\n    *value = *(volatile uint16_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci570_read32(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc570_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x1000) return -1;\n    *value = *(volatile uint32_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_sdhci570_write16(void *context, uint32_t offset, uint16_t value)\n{\n    struct meizu_emmc570_io *io = context;\n    if (offset != 0x0e || (offset & 1) || offset >= 0x1000) return -1;\n    *(volatile uint16_t *)(io->host + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_sdhci570_write32(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc570_io *io = context;\n    if ((offset != 0x00 && offset != 0x30) ||\n        (offset & 3) || offset >= 0x1000)\n        return -1;\n    *(volatile uint32_t *)(io->host + offset) = value;\n    return 0;\n}\n\nvoid\nmeizu_emmc_clock400k_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 570) return;\n    loader_log_line("emmc clock begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_clock_report clock = {0};\n    struct emmc_sdcc1_cmd_report command = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc570_io memory = {0};\n    int rpm_result = -140;\n    int clock_result = -174;\n    int command_result = -190;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { clock_result = -175; goto finished; }\n\n    const struct emmc_sdcc1_clock_ops clock_ops = {\n        meizu_clock570_read, meizu_clock570_write,\n        meizu_rpm_v0_barrier, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    clock_result = emmc_sdcc1_clock_400k(&memory, &clock_ops, &clock);\n    if (clock_result || !clock.target_400khz) goto finished;\n\n    memory.host = ml_io_map_with_prot(0xc0c4000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.host) { command_result = -191; goto finished; }\n    const struct emmc_sdcc1_cmd_ops command_ops = {\n        meizu_sdhci570_read8, meizu_sdhci570_read16,\n        meizu_sdhci570_read32, meizu_sdhci570_write16,\n        meizu_sdhci570_write32, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    command_result = emmc_sdcc1_cmd0_cmd1(\n        &memory, &command_ops, &command);\n\nfinished:\n    loader_log_number("rpm 570 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 570 ready ", rpm.ready);\n    loader_log_number("clock result ", (uint32_t)clock_result);\n    loader_log_number("clock apps after ", clock.apps_after);\n    loader_log_number("clock writes ", clock.write_attempts);\n    loader_log_number("clock apps writes ", clock.apps_write_attempts);\n    loader_log_number("clock ready ", clock.target_400khz);\n    loader_log_number("sd result ", (uint32_t)command_result);\n    loader_log_number("sd power ", command.power_before);\n    loader_log_number("sd clock ", command.clock_before);\n    loader_log_number("sd state ", command.state_before);\n    loader_log_number("sd cmd0 status ", command.cmd0_status);\n    loader_log_number("sd cmd1 status ", command.cmd1_status);\n    loader_log_number("sd ocr ", command.ocr);\n    loader_log_number("sd writes ", command.write_attempts);\n    loader_log_number("sd polls ", command.poll_attempts);\n    loader_log_number("sd ready ", command.ready);\n    loader_checkpoint(570);\n}\n\n'
+MEIZU_EMMC_COMMAND570_PREVIOUS_BLOCK = '/* 569保持SDCC1 APPS分支运行，在线把RCG识别时钟更新到400kHz。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc569_io {\n    vm_offset_t gcc;\n};\n\nstatic int\nmeizu_clock569_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc569_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x18000) return -1;\n    *value = *(volatile uint32_t *)(io->gcc + offset);\n    return 0;\n}\n\nstatic int\nmeizu_clock569_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc569_io *io = context;\n    if ((offset != 0x1602c && offset != 0x16030 &&\n         offset != 0x16034 && offset != 0x16038 &&\n         offset != 0x1603c) || offset >= 0x18000)\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nvoid\nmeizu_emmc_clock400k_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 569) return;\n    loader_log_line("emmc clock begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_clock_report clock = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc569_io memory = {0};\n    int rpm_result = -140;\n    int clock_result = -174;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { clock_result = -175; goto finished; }\n\n    const struct emmc_sdcc1_clock_ops clock_ops = {\n        meizu_clock569_read, meizu_clock569_write,\n        meizu_rpm_v0_barrier, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    clock_result = emmc_sdcc1_clock_400k(&memory, &clock_ops, &clock);\n\nfinished:\n    loader_log_number("rpm 569 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 569 ready ", rpm.ready);\n    loader_log_number("clock result ", (uint32_t)clock_result);\n    loader_log_number("clock ahb before ", clock.ahb_before);\n    loader_log_number("clock apps before ", clock.apps_before);\n    loader_log_number("clock cmd before ", clock.cmd_before);\n    loader_log_number("clock cfg before ", clock.cfg_before);\n    loader_log_number("clock m before ", clock.m_before);\n    loader_log_number("clock n before ", clock.n_before);\n    loader_log_number("clock d before ", clock.d_before);\n    loader_log_number("clock ahb after ", clock.ahb_after);\n    loader_log_number("clock apps after ", clock.apps_after);\n    loader_log_number("clock cmd after ", clock.cmd_after);\n    loader_log_number("clock cfg after ", clock.cfg_after);\n    loader_log_number("clock m after ", clock.m_after);\n    loader_log_number("clock n after ", clock.n_after);\n    loader_log_number("clock d after ", clock.d_after);\n    loader_log_number("clock writes ", clock.write_attempts);\n    loader_log_number("clock apps writes ", clock.apps_write_attempts);\n    loader_log_number("clock polls ", clock.poll_attempts);\n    loader_log_number("clock ready ", clock.target_400khz);\n    loader_checkpoint(569);\n}\n\n'
+MEIZU_EMMC_CLOCK569_PREVIOUS_BLOCK = '/* 568在567已确认AHB/寄存器后，把SDCC1 apps时钟设置到400kHz并启用分支。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc567_io {\n    vm_offset_t gcc;\n    vm_offset_t host;\n};\n\nstatic int\nmeizu_emmc567_read(void *context, enum emmc_sdcc1_region region,\n    uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc567_io *io = context;\n    if (!value || (offset & 3)) return -1;\n    if (region == EMMC_SDCC1_GCC) {\n        if (offset >= 0x18000) return -1;\n        *value = *(volatile uint32_t *)(io->gcc + offset);\n        return 0;\n    }\n    if (region != EMMC_SDCC1_HOST || offset >= 0x1000) return -1;\n    *value = *(volatile uint32_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_emmc567_write(void *context, enum emmc_sdcc1_region region,\n    uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc567_io *io = context;\n    if (region != EMMC_SDCC1_GCC || offset != 0x16008 || !(value & 1))\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_clock568_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc567_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x18000) return -1;\n    *value = *(volatile uint32_t *)(io->gcc + offset);\n    return 0;\n}\n\nstatic int\nmeizu_clock568_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc567_io *io = context;\n    if ((offset != 0x16004 && offset != 0x16008 &&\n         offset != 0x1602c && offset != 0x16030 &&\n         offset != 0x16034 && offset != 0x16038 &&\n         offset != 0x1603c) || offset >= 0x18000)\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nvoid\nmeizu_emmc_clock400k_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 568) return;\n    loader_log_line("emmc clock begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_snapshot_report emmc = {0};\n    struct emmc_sdcc1_clock_report clock = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc567_io memory = {0};\n    int rpm_result = -140;\n    int emmc_result = -154;\n    int clock_result = -174;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { emmc_result = -155; goto finished; }\n    memory.host = ml_io_map_with_prot(0xc0c4000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.host) { emmc_result = -156; goto finished; }\n    const struct emmc_sdcc1_snapshot_ops emmc_ops = {\n        meizu_emmc567_read, meizu_emmc567_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    emmc_result = emmc_sdcc1_snapshot(&memory, &emmc_ops, &emmc);\n    if (emmc_result || !emmc.stable) goto finished;\n\n    const struct emmc_sdcc1_clock_ops clock_ops = {\n        meizu_clock568_read, meizu_clock568_write,\n        meizu_rpm_v0_barrier, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    clock_result = emmc_sdcc1_clock_400k(&memory, &clock_ops, &clock);\n\nfinished:\n    loader_log_number("rpm 568 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 568 ready ", rpm.ready);\n    loader_log_number("emmc 568 result ", (uint32_t)emmc_result);\n    loader_log_number("emmc 568 stable ", emmc.stable);\n    loader_log_number("clock result ", (uint32_t)clock_result);\n    loader_log_number("clock ahb before ", clock.ahb_before);\n    loader_log_number("clock apps before ", clock.apps_before);\n    loader_log_number("clock cmd before ", clock.cmd_before);\n    loader_log_number("clock cfg before ", clock.cfg_before);\n    loader_log_number("clock m before ", clock.m_before);\n    loader_log_number("clock n before ", clock.n_before);\n    loader_log_number("clock d before ", clock.d_before);\n    loader_log_number("clock ahb after ", clock.ahb_after);\n    loader_log_number("clock apps after ", clock.apps_after);\n    loader_log_number("clock cmd after ", clock.cmd_after);\n    loader_log_number("clock cfg after ", clock.cfg_after);\n    loader_log_number("clock m after ", clock.m_after);\n    loader_log_number("clock n after ", clock.n_after);\n    loader_log_number("clock d after ", clock.d_after);\n    loader_log_number("clock writes ", clock.write_attempts);\n    loader_log_number("clock polls ", clock.poll_attempts);\n    loader_log_number("clock ready ", clock.target_400khz);\n    loader_checkpoint(568);\n}\n\n'
+MEIZU_EMMC_CLOCK568_PREVIOUS_BLOCK = '/* 567先把eMMC rail带到已确认状态，再启用SDCC1 AHB并做只读寄存器快照。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstruct meizu_emmc567_io {\n    vm_offset_t gcc;\n    vm_offset_t host;\n};\n\nstatic int\nmeizu_emmc567_read(void *context, enum emmc_sdcc1_region region,\n    uint32_t offset, uint32_t *value)\n{\n    struct meizu_emmc567_io *io = context;\n    if (!value || (offset & 3)) return -1;\n    if (region == EMMC_SDCC1_GCC) {\n        if (offset >= 0x18000) return -1;\n        *value = *(volatile uint32_t *)(io->gcc + offset);\n        return 0;\n    }\n    if (region != EMMC_SDCC1_HOST || offset >= 0x1000) return -1;\n    *value = *(volatile uint32_t *)(io->host + offset);\n    return 0;\n}\n\nstatic int\nmeizu_emmc567_write(void *context, enum emmc_sdcc1_region region,\n    uint32_t offset, uint32_t value)\n{\n    struct meizu_emmc567_io *io = context;\n    if (region != EMMC_SDCC1_GCC || offset != 0x16008 || !(value & 1))\n        return -1;\n    *(volatile uint32_t *)(io->gcc + offset) = value;\n    return 0;\n}\n\nvoid\nmeizu_emmc_sdcc1_snapshot_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 567) return;\n    loader_log_line("emmc snapshot begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report rpm = {0};\n    struct emmc_sdcc1_snapshot_report emmc = {0};\n    struct meizu_rpm_v0_io io = {0};\n    struct meizu_emmc567_io memory = {0};\n    int rpm_result = -140;\n    int emmc_result = -154;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            rpm_result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { rpm_result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { rpm_result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    rpm_result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &rpm);\n    if (rpm_result || !rpm.ready) goto finished;\n\n    memory.gcc = ml_io_map_with_prot(0x100000, 0x18000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.gcc) { emmc_result = -155; goto finished; }\n    memory.host = ml_io_map_with_prot(0xc0c4000, 0x1000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!memory.host) { emmc_result = -156; goto finished; }\n    const struct emmc_sdcc1_snapshot_ops emmc_ops = {\n        meizu_emmc567_read, meizu_emmc567_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    emmc_result = emmc_sdcc1_snapshot(&memory, &emmc_ops, &emmc);\n\nfinished:\n    loader_log_number("rpm 567 result ", (uint32_t)rpm_result);\n    loader_log_number("rpm 567 tx after ", rpm.tx_read_after);\n    loader_log_number("rpm 567 ready ", rpm.ready);\n    loader_log_number("emmc result ", (uint32_t)emmc_result);\n    loader_log_number("emmc gcc before ", emmc.gcc_ahb_before);\n    loader_log_number("emmc gcc after ", emmc.gcc_ahb_after);\n    loader_log_number("emmc gate writes ", emmc.gate_write_attempts);\n    loader_log_number("emmc gate polls ", emmc.gate_poll_attempts);\n    loader_log_number("emmc stable ", emmc.stable);\n    loader_log_number("sd version ", emmc.host_values[0]);\n    loader_log_number("sd caps0 ", emmc.host_values[1]);\n    loader_log_number("sd caps1 ", emmc.host_values[2]);\n    loader_log_number("sd present ", emmc.host_values[3]);\n    loader_log_number("sd host power ", emmc.host_values[4]);\n    loader_log_number("sd clock ", emmc.host_values[5]);\n    loader_log_number("sd int status ", emmc.host_values[6]);\n    loader_log_number("sd int enable ", emmc.host_values[7]);\n    loader_log_number("sd vendor spec ", emmc.host_values[10]);\n    loader_log_number("sd vendor func2 ", emmc.host_values[11]);\n    loader_log_number("sd vendor caps ", emmc.host_values[12]);\n    loader_log_number("sd vendor spec3 ", emmc.host_values[13]);\n    loader_log_number("sd pwr status ", emmc.host_values[15]);\n    loader_log_number("sd pwr mask ", emmc.host_values[16]);\n    loader_log_number("sd pwr ctl ", emmc.host_values[17]);\n    loader_log_number("sd dll status ", emmc.host_values[19]);\n    loader_checkpoint(567);\n}\n\n'
+MEIZU_EMMC_SDCC1_SNAPSHOT_PREVIOUS_BLOCK = '/* 565在564完整通道ready后发送一次V0 ldob/4 active请求并消费ACK。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nvoid\nmeizu_rpm_v0_ldob4_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 566) return;\n    loader_log_line("rpm v0 begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report report = {0};\n    struct meizu_rpm_v0_io io = {0};\n    int result = -140;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &report);\n\nfinished:\n    loader_log_number("rpm v0 mapped ", io.memory != 0);\n    loader_log_number("rpm v0 bell ", io.doorbell != 0);\n    loader_log_number("rpm v0 result ", (uint32_t)result);\n    loader_log_number("rpm v0 local result ", (uint32_t)report.local_open_result);\n    loader_log_number("rpm v0 local ready ", report.local_open.ready);\n    loader_log_number("rpm v0 tx before ", report.tx_write_before);\n    loader_log_number("rpm v0 tx next ", report.tx_write_after);\n    loader_log_number("rpm v0 tx after ", report.tx_read_after);\n    loader_log_number("rpm v0 tx seen ", report.tx_delivery_observed);\n    loader_log_number("rpm v0 resp seen ", report.response_seen);\n    loader_log_number("rpm v0 resp channel ", report.response_channel);\n    loader_log_number("rpm v0 resp payload ", report.response_payload_bytes);\n    loader_log_number("rpm v0 ack magic ", report.response_magic);\n    loader_log_number("rpm v0 ack id ", report.ack_message_id);\n    loader_log_number("rpm v0 ack w1 ", report.ack_words[1]);\n    loader_log_number("rpm v0 ack w2 ", report.ack_words[2]);\n    loader_log_number("rpm v0 ack w3 ", report.ack_words[3]);\n    loader_log_number("rpm v0 rx before ", report.rx_read_before);\n    loader_log_number("rpm v0 rx after ", report.rx_read_after);\n    loader_log_number("rpm v0 data writes ", report.data_write_attempts);\n    loader_log_number("rpm v0 index writes ", report.index_write_attempts);\n    loader_log_number("rpm v0 notify ", report.notify_attempts);\n    loader_log_number("rpm v0 sidefx ", report.side_effects_possible);\n    loader_log_number("rpm v0 ready ", report.ready);\n    loader_checkpoint(566);\n}\n\n'
+MEIZU_RPM_V0_LDOB4_PREVIOUS_BLOCK = '/* 565在564完整通道ready后发送一次V0 ldob/4 active请求并消费ACK。 */\nstruct meizu_rpm_v0_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_v0_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_v0_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_write(void *context, uint32_t offset, uint32_t value)\n{\n    static const struct {\n        uint32_t offset;\n        uint32_t value;\n    } allowed[] = {\n        {0x208, 0x00010000}, {0x20c, 0}, {0x204, 8},\n        {0x210, 0x00020004}, {0x214, 0}, {0x218, 0x00030004},\n        {0x21c, 0}, {0x204, 24}, {0x900, 64},\n        {0x220, 0x000b0002}, {0x224, 13}, {0x228, 0x5f6d7072},\n        {0x22c, 0x75716572}, {0x230, 0x73747365}, {0x234, 0},\n        {0x238, 0x000c0002}, {0x23c, 10}, {0x240, 0x6e696c67},\n        {0x244, 0x73735f6b}, {0x248, 0x72}, {0x24c, 0},\n        {0x204, 72}, {0x900, 72}, {0x900, 80},\n        /* 565从TX索引72开始的一条96字节GLINK DATA。 */\n        {0x250, 0x000b0009}, {0x254, 0}, {0x258, 76}, {0x25c, 0},\n        {0x260, 0x00716572}, {0x264, 68}, {0x268, 2}, {0x26c, 0},\n        {0x270, 0x626f646c}, {0x274, 4}, {0x278, 48},\n        {0x27c, 0x6e657773}, {0x280, 4}, {0x284, 1},\n        {0x288, 0x00007675}, {0x28c, 4}, {0x290, 2950000},\n        {0x294, 0x0000616d}, {0x298, 4}, {0x29c, 570},\n        {0x2a0, 0x646d736c}, {0x2a4, 4}, {0x2a8, 0}, {0x2ac, 0},\n        {0x204, 168}, {0x900, 120}\n    };\n    struct meizu_rpm_v0_io *io = context;\n    unsigned matched = 0;\n    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); ++i)\n        if (allowed[i].offset == offset && allowed[i].value == value)\n            matched = 1;\n    if (!matched || (offset & 3) || offset >= 0x7000) return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_v0_notify(void *context)\n{\n    struct meizu_rpm_v0_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_v0_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_v0_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nvoid\nmeizu_rpm_v0_ldob4_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 565) return;\n    loader_log_line("rpm v0 begin\\n");\n    uint32_t expected = 0;\n    struct rpm_v0_ldob4_report report = {0};\n    struct meizu_rpm_v0_io io = {0};\n    int result = -140;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {\n        "adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"\n    };\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4,\n        VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_v0_read, meizu_rpm_v0_write, meizu_rpm_v0_barrier,\n        meizu_rpm_v0_notify, meizu_rpm_v0_now, meizu_rpm_v0_delay\n    };\n    result = rpm_v0_ldob4_probe(&io, &ops, 2000000, 250000, 300000,\n        500000, 11, 12, 1024, 1000, &report);\n\nfinished:\n    loader_log_number("rpm v0 mapped ", io.memory != 0);\n    loader_log_number("rpm v0 bell ", io.doorbell != 0);\n    loader_log_number("rpm v0 result ", (uint32_t)result);\n    loader_log_number("rpm v0 local result ", (uint32_t)report.local_open_result);\n    loader_log_number("rpm v0 local ready ", report.local_open.ready);\n    loader_log_number("rpm v0 tx before ", report.tx_write_before);\n    loader_log_number("rpm v0 tx next ", report.tx_write_after);\n    loader_log_number("rpm v0 tx after ", report.tx_read_after);\n    loader_log_number("rpm v0 tx seen ", report.tx_delivery_observed);\n    loader_log_number("rpm v0 resp seen ", report.response_seen);\n    loader_log_number("rpm v0 resp channel ", report.response_channel);\n    loader_log_number("rpm v0 resp payload ", report.response_payload_bytes);\n    loader_log_number("rpm v0 ack service ", report.response_service);\n    loader_log_number("rpm v0 ack id ", report.ack_message_id);\n    loader_log_number("rpm v0 ack w1 ", report.ack_words[1]);\n    loader_log_number("rpm v0 ack w2 ", report.ack_words[2]);\n    loader_log_number("rpm v0 ack w3 ", report.ack_words[3]);\n    loader_log_number("rpm v0 rx before ", report.rx_read_before);\n    loader_log_number("rpm v0 rx after ", report.rx_read_after);\n    loader_log_number("rpm v0 data writes ", report.data_write_attempts);\n    loader_log_number("rpm v0 index writes ", report.index_write_attempts);\n    loader_log_number("rpm v0 notify ", report.notify_attempts);\n    loader_log_number("rpm v0 sidefx ", report.side_effects_possible);\n    loader_log_number("rpm v0 ready ", report.ready);\n    loader_checkpoint(565);\n}\n'
+MEIZU_RPM_V0_LDOB4_PREVIOUS_BLOCK = '\n/* 564在562远端OPEN确认基础上发送两条本地OPEN。\n * 本地CID固定为11(rpm_requests)与12(glink_ssr)，等待并消费RPM的匹配OPEN_ACK。\n * 不发送RPM请求、供电或eMMC命令。\n */\nstruct meizu_rpm_combo_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_combo_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!((offset == 0x208 && value == 0x00010000) ||\n          (offset == 0x20c && value == 0) || (offset == 0x204 && value == 8) ||\n          (offset == 0x210 && value == 0x00020004) ||\n          (offset == 0x214 && value == 0) ||\n          (offset == 0x218 && value == 0x00030004) ||\n          (offset == 0x21c && value == 0) || (offset == 0x204 && value == 24) ||\n          (offset == 0x900 && value == 64) ||\n          (offset == 0x220 && value == 0x000b0002) ||\n          (offset == 0x224 && value == 13) ||\n          (offset == 0x228 && value == 0x5f6d7072) ||\n          (offset == 0x22c && value == 0x75716572) ||\n          (offset == 0x230 && value == 0x73747365) ||\n          (offset == 0x234 && value == 0) ||\n          (offset == 0x238 && value == 0x000c0002) ||\n          (offset == 0x23c && value == 10) ||\n          (offset == 0x240 && value == 0x6e696c67) ||\n          (offset == 0x244 && value == 0x73735f6b) ||\n          (offset == 0x248 && value == 0x72) ||\n          (offset == 0x24c && value == 0) || (offset == 0x204 && value == 72) ||\n          (offset == 0x900 && value == 72) || (offset == 0x900 && value == 80)))\n        return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_notify(void *context)\n{\n    struct meizu_rpm_combo_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_combo_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_combo_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nvoid\nmeizu_rpm_local_open2_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 564) return;\n    loader_log_line("rpm local begin\\n");\n    uint32_t expected = 0;\n    struct rpm_local_open2_report report = {0};\n    struct meizu_rpm_combo_io io = {0};\n    int result = -119;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -83;\n            goto finished;\n        }\n    }\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) { result = -84; goto finished; }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) { result = -85; goto finished; }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_combo_read, meizu_rpm_combo_write, meizu_rpm_combo_barrier,\n        meizu_rpm_combo_notify, meizu_rpm_combo_now, meizu_rpm_combo_delay\n    };\n    result = rpm_local_open2(&io, &ops, 2000000, 250000, 300000, 11, 12,\n        1024, &report);\n\nfinished:\n    loader_log_number("rpm combo mapped ", io.memory != 0);\n    loader_log_number("rpm combo bell ", io.doorbell != 0);\n    loader_log_number("rpm combo result ", (uint32_t)result);\n    loader_log_number("rpm remote ack ", (uint32_t)report.remote_ack_result);\n    loader_log_number("rpm local cid0 ", report.local_channel[0]);\n    loader_log_number("rpm local cid1 ", report.local_channel[1]);\n    loader_log_number("rpm local tx before ", report.tx_write_before);\n    loader_log_number("rpm local tx next ", report.next_tx_write);\n    loader_log_number("rpm local tx after ", report.tx_read_after);\n    loader_log_number("rpm local tx seen ", report.tx_delivery_observed);\n    loader_log_number("rpm local opens ", report.local_open_frames);\n    loader_log_number("rpm local acks ", report.local_ack_frames);\n    loader_log_number("rpm local rx before ", report.rx_read_before);\n    loader_log_number("rpm local rx after ", report.rx_read_after);\n    loader_log_number("rpm local scans ", report.scan_attempts);\n    loader_log_number("rpm local key0 ", report.local_open_keys[0]);\n    loader_log_number("rpm local key1 ", report.local_open_keys[1]);\n    loader_log_number("rpm local data writes ", report.data_write_attempts);\n    loader_log_number("rpm local index writes ", report.index_write_attempts);\n    loader_log_number("rpm local notify ", report.notify_attempts);\n    loader_log_number("rpm local sidefx ", report.side_effects_possible);\n    loader_log_number("rpm local ready ", report.ready);\n    loader_checkpoint(564);\n}\n'
+MEIZU_RPM_LOCAL_OPEN2_PREVIOUS_BLOCK = '\n/* 563先完成562双OPEN_ACK，再在300ms预算内只读观察RPM后续帧。\n * 不发送本地OPEN、供电或eMMC请求。\n */\nstruct meizu_rpm_combo_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_combo_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!((offset == 0x208 && value == 0x00010000) ||\n          (offset == 0x20c && value == 0) || (offset == 0x204 && value == 8) ||\n          (offset == 0x210 && value == 0x00020004) ||\n          (offset == 0x214 && value == 0) ||\n          (offset == 0x218 && value == 0x00030004) ||\n          (offset == 0x21c && value == 0) ||\n          (offset == 0x204 && value == 24) || (offset == 0x900 && value == 64)))\n        return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_notify(void *context)\n{\n    struct meizu_rpm_combo_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_combo_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_combo_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstatic void\nmeizu_rpm_combo_append_hex(char *line, unsigned *at, uint32_t value, unsigned digits)\n{\n    static const char hex[] = "0123456789abcdef";\n    for (unsigned i = 0; i < digits; ++i) {\n        unsigned shift = (digits - i - 1) * 4;\n        line[(*at)++] = hex[(value >> shift) & 15];\n    }\n}\n\nvoid\nmeizu_rpm_post_ack_scan_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 563) return;\n    loader_log_line("rpm post begin\\n");\n    uint32_t expected = 0;\n    struct rpm_post_ack_scan_report report = {0};\n    struct meizu_rpm_combo_io io = {0};\n    int result = -99;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -83;\n            goto finished;\n        }\n    }\n\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) {\n        result = -84;\n        goto finished;\n    }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) {\n        result = -85;\n        goto finished;\n    }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_combo_read, meizu_rpm_combo_write, meizu_rpm_combo_barrier,\n        meizu_rpm_combo_notify, meizu_rpm_combo_now, meizu_rpm_combo_delay\n    };\n    result = rpm_post_ack_scan(&io, &ops, 2000000, 250000, 300000, 1024,\n        &report);\n\nfinished:\n    loader_log_number("rpm combo mapped ", io.memory != 0);\n    loader_log_number("rpm combo bell ", io.doorbell != 0);\n    loader_log_number("rpm combo result ", (uint32_t)result);\n    loader_log_number("rpm ack result ", (uint32_t)report.open_ack_result);\n    loader_log_number("rpm ack ch0 ", report.open_ack.ack_channel[0]);\n    loader_log_number("rpm ack ch1 ", report.open_ack.ack_channel[1]);\n    loader_log_number("rpm ack tx before ", report.open_ack.tx_write_before);\n    loader_log_number("rpm ack tx next ", report.open_ack.next_tx_write);\n    loader_log_number("rpm ack tx after ", report.open_ack.tx_read_after);\n    loader_log_number("rpm ack delivered ", report.open_ack.tx_delivery_observed);\n    loader_log_number("rpm ack rx before ", report.open_ack.rx_read_before);\n    loader_log_number("rpm ack rx after ", report.open_ack.rx_read_after);\n    loader_log_number("rpm ack complete ", report.open_ack.complete);\n    loader_log_number("rpm post result ", (uint32_t)report.scan_result);\n    loader_log_number("rpm post stage ", report.stage);\n    loader_log_number("rpm post attempts ", report.attempts);\n    loader_log_number("rpm post observed ", report.observed);\n    loader_log_number("rpm post rx read ", report.last_rx_read);\n    loader_log_number("rpm post rx write ", report.last_rx_write);\n    loader_log_number("rpm post used ", report.used_bytes);\n    loader_log_number("rpm post frames ", report.frames);\n    loader_log_number("rpm post bad off ", report.scan.bad_offset);\n    loader_log_number("rpm post bad cmd ", report.scan.bad_command);\n    unsigned shown = report.frames < RPM_RX_SCAN_MAX_FRAMES ?\n        report.frames : RPM_RX_SCAN_MAX_FRAMES;\n    if (shown > 6) shown = 6;\n    for (unsigned i = 0; i < shown; ++i) {\n        char line[48];\n        unsigned at = 0;\n        const struct rpm_rx_scan_frame *frame = &report.scan.frame[i];\n        line[at++] = \'r\';\n        line[at++] = \'x\';\n        line[at++] = "0123456789abcdef"[i];\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->command, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter1, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter2, 8);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->length, 8);\n        line[at++] = \'\\n\';\n        line[at] = 0;\n        loader_log_line(line);\n    }\n    loader_checkpoint(563);\n}\n'
+MEIZU_RPM_POST_SCAN_PREVIOUS_BLOCK = '\n\n/* 562在561确认的稳定快照后批量提交两条OPEN_ACK。\n * 先发布ACK并确认RPM已读取，再推进原64字节RX快照的读索引。\n * 不发送本地OPEN、供电或eMMC请求。\n */\nstruct meizu_rpm_combo_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_combo_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!((offset == 0x208 && value == 0x00010000) ||\n          (offset == 0x20c && value == 0) || (offset == 0x204 && value == 8) ||\n          (offset == 0x210 && value == 0x00020004) ||\n          (offset == 0x214 && value == 0) ||\n          (offset == 0x218 && value == 0x00030004) ||\n          (offset == 0x21c && value == 0) ||\n          (offset == 0x204 && value == 24) || (offset == 0x900 && value == 64)))\n        return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_notify(void *context)\n{\n    struct meizu_rpm_combo_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_combo_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_combo_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstatic void\nmeizu_rpm_combo_append_hex(char *line, unsigned *at, uint32_t value, unsigned digits)\n{\n    static const char hex[] = "0123456789abcdef";\n    for (unsigned i = 0; i < digits; ++i) {\n        unsigned shift = (digits - i - 1) * 4;\n        line[(*at)++] = hex[(value >> shift) & 15];\n    }\n}\n\nvoid\nmeizu_rpm_open_ack2_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 562) return;\n    loader_log_line("rpm ack begin\\n");\n    uint32_t expected = 0;\n    struct rpm_open_ack2_report report = {0};\n    struct meizu_rpm_combo_io io = {0};\n    int result = -86;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -83;\n            goto finished;\n        }\n    }\n\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) {\n        result = -84;\n        goto finished;\n    }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) {\n        result = -85;\n        goto finished;\n    }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_combo_read, meizu_rpm_combo_write, meizu_rpm_combo_barrier,\n        meizu_rpm_combo_notify, meizu_rpm_combo_now, meizu_rpm_combo_delay\n    };\n    result = rpm_open_ack2(&io, &ops, 2000000, 250000, 1024, &report);\n\nfinished:\n    report.ack_result = result;\n    loader_log_number("rpm combo mapped ", io.memory != 0);\n    loader_log_number("rpm combo bell ", io.doorbell != 0);\n    loader_log_number("rpm combo result ", (uint32_t)result);\n    loader_log_number("rpm combo stage ", report.stage);\n    loader_log_number("rpm ver result ", (uint32_t)report.scan_bundle.version_result);\n    loader_log_number("rpm ver stage ", report.scan_bundle.version.stage);\n    loader_log_number("rpm ver sidefx ", report.scan_bundle.version.side_effects_possible);\n    loader_log_number("rpm ver writes ",\n        report.scan_bundle.version.data_write_attempts +\n        report.scan_bundle.version.head_write_attempts);\n    loader_log_number("rpm ver notify ", report.scan_bundle.version.notify_attempts);\n    loader_log_number("rpm ver peer ", report.scan_bundle.version.peer_control_observed);\n    loader_log_number("rpm ver cmd ", report.scan_bundle.version.peer_command);\n    loader_log_number("rpm ver features ", report.scan_bundle.version.peer_features);\n    loader_log_number("rpm scan tried ", report.scan_bundle.scan_attempted);\n    loader_log_number("rpm scan result ", (uint32_t)report.scan_result);\n    loader_log_number("rpm scan stage ", report.scan_bundle.scan.stage);\n    loader_log_number("rpm scan samples ", report.scan_bundle.scan.samples);\n    loader_log_number("rpm scan stable ", report.scan_bundle.scan.stable);\n    loader_log_number("rpm scan reads ", report.scan_bundle.scan.reads);\n    loader_log_number("rpm scan tx read ", report.scan_bundle.scan.tx_read);\n    loader_log_number("rpm scan tx write ", report.scan_bundle.scan.tx_write);\n    loader_log_number("rpm scan rx read ", report.scan_bundle.scan.rx_read);\n    loader_log_number("rpm scan rx write ", report.scan_bundle.scan.rx_write);\n    loader_log_number("rpm scan used ", report.scan_bundle.scan.used_bytes);\n    loader_log_number("rpm scan captured ", report.scan_bundle.scan.captured_bytes);\n    loader_log_number("rpm scan frames ", report.scan_bundle.scan.frames);\n    loader_log_number("rpm scan bad off ", report.scan_bundle.scan.bad_offset);\n    loader_log_number("rpm scan bad cmd ", report.scan_bundle.scan.bad_command);\n    loader_log_number("rpm scan bad p1 ", report.scan_bundle.scan.bad_parameter1);\n    loader_log_number("rpm scan bad p2 ", report.scan_bundle.scan.bad_parameter2);\n    unsigned shown = report.scan_bundle.scan.frames < RPM_RX_SCAN_MAX_FRAMES ?\n        report.scan_bundle.scan.frames : RPM_RX_SCAN_MAX_FRAMES;\n    if (shown > 6) shown = 6;\n    unsigned open_names = 0;\n    for (unsigned i = 0; i < shown; ++i) {\n        char line[48];\n        unsigned at = 0;\n        const struct rpm_rx_scan_frame *frame = &report.scan_bundle.scan.frame[i];\n        line[at++] = \'r\';\n        line[at++] = \'x\';\n        line[at++] = "0123456789abcdef"[i];\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->command, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter1, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter2, 8);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->length, 8);\n        line[at++] = \'\\n\';\n        line[at] = 0;\n        loader_log_line(line);\n        if (frame->command == 2 && frame->channel_name_bytes > 1) {\n            at = 0;\n            line[at++] = \'r\';\n            line[at++] = \'x\';\n            line[at++] = "0123456789abcdef"[i];\n            line[at++] = \' \';\n            line[at++] = \'o\';\n            line[at++] = \'p\';\n            line[at++] = \'e\';\n            line[at++] = \'n\';\n            line[at++] = \' \';\n            for (unsigned j = 1; j < frame->channel_name_bytes; ++j)\n                line[at++] = frame->channel_name[j - 1];\n            line[at++] = \'\\n\';\n            line[at] = 0;\n            loader_log_line(line);\n            ++open_names;\n        }\n    }\n    loader_log_number("rpm open names ", open_names);\n    loader_log_number("rpm ack result ", (uint32_t)report.ack_result);\n    loader_log_number("rpm ack ch0 ", report.ack_channel[0]);\n    loader_log_number("rpm ack ch1 ", report.ack_channel[1]);\n    loader_log_number("rpm ack tx before ", report.tx_write_before);\n    loader_log_number("rpm ack tx next ", report.next_tx_write);\n    loader_log_number("rpm ack tx after ", report.tx_read_after);\n    loader_log_number("rpm ack delivered ", report.tx_delivery_observed);\n    loader_log_number("rpm ack rx before ", report.rx_read_before);\n    loader_log_number("rpm ack rx after ", report.rx_read_after);\n    loader_log_number("rpm ack data writes ", report.data_write_attempts);\n    loader_log_number("rpm ack index writes ", report.index_write_attempts);\n    loader_log_number("rpm ack notify ", report.notify_attempts);\n    loader_log_number("rpm ack sidefx ", report.side_effects_possible);\n    loader_log_number("rpm ack complete ", report.complete);\n    loader_checkpoint(562);\n}\n'
+MEIZU_RPM_OPEN_ACK2_PREVIOUS_BLOCK = '\n\n/* 561沿用560的单次VERSION与稳定只读快照，并复制两条OPEN的通道名称。\n * 不推进RX读索引、不发ACK、不发送供电或eMMC请求。\n */\nstruct meizu_rpm_combo_io {\n    vm_offset_t memory;\n    vm_offset_t doorbell;\n};\n\nstatic int\nmeizu_rpm_combo_read(void *context, uint32_t offset, uint32_t *value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!value || (offset & 3) || offset >= 0x7000) return -1;\n    *value = *(volatile uint32_t *)(io->memory + offset);\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_write(void *context, uint32_t offset, uint32_t value)\n{\n    struct meizu_rpm_combo_io *io = context;\n    if (!((offset == 0x208 && value == 0x00010000) ||\n          (offset == 0x20c && value == 0) || (offset == 0x204 && value == 8)))\n        return -1;\n    *(volatile uint32_t *)(io->memory + offset) = value;\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_barrier(void *context)\n{\n    (void)context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic int\nmeizu_rpm_combo_notify(void *context)\n{\n    struct meizu_rpm_combo_io *io = context;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    *(volatile uint32_t *)io->doorbell = 1;\n    __asm__ volatile ("dsb sy" ::: "memory");\n    return 0;\n}\n\nstatic uint64_t\nmeizu_rpm_combo_now(void *context)\n{\n    (void)context;\n    uint64_t nanoseconds;\n    absolutetime_to_nanoseconds(mach_absolute_time(), &nanoseconds);\n    return nanoseconds / 1000;\n}\n\nstatic void\nmeizu_rpm_combo_delay(void *context, uint32_t microseconds)\n{\n    (void)context;\n    delay_for_interval(microseconds, NSEC_PER_USEC);\n}\n\nstatic void\nmeizu_rpm_combo_append_hex(char *line, unsigned *at, uint32_t value, unsigned digits)\n{\n    static const char hex[] = "0123456789abcdef";\n    for (unsigned i = 0; i < digits; ++i) {\n        unsigned shift = (digits - i - 1) * 4;\n        line[(*at)++] = hex[(value >> shift) & 15];\n    }\n}\n\nvoid\nmeizu_rpm_version_rx_scan_probe(void)\n{\n    static uint32_t attempted;\n    if (loader_stub_slot[2] != 561) return;\n    loader_log_line("rpm open begin\\n");\n    uint32_t expected = 0;\n    struct rpm_version_rx_scan_report report = {0};\n    struct meizu_rpm_combo_io io = {0};\n    int result = -82;\n    if (!__atomic_compare_exchange_n(&attempted, &expected, 1, false,\n            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))\n        goto finished;\n\n    const char *competing[] = {"adsp", "adsp_step", "modem", "modem_step", "wifi", "wifi_step"};\n    for (unsigned i = 0; i < sizeof(competing) / sizeof(competing[0]); ++i) {\n        int value = 0;\n        if (PE_parse_boot_argn(competing[i], &value, sizeof(value))) {\n            result = -83;\n            goto finished;\n        }\n    }\n\n    io.memory = ml_io_map_with_prot(0x778000, 0x7000, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.memory) {\n        result = -84;\n        goto finished;\n    }\n    io.doorbell = ml_io_map_with_prot(0x17911008, 4, VM_PROT_READ | VM_PROT_WRITE);\n    if (!io.doorbell) {\n        result = -85;\n        goto finished;\n    }\n    const struct rpm_version_once_ops ops = {\n        meizu_rpm_combo_read, meizu_rpm_combo_write, meizu_rpm_combo_barrier,\n        meizu_rpm_combo_notify, meizu_rpm_combo_now, meizu_rpm_combo_delay\n    };\n    result = rpm_version_rx_scan(&io, &ops, 2000000, 1024, &report);\n\nfinished:\n    loader_log_number("rpm combo mapped ", io.memory != 0);\n    loader_log_number("rpm combo bell ", io.doorbell != 0);\n    loader_log_number("rpm combo result ", (uint32_t)result);\n    loader_log_number("rpm combo stage ", report.stage);\n    loader_log_number("rpm ver result ", (uint32_t)report.version_result);\n    loader_log_number("rpm ver stage ", report.version.stage);\n    loader_log_number("rpm ver sidefx ", report.version.side_effects_possible);\n    loader_log_number("rpm ver writes ",\n        report.version.data_write_attempts + report.version.head_write_attempts);\n    loader_log_number("rpm ver notify ", report.version.notify_attempts);\n    loader_log_number("rpm ver peer ", report.version.peer_control_observed);\n    loader_log_number("rpm ver cmd ", report.version.peer_command);\n    loader_log_number("rpm ver features ", report.version.peer_features);\n    loader_log_number("rpm scan tried ", report.scan_attempted);\n    loader_log_number("rpm scan result ", (uint32_t)report.scan_result);\n    loader_log_number("rpm scan stage ", report.scan.stage);\n    loader_log_number("rpm scan samples ", report.scan.samples);\n    loader_log_number("rpm scan stable ", report.scan.stable);\n    loader_log_number("rpm scan reads ", report.scan.reads);\n    loader_log_number("rpm scan tx read ", report.scan.tx_read);\n    loader_log_number("rpm scan tx write ", report.scan.tx_write);\n    loader_log_number("rpm scan rx read ", report.scan.rx_read);\n    loader_log_number("rpm scan rx write ", report.scan.rx_write);\n    loader_log_number("rpm scan used ", report.scan.used_bytes);\n    loader_log_number("rpm scan captured ", report.scan.captured_bytes);\n    loader_log_number("rpm scan frames ", report.scan.frames);\n    loader_log_number("rpm scan bad off ", report.scan.bad_offset);\n    loader_log_number("rpm scan bad cmd ", report.scan.bad_command);\n    loader_log_number("rpm scan bad p1 ", report.scan.bad_parameter1);\n    loader_log_number("rpm scan bad p2 ", report.scan.bad_parameter2);\n    unsigned shown = report.scan.frames < RPM_RX_SCAN_MAX_FRAMES ?\n        report.scan.frames : RPM_RX_SCAN_MAX_FRAMES;\n    if (shown > 6) shown = 6;\n    unsigned open_names = 0;\n    for (unsigned i = 0; i < shown; ++i) {\n        char line[48];\n        unsigned at = 0;\n        const struct rpm_rx_scan_frame *frame = &report.scan.frame[i];\n        line[at++] = \'r\';\n        line[at++] = \'x\';\n        line[at++] = "0123456789abcdef"[i];\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->command, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter1, 4);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->parameter2, 8);\n        line[at++] = \' \';\n        meizu_rpm_combo_append_hex(line, &at, frame->length, 8);\n        line[at++] = \'\\n\';\n        line[at] = 0;\n        loader_log_line(line);\n        if (frame->command == 2 && frame->channel_name_bytes > 1) {\n            at = 0;\n            line[at++] = \'r\';\n            line[at++] = \'x\';\n            line[at++] = "0123456789abcdef"[i];\n            line[at++] = \' \';\n            line[at++] = \'o\';\n            line[at++] = \'p\';\n            line[at++] = \'e\';\n            line[at++] = \'n\';\n            line[at++] = \' \';\n            for (unsigned j = 1; j < frame->channel_name_bytes; ++j)\n                line[at++] = frame->channel_name[j - 1];\n            line[at++] = \'\\n\';\n            line[at] = 0;\n            loader_log_line(line);\n            ++open_names;\n        }\n    }\n    loader_log_number("rpm open names ", open_names);\n    loader_checkpoint(561);\n}\n'
+MEIZU_RPM_VERSION_RX_SCAN_DECL = 'extern void meizu_emmc_clock400k_probe(void);\n'
+MEIZU_RPM_VERSION_RX_SCAN_CALL = '\tif (loader_stub_slot[2] == 577) meizu_emmc_clock400k_probe();\n'
+MEIZU_RPM_VERSION_RX_SCAN_INCLUDE = '#include "rpm_version_rx_scan.h"\n''#include "rpm_open_ack2.h"\n''#include "rpm_post_ack_scan.h"\n''#include "rpm_local_open2.h"\n''#include "rpm_v0_ldob4.h"\n''#include "emmc_sdcc1_snapshot.h"\n''#include "emmc_sdcc1_clock.h"\n''#include "emmc_sdcc1_cmd.h"\n''#include "emmc_sdm660_pins.h"\n''#include "emmc_sdhci_reset.h"\n'
+'#include "emmc_sdcc1_clock.h"\n'
+'#include "emmc_sdcc1_snapshot.h"\n'
+
+
+def install_meizu_rpm_version_rx_scan(root, source_root=None):
+    if source_root is None:
+        source_root=Path(__file__).resolve().parents[2]/'kernel/storage/emmc'
+    files=find(root,'osfmk/conf/files.arm64')
+    dest=files.parents[1]/'arm64'
+    changed=False
+    for name in ('rpm_version_rx_scan.c','rpm_version_rx_scan.h','rpm_open_ack2.c','rpm_open_ack2.h','rpm_post_ack_scan.c','rpm_post_ack_scan.h','rpm_local_open2.c','rpm_local_open2.h','rpm_v0_ldob4.c','rpm_v0_ldob4.h','emmc_sdcc1_snapshot.c','emmc_sdcc1_snapshot.h','emmc_sdcc1_clock.c','emmc_sdcc1_clock.h','emmc_sdcc1_cmd.c','emmc_sdcc1_cmd.h','emmc_pio.c','emmc_pio.h','emmc_sdm660_pins.c','emmc_sdm660_pins.h','emmc_sdhci_reset.c','emmc_sdhci_reset.h'):
+        src=Path(source_root)/name
+        assert src.is_file(),name
+        target=dest/name
+        if target.exists():
+            assert target.read_bytes()==src.read_bytes(),'意外的同名内核文件，拒绝覆盖'
+        else:
+            target.write_bytes(src.read_bytes())
+            changed=True
+    text=files.read_text(encoding='utf-8')
+    old=text
+    for line in ('osfmk/arm64/rpm_version_rx_scan.c\t\tstandard\n',
+                 'osfmk/arm64/rpm_open_ack2.c\t\tstandard\n',
+                 'osfmk/arm64/rpm_post_ack_scan.c\t\tstandard\n',
+                 'osfmk/arm64/rpm_local_open2.c\t\tstandard\n',
+                 'osfmk/arm64/rpm_v0_ldob4.c\t\tstandard\n',
+                 'osfmk/arm64/emmc_sdcc1_snapshot.c\t\tstandard\n',
+                 'osfmk/arm64/emmc_sdcc1_clock.c\t\tstandard\n',
+                 'osfmk/arm64/emmc_sdcc1_cmd.c\t\tstandard\n',
+                 'osfmk/arm64/emmc_pio.c\t\tstandard\n',
+                 'osfmk/arm64/emmc_sdm660_pins.c\t\tstandard\n',
+                 'osfmk/arm64/emmc_sdhci_reset.c\t\tstandard\n'):
+        if line not in text:
+            assert line.split()[0] not in text
+            text=text.rstrip('\n')+'\n'+line
+    if text!=old:
+        files.write_text(text,encoding='utf-8')
+        changed=True
+    return changed
+
+def add_meizu_rpm_version_rx_scan(bsd,lret):
+    text=bsd.read_text(encoding='utf-8')
+    old=text
+    old_decl='extern void meizu_emmc_sdcc1_snapshot_probe(void);\n'
+    old_call='\tif (loader_stub_slot[2] == 574) meizu_emmc_clock400k_probe();\n'
+    if MEIZU_RPM_VERSION_RX_SCAN_DECL not in text:
+        if old_decl in text:
+            assert text.count(old_decl)==1
+            text=text.replace(old_decl,MEIZU_RPM_VERSION_RX_SCAN_DECL,1)
+        else:
+            assert text.count(MEIZU_RPM_RX_SCAN_DECL)==1
+            text=text.replace(MEIZU_RPM_RX_SCAN_DECL,
+                MEIZU_RPM_RX_SCAN_DECL+MEIZU_RPM_VERSION_RX_SCAN_DECL,1)
+    if MEIZU_RPM_VERSION_RX_SCAN_CALL not in text:
+        if old_call in text:
+            assert text.count(old_call)==1
+            text=text.replace(old_call,MEIZU_RPM_VERSION_RX_SCAN_CALL,1)
+        else:
+            assert text.count(MEIZU_RPM_RX_SCAN_CALL)==1
+            text=text.replace(MEIZU_RPM_RX_SCAN_CALL,
+                MEIZU_RPM_RX_SCAN_CALL+MEIZU_RPM_VERSION_RX_SCAN_CALL,1)
+    if text!=old:
+        bsd.write_text(text,encoding='utf-8')
+    changed=text!=old
+    text=lret.read_text(encoding='utf-8')
+    old=text
+    old_include='#include "emmc_sdcc1_snapshot.h"\n'
+    new_include='#include "emmc_sdcc1_clock.h"\n'
+    if new_include not in text:
+        if old_include in text:
+            assert text.count(old_include)==1
+            text=text.replace(old_include,old_include+new_include,1)
+        else:
+            assert text.count(MEIZU_RPM_RX_SCAN_INCLUDE)==1
+            text=text.replace(MEIZU_RPM_RX_SCAN_INCLUDE,
+                MEIZU_RPM_RX_SCAN_INCLUDE+MEIZU_RPM_VERSION_RX_SCAN_INCLUDE,1)
+    cmd_include='#include "emmc_sdcc1_cmd.h"\n'
+    if cmd_include not in text:
+        assert text.count(new_include)==1
+        text=text.replace(new_include,new_include+cmd_include,1)
+    if MEIZU_RPM_VERSION_RX_SCAN_BLOCK not in text:
+        if MEIZU_EMMC_COMMAND577_PREVIOUS_BLOCK in text:
+            text=text.replace(MEIZU_EMMC_COMMAND577_PREVIOUS_BLOCK,
+                MEIZU_RPM_VERSION_RX_SCAN_BLOCK,1)
+        else:
+            assert 'meizu_emmc_clock400k_probe' not in text
+            text+=MEIZU_RPM_VERSION_RX_SCAN_BLOCK
+    if text!=old:
+        lret.write_text(text,encoding='utf-8')
+        changed=True
+    return changed
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -2467,6 +3604,9 @@ def main(argv):
     iobuffer = find(root, "iokit/Kernel/IOBufferMemoryDescriptor.cpp")
     iodescriptor = find(root, "iokit/Kernel/IOMemoryDescriptor.cpp")
     osruntime = find(root, "libkern/c++/OSRuntime.cpp")
+    iofind = find(root, "iokit/bsddev/IOKitBSDInit.cpp")
+    ioservice = find(root, "iokit/Kernel/IOService.cpp")
+    gic = find(root, "osfmk/arm64/gic_v3_irq.c")
     avm = find(root, "osfmk/arm64/arm_vm_init.c")
 
     changed = 0
@@ -2492,8 +3632,18 @@ def main(argv):
     changed += add_thread_late_probes(kstartup)
     changed += add_thread_tail_probes(kstartup)
     changed += skip_pe_init_iokit(kstartup)
+    changed += restore_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
+    changed += trace_meizu_iodt_import(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
+    changed += add_meizu_iodt_interrupt_snapshot(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
+    changed += fix_meizu_iodt_map_failure(find(root, "iokit/Kernel/IODeviceTreeSupport.cpp"))
     changed += add_iolib_init_stops(iolib)
     changed += add_cpp_runtime_stops(osruntime)
+    changed += add_iofind_root_stops(iofind)
+    changed += add_root_wait_stops(ioservice)
+    changed += configure_meizu_vtimer(gic)
+    changed += add_meizu_delivery_diagnostics(gic)
+    changed += correct_meizu_gicd_group_enable(gic)
+    changed += order_meizu_gic_init(gic)
     changed += add_buffer_descriptor_stops(iobuffer)
     changed += add_buffer_descriptor_stops(iodescriptor, general=True)
     changed += add_memory_entries_stops(iodescriptor)
@@ -2527,7 +3677,7 @@ def main(argv):
         changed += skip_decmpfs_init(vfsinit)
     if bsd is not None:
         changed += add_bsd_autoconf_stops(bsd)
-        changed += skip_kminit(bsd)
+        changed += restore_meizu_kminit(bsd)
     changed += skip_pe_lockdown_iokit(kstartup)
     changed += keep_loader_log_memory(avm)
     changed += skip_kperf_init_early(kstartup)
@@ -2535,7 +3685,30 @@ def main(argv):
     changed += add_secure_dt_reinit(vm)
     changed += patch_pmap_defaults_assert(pmap)
     changed += add_pmap_probes(pmap)
+    if bsd is not None:
+        changed += add_meizu_mount_return(bsd)
+        changed += add_meizu_post_mount_stages(bsd)
+        changed += add_meizu_mount_return_boundary(bsd)
+    changed += add_meizu_secure_root(iofind)
+    changed += restore_meizu_native_iokit(kstartup, find(root, "iokit/Kernel/IOStartIOKit.cpp"), find(root, "iokit/Kernel/GenericARMPE.cpp"))
+    changed += propagate_meizu_cpu_start_status(cpu)
+    changed += trace_meizu_native_matching(find(root, "iokit/Kernel/IOStartIOKit.cpp"), find(root, "iokit/Kernel/IOPlatformExpert.cpp"), find(root, "iokit/Kernel/GenericARMPE.cpp"))
+    changed += add_meizu_mount_dispatch(find(root, "bsd/vfs/vfs_subr.c"))
+    changed += add_meizu_mount_tail(find(root, "bsd/vfs/vfs_subr.c"))
+    changed += trace_meizu_init_exec(find(root, "bsd/kern/kern_exec.c"), find(root, "bsd/dev/arm/systemcalls.c"))
+    changed += trace_meizu_user_exception(find(root, "osfmk/kern/exception.c"))
     changed += patch_loader_checkpoint(lret)
+    changed += add_meizu_rpm_toc_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_layout(root)
+    changed += add_meizu_rpm_index_readonly(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_version(root)
+    changed += add_meizu_rpm_version_once(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_rx_scan(root)
+    changed += add_meizu_rpm_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += install_meizu_rpm_version_rx_scan(root)
+    changed += add_meizu_rpm_version_rx_scan(find(root, "bsd/kern/bsd_init.c"), lret)
+    changed += add_meizu_emmc_early_call(mr)
+    changed += add_meizu_emmc_early_call(kstartup)
 
     vm_text = vm.read_text(encoding="utf-8")
     missing = [n for n in EXPECTED if "loader_checkpoint(%d)" % n not in vm_text]

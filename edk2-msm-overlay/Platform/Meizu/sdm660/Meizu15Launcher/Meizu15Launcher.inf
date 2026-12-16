@@ -33,6 +33,7 @@
   DevicePathLib
 
 [Protocols]
+  gEfiBlockIoProtocolGuid            ## CONSUMES
   gEfiSimpleFileSystemProtocolGuid  ## CONSUMES
   gEfiLoadedImageProtocolGuid       ## CONSUMES
   gUniXNULoaderProtocolGuid         ## CONSUMES

@@ -24,12 +24,16 @@
 #include <Library/UefiApplicationEntryPoint.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiLib.h>
+#include <Protocol/BlockIo.h>
 #include <Protocol/LoadedImage.h>
 #include <Protocol/SimpleFileSystem.h>
 #include <Protocol/UniXNULoader.h>
 
 #define KERNEL_PATH  L"\\EFI\\UniXNU\\Payloads\\kernel.macho"
 #define ADT_PATH     L"\\EFI\\UniXNU\\Payloads\\kernel.macho.adt"
+#define EMMC_PROBE_PATH  L"\\EFI\\UniXNU\\Payloads\\probe-emmc"
+#define EMMC_SECTORS     244277248ULL
+#define EMMC_SECTOR_SIZE 512U
 
 //
 // EFI_FILE_PROTOCOL.Read may return less than requested; 1 MiB keeps each call
@@ -222,6 +226,110 @@ FindPayloadVolume (
   return EFI_NOT_FOUND;
 }
 
+STATIC
+BOOLEAN
+EmmcProbeRequested (
+  IN EFI_HANDLE  Volume
+  )
+{
+  EFI_SIMPLE_FILE_SYSTEM_PROTOCOL  *Fs;
+  EFI_FILE_PROTOCOL               *Root;
+  EFI_FILE_PROTOCOL               *Marker;
+  EFI_STATUS                      Status;
+
+  Status = gBS->HandleProtocol (Volume, &gEfiSimpleFileSystemProtocolGuid, (VOID **)&Fs);
+  if (EFI_ERROR (Status) || EFI_ERROR (Fs->OpenVolume (Fs, &Root))) {
+    return FALSE;
+  }
+  Status = Root->Open (Root, &Marker, EMMC_PROBE_PATH, EFI_FILE_MODE_READ, 0);
+  if (!EFI_ERROR (Status)) {
+    Marker->Close (Marker);
+  }
+  Root->Close (Root);
+  return !EFI_ERROR (Status);
+}
+
+STATIC
+EFI_STATUS
+ProbeEmmc (
+  IN EFI_HANDLE  PayloadVolume
+  )
+{
+  EFI_HANDLE             *Handles;
+  UINTN                  Count;
+  UINTN                  Index;
+  EFI_STATUS             Status;
+  EFI_BLOCK_IO_PROTOCOL  *Io;
+  EFI_BLOCK_IO_PROTOCOL  *Disk;
+  EFI_BLOCK_IO_MEDIA     *Media;
+  UINT8                  *Buffer;
+  UINT32                 Crc0;
+  UINT32                 Crc1;
+  UINTN                  Alignment;
+  UINTN                  Matches;
+  BOOLEAN                Mbr;
+  BOOLEAN                Gpt;
+
+  Print (L"\r\nEMMC: UEFI Block I/O probe\r\n");
+  Status = gBS->LocateHandleBuffer (ByProtocol, &gEfiBlockIoProtocolGuid, NULL, &Count, &Handles);
+  if (EFI_ERROR (Status)) {
+    Print (L"EMMC: enumerate %r\r\n", Status);
+    return Status;
+  }
+
+  Disk = NULL;
+  Matches = 0;
+  for (Index = 0; Index < Count; ++Index) {
+    if ((Handles[Index] == PayloadVolume) ||
+        EFI_ERROR (gBS->HandleProtocol (Handles[Index], &gEfiBlockIoProtocolGuid, (VOID **)&Io))) {
+      continue;
+    }
+    Media = Io->Media;
+    if ((Media == NULL) || !Media->MediaPresent || Media->LogicalPartition || Media->RemovableMedia) {
+      continue;
+    }
+    Print (L"EMMC: disk %u last %lu block %u align %u\r\n",
+           (UINT32)Index, Media->LastBlock, Media->BlockSize, Media->IoAlign);
+    if ((Media->BlockSize == EMMC_SECTOR_SIZE) && (Media->LastBlock == EMMC_SECTORS - 1)) {
+      Disk = Io;
+      ++Matches;
+    }
+  }
+  FreePool (Handles);
+  Print (L"EMMC: handles %u matches %u\r\n", (UINT32)Count, (UINT32)Matches);
+  if (Matches != 1) {
+    return EFI_NOT_FOUND;
+  }
+
+  Alignment = Disk->Media->IoAlign;
+  if ((Alignment > 1) && ((Alignment & (Alignment - 1)) != 0)) {
+    return EFI_UNSUPPORTED;
+  }
+  Buffer = AllocateAlignedPages (1, Alignment);
+  if (Buffer == NULL) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+  ZeroMem (Buffer, 2 * EMMC_SECTOR_SIZE);
+  Print (L"EMMC: reading LBA 0-1\r\n");
+  Status = Disk->ReadBlocks (Disk, Disk->Media->MediaId, 0, 2 * EMMC_SECTOR_SIZE, Buffer);
+  if (!EFI_ERROR (Status)) {
+    Mbr = (Buffer[510] == 0x55) && (Buffer[511] == 0xaa);
+    Gpt = CompareMem (Buffer + EMMC_SECTOR_SIZE, "EFI PART", 8) == 0;
+    Status = gBS->CalculateCrc32 (Buffer, EMMC_SECTOR_SIZE, &Crc0);
+    if (!EFI_ERROR (Status)) {
+      Status = gBS->CalculateCrc32 (Buffer + EMMC_SECTOR_SIZE, EMMC_SECTOR_SIZE, &Crc1);
+    }
+    if (!EFI_ERROR (Status)) {
+      Print (L"EMMC: MBR %u GPT %u CRC %08x %08x\r\n", (UINT32)Mbr, (UINT32)Gpt, Crc0, Crc1);
+      if (!Mbr || !Gpt) {
+        Status = EFI_COMPROMISED_DATA;
+      }
+    }
+  }
+  FreeAlignedPages (Buffer, 1);
+  return Status;
+}
+
 /**
   Entry point: find the payload, then let DarwinBoot boot it.
 **/
@@ -250,6 +358,16 @@ Meizu15LauncherEntry (
 
   Print (L"Meizu15Launcher: payload volume found, ADT %u bytes\r\n", (UINT32)DeviceTreeSize);
 
+  if (EmmcProbeRequested (Volume)) {
+    if (DeviceTree != NULL) {
+      FreePool (DeviceTree);
+    }
+    Status = ProbeEmmc (Volume);
+    Print (L"EMMC: result %r, XNU not started\r\n", Status);
+    gBS->Stall (240000000);
+    return Status;
+  }
+
   Status = gBS->LocateProtocol (&gUniXNULoaderProtocolGuid, NULL, (VOID **)&Loader);
   if (EFI_ERROR (Status)) {
     Print (L"Meizu15Launcher: DarwinBoot is not in this firmware (%r)\r\n", Status);
@@ -277,7 +395,7 @@ Meizu15LauncherEntry (
   // rd=md0 selects the mock filesystem (CONFIG_XNU_SOURCE_MOCKFS=y) as the root
   // volume, which is the only mountable root until an eMMC driver exists.
   //
-  Request.BootArgs       = L"-v loader_return_after=60 checkpoint=149 rd=md0";
+  Request.BootArgs       = L"-v loader_return_after=900 checkpoint=577 rd=md0";
   //
   // DeviceTree must stay NULL here.
   //

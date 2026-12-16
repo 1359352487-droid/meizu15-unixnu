@@ -144,29 +144,47 @@ def build(n,state):
         root_args += ' mz_boot_gic=1'
     tag = str(n)+'-snapshot'
     image = OUT/('boot-meizu15-payload-'+tag+'.img')
-    check(n>max(int(k.split('-')[3]) for k in state['images']) and not image.exists(),image)
+    image_name=image.name
+    old_build=state.get('builds',{}).get(str(n),{})
+    old_status=old_build.get('validation_state','')
+    retryable=old_status in ('build_failed','postbuild_failed','recovery_check_failed')
+    image_numbers=[int(k.split('-')[3]) for k in state['images'] if k != image_name]
+    latest_other=max(image_numbers) if image_numbers else 0
+    if image.exists():
+        check(retryable and state['images'].get(image_name)==sha(image),image)
+    check(n>latest_other,image)
     start_time = time.time()
     start_free = shutil.disk_usage(BASE).free
     d=Path(tempfile.mkdtemp(prefix='round%d.'%n,dir=WORK))
     print('本轮目录',d,flush=True)
-    esp_hash=sha(ESP)
-    for r in FILES:
-        safe(EDK/r)
-        shutil.copy2(EDK/r,d/r.name)
-        check(sha(EDK/r)==sha(d/r.name),r)
-    run=lambda *args,**kw: subprocess.run(args,cwd=SRC,check=True,**kw)
+    previous=state.setdefault('builds', {}).get(str(n), {})
+    attempts=list(previous.get('attempts', []))
+    if previous:
+        previous_number=previous.get('attempt_number')
+        last_number=attempts[-1].get('attempt_number') if attempts else None
+        if previous_number is None or previous_number != last_number:
+            prior=dict(previous)
+            prior.pop('attempts', None)
+            prior['attempt_number']=previous_number or 1
+            attempts.append(prior)
+    attempt_number=max([a.get('attempt_number', 0) for a in attempts] or [0])+1
     build_state = {
+        'attempt_number': attempt_number,
         'started_at_local': time.strftime('%Y-%m-%dT%H:%M:%S%z', time.localtime(start_time)),
         'checkpoint': checkpoint,
         'boot_args': root_args,
         'validation_state': 'building',
         'free_space_before_bytes': start_free,
-        'edk_files_before_sha256': {str(r): sha(EDK/r) for r in FILES},
-        'esp_before_sha256': esp_hash
+        'preserved_temp_dir_name': d.name,
+        'edk_files_before_sha256': {},
+        'attempts': attempts
     }
-    state.setdefault('builds', {})[str(n)] = build_state
+    state['builds'][str(n)] = build_state
     save(state)
-    recovery = {'ok': False, 'edk_files': {}, 'esp_sha256_expected': esp_hash}
+    run=lambda *args,**kw: subprocess.run(args,cwd=SRC,check=True,**kw)
+    esp_hash=None
+    recovery = {'ok': False, 'edk_files': {}, 'edk_files_expected_sha256': {}, 'esp_sha256_expected': None}
+    archived_logs={}
     xnu_files = [
         (Path('bsd/kern/bsd_init.c'), XNU/'bsd/kern/bsd_init.c'),
         (Path('osfmk/arm64/loader_return.c'), XNU/'osfmk/arm64/loader_return.c'),
@@ -174,124 +192,165 @@ def build(n,state):
         (Path('osfmk/arm64/emmc_pio.c'), XNU/'osfmk/arm64/emmc_pio.c'),
         (Path('osfmk/arm64/emmc_pio.h'), XNU/'osfmk/arm64/emmc_pio.h'),
         (Path('osfmk/arm64/emmc_sdcc1_cmd.c'), XNU/'osfmk/arm64/emmc_sdcc1_cmd.c'),
+        (Path('osfmk/arm64/emmc_sdcc1_cmd.h'), XNU/'osfmk/arm64/emmc_sdcc1_cmd.h'),
         (Path('bsd/kern/meizu_ro_probe.inc'), XNU/'bsd/kern/meizu_ro_probe.inc')
     ]
-    build_state['xnu_build_inputs_before_sha256'] = {
-        str(rel): sha(path) if path.is_file() else None for rel, path in xnu_files
-    }
     try:
-        run('python3','scripts/local/install-emmc-pio.py',str(XNU))
-        build_state['xnu_build_inputs_sha256'] = {
-            str(rel): sha(path) for rel, path in xnu_files if path.is_file()
-        }
-        for r in FILES[1:]:
-            data=(SRC/'edk2-msm-overlay'/r).read_text()
-            if r.suffix=='.c':
-                data=data.replace('checkpoint=577 rd=md0',root_args).replace(
-                    'Meizu15Launcher: looking for','MEIZU15 BUILD %d: looking for'%n)
-                check(root_args in data and 'MEIZU15 BUILD %d:'%n in data,r)
-            (EDK/r).write_text(data)
-        data=(d/'DarwinBoot.c').read_text()
-        data,count=re.subn(r'  //\n  // 578: SDCC1 .*?(?=  Print \(L"DARWINBOOT: inputs validated;)', '',data,flags=re.S)
-        mark='  // Hand the kernel a way to come back.\n'
-        check(count==1 and data.count(mark)==1,'DarwinBoot layout')
-        data=data.replace(mark,mark+(WORK/'round622-uefi.inc').read_text()+'\n')
-        check(not re.search(r'\(UINTN\).*0x(399A000|C0C4000|8FF00000)',data+(EDK/FILES[1]).read_text()),'unexpected MMIO')
-        (EDK/FILES[0]).write_text(data)
-        env=dict(os.environ,MEIZU_OUT_DIR=str(d),MEIZU_EMMC_PROBE='0',EDK_ROOT=str(EDK),
-                 MEIZU_REUSE_OBJECTS='1',
-                 HAKIOS_ROOT=str(XNU.parents[1]),MEIZU_PREBUILT_KERNEL='')
-        (d/'start').touch()
-        with (d/('build-'+tag+'-runner.log')).open('wb') as runner_log:
-            run('bash','scripts/local/build-round.sh',tag,env=env,
-                stdout=runner_log,stderr=subprocess.STDOUT)
-        check(KERNEL.stat().st_mtime_ns>(d/'start').stat().st_mtime_ns and
-              b' _meizu_emmc_inherited_snapshot' in run('nm',str(KERNEL),stdout=subprocess.PIPE).stdout,KERNEL)
-        check(lzma.decompress((d/('kernel-'+tag+'.macho.lzma')).read_bytes())==KERNEL.read_bytes(),tag)
+        try:
+            esp_hash=sha(ESP)
+            recovery['esp_sha256_expected']=esp_hash
+            build_state['esp_before_sha256']=esp_hash
+            for r in FILES:
+                safe(EDK/r)
+                shutil.copy2(EDK/r,d/r.name)
+                expected=sha(d/r.name)
+                check(sha(EDK/r)==expected,r)
+                build_state['edk_files_before_sha256'][str(r)]=expected
+                recovery['edk_files_expected_sha256'][str(r)]=expected
+            build_state['xnu_build_inputs_before_sha256'] = {
+                str(rel): sha(path) if path.is_file() else None for rel, path in xnu_files
+            }
+            save(state)
+            run('python3','scripts/local/install-emmc-pio.py',str(XNU))
+            build_state['xnu_build_inputs_sha256'] = {
+                str(rel): sha(path) for rel, path in xnu_files if path.is_file()
+            }
+            for r in FILES[1:]:
+                data=(SRC/'edk2-msm-overlay'/r).read_text()
+                if r.suffix=='.c':
+                    data=data.replace('checkpoint=577 rd=md0',root_args).replace(
+                        'Meizu15Launcher: looking for','MEIZU15 BUILD %d: looking for'%n)
+                    check(root_args in data and 'MEIZU15 BUILD %d:'%n in data,r)
+                (EDK/r).write_text(data)
+            data=(d/'DarwinBoot.c').read_text()
+            data,count=re.subn(r'  //\n  // 578: SDCC1 .*?(?=  Print \(L"DARWINBOOT: inputs validated;)', '',data,flags=re.S)
+            mark='  // Hand the kernel a way to come back.\n'
+            check(count==1 and data.count(mark)==1,'DarwinBoot layout')
+            data=data.replace(mark,mark+(WORK/'round622-uefi.inc').read_text()+'\n')
+            check(not re.search(r'\(UINTN\).*0x(399A000|C0C4000|8FF00000)',data+(EDK/FILES[1]).read_text()),'unexpected MMIO')
+            (EDK/FILES[0]).write_text(data)
+            env=dict(os.environ,MEIZU_OUT_DIR=str(d),MEIZU_EMMC_PROBE='0',EDK_ROOT=str(EDK),
+                     MEIZU_REUSE_OBJECTS='1',
+                     HAKIOS_ROOT=str(XNU.parents[1]),MEIZU_PREBUILT_KERNEL='')
+            (d/'start').touch()
+            with (d/('build-'+tag+'-runner.log')).open('wb') as runner_log:
+                run('bash','scripts/local/build-round.sh',tag,env=env,
+                    stdout=runner_log,stderr=subprocess.STDOUT)
+            check(KERNEL.stat().st_mtime_ns>(d/'start').stat().st_mtime_ns and
+                  b' _meizu_emmc_inherited_snapshot' in run('nm',str(KERNEL),stdout=subprocess.PIPE).stdout,KERNEL)
+            check(lzma.decompress((d/('kernel-'+tag+'.macho.lzma')).read_bytes())==KERNEL.read_bytes(),tag)
+        finally:
+            restore_errors = []
+            for r in FILES:
+                backup=d/r.name
+                expected=recovery['edk_files_expected_sha256'].get(str(r))
+                try:
+                    if not expected:
+                        raise RuntimeError('original hash missing')
+                    if backup.is_file() and sha(backup)==expected:
+                        shutil.copy2(backup,EDK/r)
+                    actual = sha(EDK/r)
+                    recovery['edk_files'][str(r)] = {
+                        'expected_sha256': expected,
+                        'actual_sha256': actual,
+                        'restored': actual == expected
+                    }
+                    if actual != expected:
+                        restore_errors.append(str(r))
+                except Exception as exc:
+                    recovery['edk_files'][str(r)] = {'restored': False, 'error': type(exc).__name__}
+                    restore_errors.append(str(r))
+            try:
+                recovery['esp_sha256_actual'] = sha(ESP)
+                recovery['esp_restored'] = esp_hash is not None and recovery['esp_sha256_actual'] == esp_hash
+                if not recovery['esp_restored']:
+                    restore_errors.append('payload/unixnu-esp.img')
+            except Exception as exc:
+                recovery['esp_restored'] = False
+                recovery['esp_error'] = type(exc).__name__
+                restore_errors.append('payload/unixnu-esp.img')
+            recovery['ok'] = not restore_errors
+            recovery['errors'] = restore_errors
+            recovery_path = d/'recovery-check.json'
+            recovery_path.write_text(json.dumps(recovery, indent=2, sort_keys=True)+'\n')
+            build_state['recovery']=recovery
+            if restore_errors:
+                build_state['validation_state']='recovery_check_failed'
+                print('恢复校验失败，保留本轮目录并检查 recovery-check.json', flush=True)
+            for index,log_path in enumerate(sorted(d.rglob('*.log')),1):
+                if not log_path.is_file():
+                    continue
+                target=OUT/('round%d-attempt-%02d-log-%02d-%s' %
+                            (n,attempt_number,index,log_path.name))
+                raw=sanitize_text(log_path.read_bytes().decode('utf-8','replace'))
+                target.write_text(raw)
+                archived_logs[str(target.relative_to(OUT))]=sha(target)
+            recovery_target=OUT/('round%d-attempt-%02d-recovery-check.json' % (n,attempt_number))
+            recovery_target.write_text(json.dumps(recovery,indent=2,sort_keys=True)+'\n')
+            archived_logs[str(recovery_target.relative_to(OUT))]=sha(recovery_target)
+            build_state['build_logs']=archived_logs
+            state.setdefault('logs',{}).update(archived_logs)
+            save(state)
+        check(recovery['ok'], 'restore failed; inspect recovery-check.json')
+        src=d/image.name
+        check(src.stat().st_size>0 and src.read_bytes()[:8]==b'ANDROID!',src.name)
+        digest=sha(src)
+        if image.exists():
+            check(sha(image)==digest,image)
+        else:
+            with image.open('xb') as f: f.write(src.read_bytes())
+        check(sha(image)==digest,image.name)
+        state['images'][image.name]=digest
+        build_state.update({
+            'image_sha256': digest,
+            'image_size_bytes': src.stat().st_size,
+            'payload_validated': True,
+            'validation_state': 'awaiting_device_photo'
+        })
+        save(state)
+        print(image,digest)
+        clean(state,True,fresh=d)
+        end_free = shutil.disk_usage(BASE).free
+        build_state.update({
+            'finished_at_local': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
+            'elapsed_seconds': round(time.time()-start_time, 1),
+            'free_space_after_bytes': end_free,
+            'free_space_delta_bytes': end_free-start_free
+        })
+        save(state)
+        print('本轮总耗时 %.1f 秒，可用空间变化 %+.2f MiB' %
+              (time.time()-start_time, (end_free-start_free)/1048576))
     except BaseException as exc:
-        build_state['validation_state'] = 'build_failed'
-        build_state['failure_class'] = type(exc).__name__
-        build_state['failure_message'] = sanitize_text(str(exc))[:1000]
+        if build_state['validation_state'] != 'recovery_check_failed':
+            build_state['validation_state'] = ('postbuild_failed' if
+                build_state['validation_state']=='awaiting_device_photo' else 'build_failed')
+        build_state['failure_class']=type(exc).__name__
+        build_state['failure_message']=sanitize_text(str(exc))[:1000]
+        failure_target=OUT/('round%d-attempt-%02d-failure.txt' % (n,attempt_number))
+        failure_target.write_text(sanitize_text('%s: %s\n' % (type(exc).__name__,exc)))
+        build_state['failure_artifact']={
+            'path':failure_target.name,
+            'sha256':sha(failure_target)
+        }
+        state.setdefault('logs',{})[failure_target.name]=sha(failure_target)
         save(state)
         raise
     finally:
-        restore_errors = []
-        for r in FILES:
-            try:
-                shutil.copy2(d/r.name,EDK/r)
-                actual = sha(EDK/r)
-                expected = sha(d/r.name)
-                recovery['edk_files'][str(r)] = {
-                    'expected_sha256': expected,
-                    'actual_sha256': actual,
-                    'restored': actual == expected
-                }
-                if actual != expected:
-                    restore_errors.append(str(r))
-            except Exception as exc:
-                recovery['edk_files'][str(r)] = {'restored': False, 'error': type(exc).__name__}
-                restore_errors.append(str(r))
-        try:
-            recovery['esp_sha256_actual'] = sha(ESP)
-            recovery['esp_restored'] = recovery['esp_sha256_actual'] == esp_hash
-            if not recovery['esp_restored']:
-                restore_errors.append('payload/unixnu-esp.img')
-        except Exception as exc:
-            recovery['esp_restored'] = False
-            recovery['esp_error'] = type(exc).__name__
-            restore_errors.append('payload/unixnu-esp.img')
-        recovery['ok'] = not restore_errors
-        recovery['errors'] = restore_errors
-        recovery_path = d/'recovery-check.json'
-        recovery_path.write_text(json.dumps(recovery, indent=2, sort_keys=True)+'\n')
-        build_state['recovery'] = recovery
-        if restore_errors:
-            build_state['validation_state'] = 'recovery_check_failed'
-            print('恢复校验失败，保留本轮目录并检查 recovery-check.json', flush=True)
-        save(state)
-    check(recovery['ok'], 'restore failed; inspect '+str(d/'recovery-check.json'))
-    src=d/image.name
-    check(src.stat().st_size>0 and src.read_bytes()[:8]==b'ANDROID!',src)
-    digest=sha(src)
-    with image.open('xb') as f: f.write(src.read_bytes())
-    check(sha(image)==digest,image)
-    log=d/('kernel-'+tag+'.log')
-    archived_logs={}
-    for log_path in sorted(d.rglob('*.log')):
-        if not log_path.is_file():
-            continue
-        if log_path.name in ('kernel-'+tag+'.log','build-'+tag+'-runner.log'):
-            target=OUT/log_path.name
+        build_state.setdefault('finished_at_local',time.strftime('%Y-%m-%dT%H:%M:%S%z'))
+        build_state.setdefault('elapsed_seconds',round(time.time()-start_time,1))
+        end_free=shutil.disk_usage(BASE).free
+        build_state['free_space_after_bytes']=end_free
+        build_state['free_space_delta_bytes']=end_free-start_free
+        snapshot=json.loads(json.dumps(build_state))
+        snapshot.pop('attempts',None)
+        for index,prior in enumerate(attempts):
+            if prior.get('attempt_number')==attempt_number:
+                attempts[index]=snapshot
+                break
         else:
-            target=OUT/('build-'+tag+'-'+log_path.stem+'.log')
-        raw=sanitize_text(log_path.read_bytes().decode('utf-8','replace'))
-        target.write_text(raw)
-        archived_logs[str(target.relative_to(OUT))]=sha(target)
-    check(bool(archived_logs), 'no build logs were generated')
-    state['images'][image.name]=digest
-    state.setdefault('logs', {}).update(archived_logs)
-    state['builds'][str(n)].update({
-        'started_at_local': time.strftime('%Y-%m-%dT%H:%M:%S%z', time.localtime(start_time)),
-        'image_sha256': digest,
-        'image_size_bytes': src.stat().st_size,
-        'payload_validated': True,
-        'build_logs': archived_logs,
-        'validation_state': 'awaiting_device_photo'
-    })
-    save(state)
-    print(image,digest)
-    clean(state,True,fresh=d)
-    end_free = shutil.disk_usage(BASE).free
-    state['builds'][str(n)].update({
-        'finished_at_local': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
-        'elapsed_seconds': round(time.time()-start_time, 1),
-        'free_space_before_bytes': start_free,
-        'free_space_after_bytes': end_free,
-        'free_space_delta_bytes': end_free-start_free
-    })
-    save(state)
-    print('本轮总耗时 %.1f 秒，可用空间变化 %+.2f MiB' %
-          (time.time()-start_time, (end_free-start_free)/1048576))
+            attempts.append(snapshot)
+        build_state['attempts']=attempts
+        save(state)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
@@ -320,5 +379,11 @@ if __name__=='__main__':
                 'photo_confirmed_checkpoint': state['builds'][str(args.passed)].get('checkpoint'),
                 'validation_scope': 'requested checkpoint return only; root mount and userspace remain unconfirmed'
             })
+            attempts=state['builds'][str(args.passed)].get('attempts', [])
+            if attempts:
+                attempts[-1]['validation_state']='passed_by_user_photo_checkpoint_only'
+                attempts[-1]['validated_at_local']=state['builds'][str(args.passed)]['validated_at_local']
+                attempts[-1]['photo_confirmed_checkpoint']=state['builds'][str(args.passed)]['photo_confirmed_checkpoint']
+                attempts[-1]['validation_scope']=state['builds'][str(args.passed)]['validation_scope']
             save(state)
         else: clean(state,args.apply,historic=True)

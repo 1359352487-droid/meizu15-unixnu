@@ -76,7 +76,9 @@
   },
   "logs": {
     "kernel-646-snapshot.log": "767f2513f33dd7a942717cfe5eb651e02810f2c9ff2c9970ca915349da8612be",
-    "kernel-651-snapshot.log": "37a41ac244b1c7aa5cbcfb581dd4c64d1292f893c770215a2de4a462a7ae2000"
+    "kernel-651-snapshot.log": "37a41ac244b1c7aa5cbcfb581dd4c64d1292f893c770215a2de4a462a7ae2000",
+    "round652-attempt-01-failure.txt": "54a178c5677e66c5c6bd716822332c1a64d2a1353e46ab7b88bf3f7ece775b7c",
+    "round652-attempt-01-recovery-check.json": "211f2cd8477487e2388e317065e162d805670e072411def4d7ec6c3bfb217c06"
   },
   "passed": [
     619,

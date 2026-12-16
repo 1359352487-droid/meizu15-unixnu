@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the opt-in checkpoint 580 on the local XNU handoff tree."""
+"""Install the local Meizu eMMC diagnostic sources and checkpoint hooks."""
 
 import argparse
 from pathlib import Path
@@ -47,7 +47,7 @@ def main():
     include = '\n#include "meizu_emmc_inherited.inc"\n'
     if include not in loader_text:
         loader_text += include
-    for name in ("meizu_emmc_inherited.inc", "emmc_pio.h", "emmc_pio.c", "emmc_sdcc1_cmd.c"):
+    for name in ("meizu_emmc_inherited.inc", "emmc_pio.h", "emmc_pio.c", "emmc_sdcc1_cmd.c", "emmc_sdcc1_cmd.h"):
         shutil.copyfile(source / name, arm64 / name)
     bsd_include = '#include "meizu_ro_probe.inc"\n'
     if bsd_include not in bsd_text:
