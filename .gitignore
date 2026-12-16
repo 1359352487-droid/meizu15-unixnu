@@ -38,3 +38,17 @@ scripts/_lavender-adt-ref.py
 # Scratch scripts used during bring-up
 _*.py
 
+# Local builds, device evidence and debugging files
+/work/
+/artifacts/
+/inputs/kernel.macho
+/outputs/*.img
+/outputs/*.log
+/outputs/round*-attempt-*
+/.round.lock
+*.jpg
+*.jpeg
+*.heic
+*.png
+.env
+.env.*

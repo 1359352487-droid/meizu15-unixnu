@@ -6700,6 +6700,3 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 第 651 轮临时启动参数为 `checkpoint=413 rd=md0 mz_boot_gic=1`，没有附加 `mz_md0_poll`。照片回传 `ret 1 reason 2 cp 413`，确认检查点 413 返回。该结果不证明根卷挂载或 iOS 用户态启动。
 
 保留镜像大小为 8,753,152 字节，SHA-256 为 `a61365183de51599da6e8efb7fe0fda7867fa5f3447d8786757322248eceba21`。脱敏后的内核构建日志 SHA-256 为 `37a41ac244b1c7aa5cbcfb581dd4c64d1292f893c770215a2de4a462a7ae2000`。第 646 轮保留镜像 SHA-256 为 `677c51fe30187905b5fb6307cb3414951ba2b01f321a7e4063ae6962367dd4d6`，其脱敏后的内核构建日志 SHA-256 为 `767f2513f33dd7a942717cfe5eb651e02810f2c9ff2c9970ca915349da8612be`。本次没有上传手机原照片。
-
-
-652 第 1 次尝试：2026-12-16 21:04（Asia/Shanghai）在启动器模板预检处停止，因模板缺少构建入口要求的 `checkpoint=577 rd=md0` 基准串。未开始编译，未生成镜像，未操作手机。三份 EDK 输入及 payload ESP 均已按 SHA-256 校验恢复。旧入口未采集失败结束时的可用空间，故空间变化记为未知。失败与恢复记录见 `outputs/round652-attempt-01-failure.txt` 和 `outputs/round652-attempt-01-recovery-check.json`。修正模板后继续 652，参数 `checkpoint=534 rd=md0 mz_boot_gic=1`，不添加 `mz_md0_poll`。
