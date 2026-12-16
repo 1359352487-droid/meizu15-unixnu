@@ -34,7 +34,7 @@ python3 scripts/ci/verify-payload-image.py artifacts/boot-meizu15-payload-debug.
 拿 `UEFIExtract`（约 1 MB，不要装整个 UEFITool）：
 
 ```
-https://github.com/LongSoft/UEFITool/releases
+http[LOCAL_PATH]
   UEFIExtract_NE_A76_win64.zip      Windows
   UEFIExtract_NE_A76_x64_linux.zip  Linux / CI
 ```

@@ -12,7 +12,7 @@
 
 ## 思路
 
-参照 [UniXNU-raphael](https://github.com/JohnLeeeeeee678/UniXNU-raphael)（K20 Pro，已到 SpringBoard）。启动链：
+参照 [UniXNU-raphael](http[LOCAL_PATH] Pro，已到 SpringBoard）。启动链：
 
 ```
 XBL → UEFI 固件卷 → BootShim → PEI → DXE → BDS → DarwinBoot → XNU → launchd → SpringBoard

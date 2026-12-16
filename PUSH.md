@@ -12,7 +12,7 @@
 
 ## 方式 A：GitHub Desktop（最省事，有图形界面）
 
-1. 装 [GitHub Desktop](https://desktop.github.com/)
+1. 装 [GitHub Desktop](http[LOCAL_PATH]
 2. 登录你的 GitHub 账号
 3. `File → Add local repository` → 选 `meizu15` 这个目录
 4. 右上角 `Publish repository`
@@ -43,7 +43,7 @@ cd [LOCAL_PATH]
 
 # 2. 在 GitHub 网页上新建一个空仓库（不要勾选 README / .gitignore / license）
 #    然后把它加为远程
-& $git remote add origin https://github.com/<你的用户名>/meizu15-unixnu.git
+& $git remote add origin http[LOCAL_PATH]<你的用户名>/meizu15-unixnu.git
 
 # 3. 推送
 & $git branch -M main

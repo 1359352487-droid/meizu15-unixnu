@@ -57,7 +57,7 @@ Push this repository and run the `build-meizu15-uefi` workflow. It:
 
 ```bash
 sudo apt install build-essential uuid-dev iasl nasm gcc-aarch64-linux-gnu
-git clone --depth 1 -b edk2-stable202408 https://github.com/tianocore/edk2
+git clone --depth 1 -b edk2-stable202408 http[LOCAL_PATH]
 cd edk2 && git submodule update --init --depth 1 && make -C BaseTools -j$(nproc)
 cp -r ../edk2-firmware-build/Meizu15Pkg .
 export WORKSPACE=$PWD PACKAGES_PATH=$PWD GCC5_AARCH64_PREFIX=aarch64-linux-gnu-

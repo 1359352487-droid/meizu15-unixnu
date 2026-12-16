@@ -1,0 +1,256 @@
+             CC loader_return.o
+             CC emmc_sdcc1_cmd.o
+             CC emmc_pio.o
+             CC emmc_sdm660_pins.o
+             CC emmc_sdhci_reset.o
+     LDFILELIST osfmk
+             CC bsd_init.o
+     LDFILELIST bsd
+             CC version.o
+             LD mach.development.bcm2837.unstripped
+       DSYMUTIL mach.development.bcm2837.dSYM
+        LIBTOOL mach.development.bcm2837.a
+warning: ignoring unknown option: --minimize
+          STRIP mach.development.bcm2837
+built kernel at [LOCAL_PATH]
+         SYMSET BSDKernel (arm64)
+         SYMSET IOKit (arm64)
+         SYMSET Libkern (arm64)
+         SYMSET Mach (arm64)
+         SYMSET MACFramework (arm64)
+exported name not in import list: OSObject::_Dispatch(OSObject*, IORPC)
+exported name not in import list: IOService::_Dispatch(IOService*, IORPC)
+make[4]: *** [[LOCAL_PATH] Error 1
+exported name not in import list: IOMemoryMap::_CopyState(_IOMemoryMapPrivateState*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOMemoryMap::_CopyState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, _IOMemoryMapPrivateState*))
+exported name not in import list: IOMemoryMap::_CopyState(_IOMemoryMapPrivateState*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODMACommand::PrepareForDMA(unsigned long long, IOMemoryDescriptor*, unsigned long long, unsigned long long, unsigned long long*, unsigned int*, IOAddressSegment*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODMACommand::GetPreparation(unsigned long long*, unsigned long long*, IOMemoryDescriptor**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODMACommand::PerformOperation(unsigned long long, unsigned long long, unsigned long long, unsigned long long, IOMemoryDescriptor*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOUserClient::AsyncCompletion(OSAction*, int, unsigned long long const*, unsigned int, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOMemoryMap::_CopyState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, _IOMemoryMapPrivateState*))
+exported name not in import list: IOUserClient::AsyncCompletion_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, int, unsigned long long const*, unsigned int))
+exported name not in import list: IODMACommand::PrepareForDMA(unsigned long long, IOMemoryDescriptor*, unsigned long long, unsigned long long, unsigned long long*, unsigned int*, IOAddressSegment*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOUserClient::AsyncCompletion_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, int, unsigned long long const*, unsigned int), OSMetaClass const*)
+exported name not in import list: IOUserClient::_ExternalMethod_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long, unsigned long long const*, unsigned int, OSData*, IOMemoryDescriptor*, unsigned long long*, unsigned int*, unsigned long long, OSData**, IOMemoryDescriptor*, OSAction*))
+exported name not in import list: IOUserClient::CopyClientMemoryForType_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long, unsigned long long*, IOMemoryDescriptor**))
+exported name not in import list: IODMACommand::GetPreparation(unsigned long long*, unsigned long long*, IOMemoryDescriptor**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODMACommand::PerformOperation(unsigned long long, unsigned long long, unsigned long long, unsigned long long, IOMemoryDescriptor*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOUserClient::CreateMemoryDescriptorFromClient(unsigned long long, unsigned int, IOAddressSegment const*, IOMemoryDescriptor**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOUserClient::AsyncCompletion(OSAction*, int, unsigned long long const*, unsigned int, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOUserServer::Exit_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*))
+exported name not in import list: IOUserClient::AsyncCompletion_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, int, unsigned long long const*, unsigned int))
+exported name not in import list: IOUserServer::Create_Invoke(IORPC, int (*)(char const*, unsigned long long, unsigned long long, OSString*, IOUserServer**))
+exported name not in import list: IOUserServer::LoadModule_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*))
+exported name not in import list: IOUserClient::AsyncCompletion_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, int, unsigned long long const*, unsigned int), OSMetaClass const*)
+exported name not in import list: IOUserClient::_ExternalMethod_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long, unsigned long long const*, unsigned int, OSData*, IOMemoryDescriptor*, unsigned long long*, unsigned int*, unsigned long long, OSData**, IOMemoryDescriptor*, OSAction*))
+exported name not in import list: IOUserClient::CopyClientMemoryForType_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long, unsigned long long*, IOMemoryDescriptor**))
+exported name not in import list: IODispatchQueue::Create_Invoke(IORPC, int (*)(char const*, unsigned long long, unsigned long long, IODispatchQueue**))
+exported name not in import list: IOUserClient::CreateMemoryDescriptorFromClient(unsigned long long, unsigned int, IOAddressSegment const*, IOMemoryDescriptor**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODispatchQueue::SetPort_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, ipc_port*))
+exported name not in import list: IODispatchQueue::SetPort(ipc_port*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOUserServer::Exit_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*))
+exported name not in import list: IOUserServer::Create_Invoke(IORPC, int (*)(char const*, unsigned long long, unsigned long long, OSString*, IOUserServer**))
+exported name not in import list: IOUserServer::LoadModule_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*))
+exported name not in import list: IODispatchSource::CheckForWork(bool, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODispatchSource::Cancel_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, void () block_pointer))
+exported name not in import list: IODispatchSource::SetEnable_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, bool))
+exported name not in import list: IODispatchSource::CheckForWork_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IORPC, bool))
+exported name not in import list: IODispatchSource::SetEnableWithCompletion_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, bool, void () block_pointer))
+exported name not in import list: IODispatchSource::Cancel(void () block_pointer, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODispatchSource::SetEnable(bool, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOMemoryDescriptor::_CopyState(_IOMDPrivateState*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOMemoryDescriptor::CreateMapping(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long, IOMemoryMap**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOMemoryDescriptor::_CopyState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, _IOMDPrivateState*))
+exported name not in import list: IOMemoryDescriptor::CreateMapping_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long, IOMemoryMap**))
+exported name not in import list: IODispatchQueue::Create_Invoke(IORPC, int (*)(char const*, unsigned long long, unsigned long long, IODispatchQueue**))
+exported name not in import list: IODispatchQueue::SetPort_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, ipc_port*))
+exported name not in import list: IODispatchQueue::SetPort(ipc_port*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOBufferMemoryDescriptor::Create_Invoke(IORPC, int (*)(unsigned long long, unsigned long long, unsigned long long, IOBufferMemoryDescriptor**))
+exported name not in import list: IOBufferMemoryDescriptor::SetLength_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long))
+exported name not in import list: IOBufferMemoryDescriptor::SetLength(unsigned long long, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::CopyMemory(IOMemoryDescriptor**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::Create_Invoke(IORPC, int (*)(unsigned long long, IODispatchQueue*, IODataQueueDispatchSource**))
+exported name not in import list: IODataQueueDispatchSource::CopyMemory_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOMemoryDescriptor**))
+exported name not in import list: IODataQueueDispatchSource::DataServiced_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IODispatchSource::CheckForWork(bool, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODispatchSource::Cancel_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, void () block_pointer))
+exported name not in import list: IODispatchSource::SetEnable_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, bool))
+exported name not in import list: IODataQueueDispatchSource::DataServiced_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*), OSMetaClass const*)
+exported name not in import list: IODispatchSource::CheckForWork_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IORPC, bool))
+exported name not in import list: IODispatchSource::SetEnableWithCompletion_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, bool, void () block_pointer))
+exported name not in import list: IODispatchSource::Cancel(void () block_pointer, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODispatchSource::SetEnable(bool, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::DataAvailable_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IOMemoryDescriptor::_CopyState(_IOMDPrivateState*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::DataAvailable_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*), OSMetaClass const*)
+exported name not in import list: IODataQueueDispatchSource::SetDataServicedHandler(OSAction*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::SetDataAvailableHandler(OSAction*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::SetDataServicedHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IODataQueueDispatchSource::CopyDataServicedHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction**))
+exported name not in import list: IODataQueueDispatchSource::SetDataAvailableHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IODataQueueDispatchSource::CopyDataAvailableHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction**))
+exported name not in import list: IODataQueueDispatchSource::_Dispatch(IODataQueueDispatchSource*, IORPC)
+exported name not in import list: IOInterruptDispatchSource::Create_Invoke(IORPC, int (*)(IOService*, unsigned int, IODispatchQueue*, IOInterruptDispatchSource**))
+exported name not in import list: IOInterruptDispatchSource::SetHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IOInterruptDispatchSource::InterruptOccurred_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, unsigned long long, unsigned long long))
+exported name not in import list: IOInterruptDispatchSource::InterruptOccurred_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, unsigned long long, unsigned long long), OSMetaClass const*)
+exported name not in import list: IOMemoryDescriptor::CreateMapping(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long, IOMemoryMap**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOMemoryDescriptor::_CopyState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, _IOMDPrivateState*))
+exported name not in import list: IOServiceNotificationDispatchSource::SetHandler(OSAction*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOMemoryDescriptor::CreateMapping_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long, IOMemoryMap**))
+exported name not in import list: IOServiceNotificationDispatchSource::CopyNextNotification(unsigned long long*, IOService**, unsigned long long*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: OSAction::Create_Invoke(IORPC, int (*)(OSObject*, unsigned long long, unsigned long long, unsigned long, OSAction**))
+exported name not in import list: OSAction::_Dispatch(OSAction*, IORPC)
+exported name not in import list: OSObject::SetDispatchQueue(char const*, IODispatchQueue*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: OSObject::SetDispatchQueue_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*, IODispatchQueue*))
+exported name not in import list: OSObject::CopyDispatchQueue_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*, IODispatchQueue**))
+exported name not in import list: IOService::AdjustBusy(int, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Stop_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*))
+exported name not in import list: IOService::GetBusyState(unsigned int*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Start_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*))
+exported name not in import list: IOService::Create_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*, char const*, IOService**))
+exported name not in import list: IOService::NewUserClient(unsigned int, IOUserClient**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SetProperties(OSDictionary*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOBufferMemoryDescriptor::Create_Invoke(IORPC, int (*)(unsigned long long, unsigned long long, unsigned long long, IOBufferMemoryDescriptor**))
+exported name not in import list: IOBufferMemoryDescriptor::SetLength_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long))
+exported name not in import list: IOBufferMemoryDescriptor::SetLength(unsigned long long, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::CopyProperties(OSDictionary**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::RemoveProperty(OSString*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SearchProperty(char const*, char const*, unsigned long long, OSObject**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SetName_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*))
+exported name not in import list: IOService::RegisterService(int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::CopyMemory(IOMemoryDescriptor**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::Create_Invoke(IORPC, int (*)(unsigned long long, IODispatchQueue*, IODataQueueDispatchSource**))
+exported name not in import list: IOService::ChangePowerState(unsigned int, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::StringFromReturn(int, OSString**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::GetRegistryEntryID(unsigned long long*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::CopyMemory_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOMemoryDescriptor**))
+exported name not in import list: IODataQueueDispatchSource::DataServiced_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IODataQueueDispatchSource::DataServiced_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*), OSMetaClass const*)
+exported name not in import list: IODataQueueDispatchSource::DataAvailable_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IODataQueueDispatchSource::DataAvailable_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*), OSMetaClass const*)
+exported name not in import list: IODataQueueDispatchSource::SetDataServicedHandler(OSAction*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::RequireMaxBusStall(unsigned long long, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::ClientCrashed_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*, unsigned long long))
+exported name not in import list: IOService::NewUserClient_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned int, IOUserClient**))
+exported name not in import list: IOService::SetPowerState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned int))
+exported name not in import list: IOService::SetProperties_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSDictionary*))
+exported name not in import list: IODataQueueDispatchSource::SetDataAvailableHandler(OSAction*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IODataQueueDispatchSource::SetDataServicedHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IODataQueueDispatchSource::CopyDataServicedHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction**))
+exported name not in import list: IODataQueueDispatchSource::SetDataAvailableHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IODataQueueDispatchSource::CopyDataAvailableHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction**))
+exported name not in import list: IOService::CopyProperties_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSDictionary**))
+exported name not in import list: IOService::RemoveProperty_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSString*))
+exported name not in import list: IOService::SearchProperty_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*, char const*, unsigned long long, OSObject**))
+exported name not in import list: IODataQueueDispatchSource::_Dispatch(IODataQueueDispatchSource*, IORPC)
+exported name not in import list: IOService::CopyProviderProperties(OSArray*, OSArray**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::CoreAnalyticsSendEvent(unsigned long long, OSString*, OSDictionary*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::RegisterService_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*))
+exported name not in import list: IOInterruptDispatchSource::Create_Invoke(IORPC, int (*)(IOService*, unsigned int, IODispatchQueue*, IOInterruptDispatchSource**))
+exported name not in import list: IOService::ChangePowerState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned int))
+exported name not in import list: IOInterruptDispatchSource::SetHandler_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSAction*))
+exported name not in import list: IOService::GetRegistryEntryID_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long*))
+exported name not in import list: IOInterruptDispatchSource::InterruptOccurred_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, unsigned long long, unsigned long long))
+exported name not in import list: IOInterruptDispatchSource::InterruptOccurred_Invoke(IORPC, OSMetaClassBase*, void (*)(OSMetaClassBase*, OSAction*, unsigned long long, unsigned long long), OSMetaClass const*)
+exported name not in import list: IOService::CopySystemStateNotificationService(IOService**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Create(IOService*, char const*, IOService**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SetName(char const*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::CopyName(OSString**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Terminate(unsigned long long, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOServiceNotificationDispatchSource::SetHandler(OSAction*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOServiceNotificationDispatchSource::CopyNextNotification(unsigned long long*, IOService**, unsigned long long*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: OSAction::Create_Invoke(IORPC, int (*)(OSObject*, unsigned long long, unsigned long long, unsigned long, OSAction**))
+exported name not in import list: OSAction::_Dispatch(OSAction*, IORPC)
+exported name not in import list: OSObject::SetDispatchQueue(char const*, IODispatchQueue*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: OSObject::SetDispatchQueue_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*, IODispatchQueue*))
+exported name not in import list: OSObject::CopyDispatchQueue_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*, IODispatchQueue**))
+exported name not in import list: OSObject::_Dispatch(OSObject*, IORPC)
+exported name not in import list: IOService::AdjustBusy(int, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Stop_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*))
+exported name not in import list: IOService::GetBusyState(unsigned int*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Start_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*))
+exported name not in import list: IOService::Create_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*, char const*, IOService**))
+exported name not in import list: IOService::NewUserClient(unsigned int, IOUserClient**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SetProperties(OSDictionary*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::CopyProperties(OSDictionary**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::RemoveProperty(OSString*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SearchProperty(char const*, char const*, unsigned long long, OSObject**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SetName_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*))
+exported name not in import list: IOService::RegisterService(int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::ChangePowerState(unsigned int, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::StringFromReturn(int, OSString**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::GetRegistryEntryID(unsigned long long*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::RequireMaxBusStall(unsigned long long, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::ClientCrashed_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, IOService*, unsigned long long))
+exported name not in import list: IOService::NewUserClient_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned int, IOUserClient**))
+exported name not in import list: IOService::SetPowerState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned int))
+exported name not in import list: IOService::SetProperties_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSDictionary*))
+exported name not in import list: IOService::CopyProperties_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSDictionary**))
+exported name not in import list: IOService::RemoveProperty_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, OSString*))
+exported name not in import list: IOService::SearchProperty_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, char const*, char const*, unsigned long long, OSObject**))
+exported name not in import list: IOService::CopyProviderProperties(OSArray*, OSArray**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::CoreAnalyticsSendEvent(unsigned long long, OSString*, OSDictionary*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::RegisterService_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*))
+exported name not in import list: IOService::ChangePowerState_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned int))
+exported name not in import list: IOService::GetRegistryEntryID_Invoke(IORPC, OSMetaClassBase*, int (*)(OSMetaClassBase*, unsigned long long*))
+exported name not in import list: IOService::CopySystemStateNotificationService(IOService**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Create(IOService*, char const*, IOService**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::SetName(char const*, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::CopyName(OSString**, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::Terminate(unsigned long long, int (*)(OSMetaClassBase*, IORPC))
+exported name not in import list: IOService::_Dispatch(IOService*, IORPC)
+make[4]: *** [[LOCAL_PATH] Error 1
+make[4]: *** [check_all_exports] Error 1
+         SYMSET Unsupported (arm64)
+         SYMSET Private (arm64)
+exported name not in import list: IOUnifiedAddressTranslator::gMetaClass
+exported name not in import list: IOUnifiedAddressTranslator::superClass
+exported name not in import list: IOUnifiedAddressTranslator::commitUnmaps()
+exported name not in import list: IOUnifiedAddressTranslator::prepareFWUnmap(unsigned long long, unsigned long long)
+exported name not in import list: IOUnifiedAddressTranslator::getPageTableEntry(unsigned long long)
+exported name not in import list: IOUnifiedAddressTranslator::setClientContextID(unsigned int, bool)
+exported name not in import list: IOUnifiedAddressTranslator::isPageFaultExpected(unsigned long long, unsigned int)
+exported name not in import list: IOUnifiedAddressTranslator::removeClientContextID()
+exported name not in import list: IOUnifiedAddressTranslator::registerTaskForService(task*, IOService*)
+exported name not in import list: IOUnifiedAddressTranslator::createMappingInAperture(unsigned int, IOMemoryDescriptor*, unsigned int, unsigned long long, unsigned long)
+exported name not in import list: IOUnifiedAddressTranslator::getTotalPageTableMemory()
+exported name not in import list: IOUnifiedAddressTranslator::map(IOMemoryMap*, unsigned int)
+exported name not in import list: IOUnifiedAddressTranslator::doMap(IOMemoryDescriptor*, unsigned long long, unsigned long long, unsigned int)
+exported name not in import list: IOUnifiedAddressTranslator::unmap(IOMemoryMap*)
+exported name not in import list: IOUnifiedAddressTranslator::doUnmap(IOMemoryDescriptor*, unsigned long long, unsigned long long)
+exported name not in import list: IOUnifiedAddressTranslator::taskDied()
+exported name not in import list: OSAction_IOUserClient_KernelCompletion::gMetaClass
+exported name not in import list: OSAction_IOUserClient_KernelCompletion::superClass
+exported name not in import list: vtable for IOUnifiedAddressTranslator
+exported name not in import list: vtable for OSAction_IOUserClient_KernelCompletion
+exported name not in import list: _nvme_ppl_get_desc
+exported name not in import list: _pmap_cs_configuration
+exported name not in import list: _pmap_has_iofilter_protected_write
+exported name not in import list: _pmap_iommu_alloc_contiguous_pages
+exported name not in import list: _pmap_iommu_init
+exported name not in import list: _pmap_iommu_ioctl
+exported name not in import list: _pmap_iommu_iovmalloc
+exported name not in import list: _pmap_iommu_iovmfree
+exported name not in import list: _pmap_iommu_map
+exported name not in import list: _pmap_iommu_unmap
+exported name not in import list: _sart_get_desc
+exported name not in import list: _t6000dart_get_desc
+exported name not in import list: _t6000dart_vo_tte
+exported name not in import list: _t8020dart_get_desc
+exported name not in import list: _t8020dart_vo_tte
+exported name not in import list: _t8110dart_get_desc
+exported name not in import list: _t8110dart_max_translation_levels
+exported name not in import list: _t8110dart_vo_tt_index
+exported name not in import list: _t8110dart_vo_tte
+exported name not in import list: _uat_get_desc
+make[4]: *** [[LOCAL_PATH] Error 1
+make[4]: Target `do_config_all' not remade because of errors.
+make[3]: *** [config_all] Error 2
+make[2]: *** [config_all_recurse_into_config] Error 2
+make[2]: Target `config_all' not remade because of errors.
+make[1]: *** [config_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+make[1]: Target `all' not remade because of errors.
+make: *** [all] Error 2
+make: Target `default' not remade because of errors.

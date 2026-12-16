@@ -3,9 +3,9 @@
 写给完全没有上文记忆的接手者。读完应该能：看懂屏幕、跑通一轮构建、知道下一步做什么、不重复已经排除的尝试。
 
 - 最后更新：2026-11-29
-- 仓库：`https://github.com/1359352487-droid/meizu15-unixnu`（分支 `main`，HEAD `ea0fcd4a`）
-- 设备：魅族 15（M8810，SDM660 / Kryo 260，4 GB，1080×1920，eMMC），序列号 `REDACTED_DEVICE_ID`
-- 工作目录：`[LOCAL_PATH]文件`，仓库在 `[LOCAL_PATH]文件\meizu15-unixnu`
+- 仓库：`http[LOCAL_PATH] `main`，HEAD `ea0fcd4a`）
+- 设备：魅族 15（M8810，SDM660 / Kryo 260，4 GB，1080×1920，eMMC），序列号 `[REDACTED_DEVICE_ID]`
+- 工作目录：`[LOCAL_PATH] `[LOCAL_PATH]
 
 ---
 
@@ -230,11 +230,11 @@ out/ci-ea0fcd4a-boot.img       5,623,808 B
 
 | 项 | 值 |
 |---|---|
-| 工作目录 | `[LOCAL_PATH]文件` |
-| 仓库 | `[LOCAL_PATH]文件\meizu15-unixnu` |
-| GitHub token | `[LOCAL_PATH]` |
-| adb / fastboot | `[LOCAL_PATH]搞机工具箱9.91\` |
-| 设备序列号 | `REDACTED_DEVICE_ID` |
+| 工作目录 | `[LOCAL_PATH] |
+| 仓库 | `[LOCAL_PATH] |
+| GitHub token | `[LOCAL_PATH] |
+| adb / fastboot | `[LOCAL_PATH] |
+| 设备序列号 | `[REDACTED_DEVICE_ID]` |
 
 `api.github.com` 可达，`github.com:443` 不通——所有 git 操作走 API。
 
@@ -275,10 +275,10 @@ packed = bytes([0x5D,0,0,0,1]) + struct.pack('<Q', len(macho)) + lzma.compress(m
 ### 5.5 刷机
 
 ```bash
-BOX="[LOCAL_PATH]搞机工具箱9.91"
-"$BOX/adb.exe" -s REDACTED_DEVICE_ID reboot bootloader
+BOX="[LOCAL_PATH]"
+"$BOX/adb.exe" -s [REDACTED_DEVICE_ID] reboot bootloader
 sleep 25
-"$BOX/fastboot.exe" -s REDACTED_DEVICE_ID boot out/ci-<sha>-boot.img
+"$BOX/fastboot.exe" -s [REDACTED_DEVICE_ID] boot out/ci-<sha>-boot.img
 ```
 
 `fastboot boot` 只写内存，不碰 eMMC，**可逆**。`adb devices` 为 0 时先请用户插线。

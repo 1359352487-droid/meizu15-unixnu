@@ -10,20 +10,20 @@
 
 | 阶段 | Actions run | 代码提交 | 开始 → 结束（UTC） | 用时 | 产物 |
 |---|---:|---|---|---:|---:|
-| XNU 内核 | [48355206353](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48355206353) | `6cdae807` | 2026-12-09 16:55:42 → 16:59:51 | 4:09 | `meizu15-kernel`，5,880,953 B |
-| UEFI payload | [48365738134](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48365738134) | `cd368756` | 2026-12-09 17:46:32 → 17:51:20 | 4:48 | `meizu15-uefi-payload-debug-full`，5,342,427 B |
+| XNU 内核 | [48355206353](http[LOCAL_PATH] | `6cdae807` | 2026-12-09 16:55:42 → 16:59:51 | 4:09 | `meizu15-kernel`，5,880,953 B |
+| UEFI payload | [48365738134](http[LOCAL_PATH] | `cd368756` | 2026-12-09 17:46:32 → 17:51:20 | 4:48 | `meizu15-uefi-payload-debug-full`，5,342,427 B |
 
 两次运行不是同一提交，也不是由同一内核 artifact 串起来的完整轮次；这里只保留为历史作业参考。历史 debug-full ZIP 下载实测为 333.75 秒；2026-12-12 对同提交最新 artifact 的下载更快，见下节。
 
 ## 同提交 GitHub 运行与下载（2026-12-12）
 
-提交 [`e1946065`](https://github.com/1359352487-droid/meizu15-unixnu/commit/[prior revision]) 触发的三个 Actions run 均成功：
+提交 [`e1946065`](http[LOCAL_PATH] 触发的三个 Actions run 均成功：
 
 | workflow | run | 运行耗时 | 结果 |
 |---|---:|---:|---|
-| `build-meizu15-fix` | [48832925589](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48832925589) | 2:06 | success |
-| `build-meizu15-edk2msm` | [48832925280](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48832925280) | 2:03 | success |
-| `build-meizu15-uefi-payload` full job | [48832925195](https://github.com/1359352487-droid/meizu15-unixnu/actions/runs/48832925195) | 4:04 | success |
+| `build-meizu15-fix` | [48832925589](http[LOCAL_PATH] | 2:06 | success |
+| `build-meizu15-edk2msm` | [48832925280](http[LOCAL_PATH] | 2:03 | success |
+| `build-meizu15-uefi-payload` full job | [48832925195](http[LOCAL_PATH] | 4:04 | success |
 
 full payload artifact `16548677548` 为 5,320,950 B；本机密钥只用于向 GitHub API 申请签名下载，实际传输 **141.997 秒（2:22）**。ZIP CRC 检查通过，SHA-256 为 `2a1222e3cdc7defb58f4dd0b87c5ddbc8709781a80f7a4417d8030442d1396a9`。payload 构建加下载为 6:26；从提交到下载还要加 workflow 排队与派发时间，未计入。
 

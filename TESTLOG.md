@@ -732,7 +732,7 @@ artifact -> 本地 verify -> fastboot boot。三次提交最后一次把 CI 也�
 
 | run | sha | 结果 | 说明 |
 |---|---|---|---|
-| #28 | e4e275b | failure | 新增的 `Verify the finished image` 步骤自己挂了：`chmod $TMPDIR/ue/UEFIExtract` 找不到文件 |
+| #28 | e4e275b | failure | 新增的 `Verify the finished image` 步骤自己挂了：`chmod [LOCAL_PATH] 找不到文件 |
 | #29 | 2848fbd | failure | 改成 find 之后仍然找不到：linux 包里的二进制是**小写** `uefiextract` |
 | #30 | 2848fbd | failure | 同上（这次改动还没生效前先跑完的） |
 | #31 | 97bf1d4 | **success** | `firmware`、`debug (full)`、`debug (tiny)` 三个 job 全绿，verify 步骤通过 |
@@ -837,7 +837,7 @@ reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056
 
 ```
 getvar product / version / unlocked / is-userspace -> GetVar Variable not found 或 unknown command
-getvar serialno -> REDACTED_DEVICE_ID     （只有这个能答）
+getvar serialno -> [REDACTED_SERIAL]     （只有这个能答）
 ```
 
 它认识 `getvar` 和 `serialno`，不认识 `boot`。而 11 点多的同一台设备
@@ -4325,7 +4325,7 @@ cpu_timebase_init(boolean_t from_boot)
 1. `Build the kernel` 步骤失败了（`make[1]: *** [MakeInc.top:524: build_all_bootstrap_DEVELOPMENT^ARM64^BCM28…] Error 2`）
 2. 但这一步写的是 `bash xnu-build.sh 2>&1 | tail -300 || echo "(xnu-build.sh returned non-zero)"`
    —— 管道 + `||` 把退出码吃掉了，步骤本身仍然"成功"
-3. `Pack the payload volume` 有 **`continue-on-error: true`**，它找不到内核就直接退出，`$TMPDIR/kernel.macho.gz` 没有生成
+3. `Pack the payload volume` 有 **`continue-on-error: true`**，它找不到内核就直接退出，`[LOCAL_PATH] 没有生成
 4. 两个 upload 步骤是 `if: always()` + `if-no-files-found: warn` —— 缺文件只警告，不失败
 
 于是整条链**一路绿到底，产物为零**。
@@ -5200,7 +5200,7 @@ payload run `46403569285` 三个构建任务均成功。
 
 2026-11-30 18:55:07（Asia/Shanghai），在确认目标序列号后经 ADB 重启到 bootloader，
 `fastboot boot` 发送及启动均返回 `OKAY`。镜像副本保存于
-`[LOCAL_PATH]`。
+`[LOCAL_PATH]
 真机屏顶结果待拍屏回读。请求及 slot 应均为 `B0`；`reason 2` 才确认 176 命中，
 `reason 0` 时按十进制 `last cp` 定位。当前没有新照片证据，不能声称 P2 或 IOMapper 真机验证完成。
 
@@ -5226,7 +5226,7 @@ payload run `46403569285` 三个构建任务均成功。
 反汇编确认 `172 → IOKitBSDInit() → 173`。
 
 镜像大小 5,619,712 字节，SHA-256：`103d06c70c55322466157bd234d2d0b20bd2d1b560f0da432031a0230ca4ab71`。
-2026-11-30 19:02:41（Asia/Shanghai），目标设备 `REDACTED_DEVICE_ID` 经 ADB 重启到
+2026-11-30 19:02:41（Asia/Shanghai），目标设备 `[REDACTED_SERIAL]` 经 ADB 重启到
 bootloader 后执行 `fastboot boot`，发送与启动均返回 `OKAY`。
 屏幕请求值应为 `AD`，真机返回结果待拍屏回读。
 
@@ -5279,7 +5279,7 @@ bootloader 后执行 `fastboot boot`，发送与启动均返回 `OKAY`。
 成品启动参数为 `-v loader_return_after=60 checkpoint=173 rd=md0`，
 固件 last cp 显示已验证，镜像 SHA-256 为 `1ae54eff1e36139c74e99c3d853fe6410933d2212d75fc86d851cc5f0a868354`。
 
-2026-11-30 19:42:52（Asia/Shanghai），设备 `REDACTED_DEVICE_ID` 执行 fastboot boot，
+2026-11-30 19:42:52（Asia/Shanghai），设备 `[REDACTED_SERIAL]` 执行 fastboot boot，
 发送及启动均 OKAY。请求与 slot 应为 AD。当前真机结果待用户手动上传照片。
 
 ## 2026-11-30 19:51 — Skywalk 加锁已过，停点进入 skmem_init
@@ -5308,7 +5308,7 @@ run `46412597468` 编译、链接通过，旧的 IOKit 缺符号错误消失，
 压缩内核 SHA-256 为 4b78434e4f9606cf4d5030d1a4277e4850275cd2100d584cd2a2b24f09f298db。
 输入提交 dbe41042，payload run 46415004851 成功；最终成品回读确认 checkpoint=173、rd=md0、
 内核哈希和 last cp 显示。镜像 SHA-256 为 fdd06efd009b0e34260ef3d6ff6e8f6970426e81ed4d001d027407e4326a8726。
-2026-11-30 20:10:09（Asia/Shanghai），对设备 REDACTED_DEVICE_ID 执行 fastboot boot，发送及启动均 OKAY。
+2026-11-30 20:10:09（Asia/Shanghai），对设备 [REDACTED_SERIAL] 执行 fastboot boot，发送及启动均 OKAY。
 本轮结果待新照片，不能把旧照片 204 当作该版新结果。
 
 目标试验 run 46413394382 终止失败；适配旧版 IORPC 后编译、链接及公开导出检查已过，
@@ -5343,7 +5343,7 @@ run 46418711289 的实际编译机器码逐字节匹配原版，剩余私有接�
 36b015521e2230c35a3125b1e58cf7cf1639693f47d8e83520fdcdaf0eb2d837。
 输入提交 0cbf5ade，payload run 46420688584 全部成功；成品回读确认 checkpoint=173 rd=md0。
 镜像 SHA256 为 ba86f032388a4138fb5b9d7ecf57b6da260bd7b8dc78588e58a9846754e97270。
-2026-11-30 20:44:30（Asia/Shanghai），对 REDACTED_DEVICE_ID fastboot boot，发送及启动均 OKAY。
+2026-11-30 20:44:30（Asia/Shanghai），对 [REDACTED_SERIAL] fastboot boot，发送及启动均 OKAY。
 新一轮屏顶结果待手动上传照片；上次 last cp224 仅适用于 dbe41042 镜像。
 
 ## 2026-11-30 20:45 — 参数配置已过，停点进入 skmem_region_create
@@ -5365,7 +5365,7 @@ initWithSpec 增加 253–258（入口、super init 后、IOLock 前后、IONew 
 压缩内核 SHA256：855d62b0c00af5ac5c286a7fbafac3084b9153b38156c29a5380a84fd605beb0。
 输入提交 d6839b23，payload run 46423240667 成功，成品启动参数 checkpoint=173 rd=md0。
 镜像 SHA256：d04c8803a3f38204618b799088211c46573c70de5dcdb89de387dd85cf4d63cc。
-2026-11-30 21:01:23（Asia/Shanghai）对 REDACTED_DEVICE_ID fastboot boot，发送与启动均 OKAY。
+2026-11-30 21:01:23（Asia/Shanghai）对 [REDACTED_SERIAL] fastboot boot，发送与启动均 OKAY。
 本轮结果待新照片；当前最后已确认真机结果仍是 0cbf5ade 的 last cp232。
 
 ## 2026-11-30 21:02 — IOLockAlloc 停点与缺失 IOLib 启动依赖
@@ -5390,7 +5390,7 @@ IOLib 内锁组分配、pageable submap、两个互斥锁及261–266探针保�
 f4ff92f1803d3c3c59a9cd2dc699772b350f539321d143cb504382eeb8da76fd。
 输入提交1fdb7e43，payload run46426786284成功；成品回读checkpoint=173 rd=md0、内核哈希、last cp显示通过。
 镜像 SHA256：0d829d81b1ce8c058abd1534cb182457f4b5e9276ab6e0106f8b79e9af6cd758。
-2026-11-30 21:23:28（Asia/Shanghai），设备REDACTED_DEVICE_ID执行fastboot boot，发送及启动均OKAY。
+2026-11-30 21:23:28（Asia/Shanghai），设备[REDACTED_DEVICE_ID]执行fastboot boot，发送及启动均OKAY。
 本轮新真机结果待手动上传照片；不能把之前255照片当作修复后结果。
 
 ## 2026-11-30 21:24 — IOLib 修复越过原锁卡点，停点前进到区域分配
@@ -5413,7 +5413,7 @@ freelist grow被内联，部分探针因分支复制出现多个调用位置；�
 压缩内核与原Mach-O解压逐字节一致。输入提交d2b97e25，payload run46430373964成功。
 压缩内核SHA256 bbc8f24296ee8f28989d0c9a0164e83c2dd2862860979c0232ca57f642318ab2。
 成品回读checkpoint=173 rd=md0，固件lastcp显示与哈希通过；镜像SHA256 ca1f6a962ad41920c4966b0f7b21fbd20b5ca2314c01fb7f943bea36238b0796。
-2026-11-30 21:44:21（Asia/Shanghai），对REDACTED_DEVICE_ID fastboot boot，发送及启动均OKAY。
+2026-11-30 21:44:21（Asia/Shanghai），对[REDACTED_DEVICE_ID] fastboot boot，发送及启动均OKAY。
 本轮屏顶值待新照片，最后确认结果仍为1fdb7e43的234。
 
 独立目标组件静态引用审计观察到APFS引用_vfs_getvfs_with_vfsops，而目标试编译未定义。
@@ -5466,7 +5466,7 @@ general descriptor initWithOptions的父类、mapper、范围统计、内存引�
 压缩内核SHA256 52c88b6c311fcb0d161e41beb6cb8aa30f3f506585023d8f068f90c0f3e2400b。
 输入7de42b0c，payload run46438409274成功，成品回读checkpoint=173 rd=md0、内核哈希与lastcp显示通过。
 镜像SHA256 e600fbabd6fb5ad8857b565a3e43811f3e37d1dd0af6744b3d0420e9857ab354。
-2026-11-30 22:29:45（Asia/Shanghai）对REDACTED_DEVICE_ID执行fastboot boot，发送及启动均OKAY。
+2026-11-30 22:29:45（Asia/Shanghai）对[REDACTED_DEVICE_ID]执行fastboot boot，发送及启动均OKAY。
 本轮值待新照片，最后已确认照片仍为12535f25的lastcp320，不能宣称内存条目初始化已通过。
 
 ## 2026-11-30 22:30 — MixedData元类分配停点与缺失C++运行时初始化
@@ -5546,7 +5546,7 @@ P2根卷挂载仍未验证，不能以173命中宣称根卷完成。
 ac6e67e5的payload run46456790392成功。成品回读checkpoint=149 rd=md0，
 内核SHA256与173成功基线一致，固件lastcp显示校验通过。
 镜像SHA256 695f8e5d494b3d1a9e2fd36944b15ca7cb997beab40bf6194aef6d3ea36debf4。
-00:07:33对REDACTED_DEVICE_ID执行fastboot boot，发送与启动均OKAY。
+00:07:33对[REDACTED_DEVICE_ID]执行fastboot boot，发送与启动均OKAY。
 请求值应为95；149在inittodr之后、IOFindBSDRoot之前。待新照片，未宣称命中或挂载成功。
 
 ## 2026-12-01 00:09 — 149真机命中，卡点移到根设备查找
@@ -5578,7 +5578,7 @@ main保持ac6e67e5；本地原工作树差异完整保留。
 payload9ec3b9dd/run46464353402成功，成品启动参数、内核哈希、379–400边界、旧启动修复、
 双launcher和lastcp显示均通过。镜像SHA256
 f8fa569c0ed63d0099cb6506a39052de7315dd1c3bc2215ce06f770cc03b6f93。
-00:46:13对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY。
+00:46:13对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY。
 383处于服务等待if/else之后、matching->release之前，尚待新照片。
 
 ## 2026-12-01 00:53 — 383未见返回，细分根服务等待
@@ -5607,7 +5607,7 @@ payload e893f91b/run46469054801成功，成品回读checkpoint=405 rd=md0，
 新内核ea9085a99e2f53c71a039bff8a8ec79d96b20efe671590d0a951bba97782cc37、
 379–419边界、双launcher、测试initrd与lastcp显示均通过。
 镜像SHA256 f164ebd97b9b595061310c7952ffe3de3696c8953d5ce915be6fef444efde807。
-01:10:04对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY。
+01:10:04对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY。
 请求195；405在waitForMatchingServiceWithToken取得gNotificationLock之后、copyExistingServices之前。
 尚待新照片，不能宣称405或服务等待返回已通过。
 
@@ -5699,12 +5699,12 @@ aa02fc3996d90745729e79d079110c03202413e4b4e772d8fdb4a367a0334f46。
 压缩SHA256 e4ec2b43f1dfd5394f3b7bf2cc46d61f72a3dba3b46f6dfac6ff9dcb551bb507。
 最终payloadc745b4d32597474f98471ef41dd096056a29c037/run46491194379成功；镜像SHA256
 d1df6c67dd3251969467fa94c25898e639bcc831ac2e10c76ed0b84fcca86e2c，checkpoint412 rd=md0。
-尚未启动，ADB/fastboot仍无REDACTED_DEVICE_ID；睡眠唤醒未验证。恢复连接后先新IRQ19/412读回，再413。
+尚未启动，ADB/fastboot仍无[REDACTED_DEVICE_ID]；睡眠唤醒未验证。恢复连接后先新IRQ19/412读回，再413。
 FDT为兼容副本，原始334305捕获文件不在工作区，此来源限制已记录；不能把源码/成品校验当硬件成功。
 
 ## 2026-12-01 03:21 — 真机连接持续缺失，完整目标标记受阻
 
-当前ADB/fastboot仍未识别REDACTED_DEVICE_ID，无新照片；同一阻塞已跨至少三轮目标任务。
+当前ADB/fastboot仍未识别[REDACTED_DEVICE_ID]，无新照片；同一阻塞已跨至少三轮目标任务。
 候选c745b4d3镜像重新核对SHA256与成品记录一致，未启动；相关本地观察进程已终止，无活跃任务可等待。
 本轮完成阻塞审计并调用update_goal(blocked)，未缩小目标或宣称完成。需用户恢复USB设备后继续真实运行验证。
 恢复后从新的阻塞审计开始；优先INTID19/412读回，再测试413。
@@ -5817,8 +5817,8 @@ rw0–16 = 512,737552779,739472767,100000000,1,5,2147483648,18,0,1,0,0,128,0,1,1
 模型run46876372514成功，实际日志PASS。成品41探针/17字段、INTID19、初始化链及只读helper检查通过。
 内核SHA256 e1874375f68f1e24ef9c272ca60627196ef3198e16b7e9791afac790d87938f2。
 payload4aea51b6bf55a723ef6b8f73ac9880e9633c8caf，run46877377616，full job成功且外部成品校验通过。
-镜像[LOCAL_PATH]，SHA256 c5893fa7a04458aac810196fe5ad4680165330bc941016f71e9a55aa3c48a85c。
-2026-12-02T20:09:19+08:00对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY。未刷写，当前等待新照片；不要重复启动。
+镜像[LOCAL_PATH] c5893fa7a04458aac810196fe5ad4680165330bc941016f71e9a55aa3c48a85c。
+2026-12-02T20:09:19+08:00对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY。未刷写，当前等待新照片；不要重复启动。
 字段与194430旧照片不同：rw6 CurrentEL,7 MAIR,8 SCTLR,9 ICC_CTLR,10/11/12 GICD/RD/SGI映射描述符,13 IIDR,14优先级,15 enable,16 pending。
 旧照片194430已入档：亲和性与pending均frame0、enable0、priority128。新诊断不更改原初始化/IRQ配置；页表helper仅栈写、snapshot仅输出/栈写均已成品反汇编核验。
 主状态work/gic-mapping-audit/state.json；说明outputs/GIC-194430结果与映射诊断.md。
@@ -5842,8 +5842,8 @@ ICC_CTLR=0x440，PRIbits4→5位优先级；GICR_IIDR=0x1143b。priority仍128�
 成品41探针/17字段、INTID19、CPU初始化链、分发器先于SRE/GICR配置、只读快照和413绕过均核验通过。
 内核SHA256 0a1361bb3b4aa798633a95b8816f61c10b918116b15bb33922ce3c1b188653f9。
 payload7c3f9d2e58a124e74e72dd64cf17277d2d114bf0，run46881595986，full job与外部成品校验通过。
-镜像[LOCAL_PATH]，SHA256 4107be7bdc042edc18266f9815d7c601ac28eb99a2b727eb431c1b85f58a6279。
-2026-12-02T20:37:19+08:00对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY。未刷写，等待新照片，不重复启动。
+镜像[LOCAL_PATH] 4107be7bdc042edc18266f9815d7c601ac28eb99a2b727eb431c1b85f58a6279。
+2026-12-02T20:37:19+08:00对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY。未刷写，等待新照片，不重复启动。
 字段rw6/7早期GICD前后，8/9 enable初始化前后，10/11 priority初始化前后，12/13 late enable/priority，14 latepending，15 GICRCTL，16 GICDCTL。
 顺序调整的硬件效果尚未验证；不能当作413睡眠返回。上一照片201243已确认Device-nGnRnE映射、EL1、priority128、enable0、pending19。
 主状态work/gic-enable-order/state.json，说明outputs/GIC-201243结果与初始化顺序候选.md。
@@ -5867,8 +5867,8 @@ GICD早期0→0x12；PPI enable0→0x80003且后期保持；priority128→160且
 当前payload9004247f4265f825ce5a2274c42200c81475cbf7，run46888403962，只改launcher checkpoint412→413（提交父和单文件差异已核对）。
 内核仍[prior revision]，SHA2560a1361bb3b4aa798633a95b8816f61c10b918116b15bb33922ce3c1b188653f9。不新增GIC配置改动；413绕过412专用观察和snapshot。
 完整构建、外部成品校验与实际镜像launcher/内核/ADT/初始化顺序核验通过。
-镜像[LOCAL_PATH]，SHA25698ac4555205c8d7e6fa76b76c81eac9919443ca9457047a06988bae0547b7d85。
-2026-12-02T21:15:12+08:00对REDACTED_DEVICE_ID临时fastboot boot，发送/启动OKAY，未刷写。
+镜像[LOCAL_PATH]
+2026-12-02T21:15:12+08:00对[REDACTED_DEVICE_ID]临时fastboot boot，发送/启动OKAY，未刷写。
 当前等待ret/reason/last cp413照片；CP req19D只表示请求，不等于命中。413不输出412专属rw0–rw16，无需强求这些行。
 sleep返回、根卷和正式用户态仍未验证；尚不能报告完整定时器链通过。
 主状态work/gic-enable-order/state.json，完整412历史work/gic-enable-order/probe412-observed-state.json。
@@ -5892,8 +5892,8 @@ sleep返回、根卷和正式用户态仍未验证；尚不能报告完整定时
 内核仍[prior revision]，SHA2560a1361bb3b4aa798633a95b8816f61c10b918116b15bb33922ce3c1b188653f9，不新增内核/GIC配置改动。
 151成品调用边界已核对：_IOFindBSDRoot之后、_vfs_mountroot之前；保留全部41根查找/等待探针。
 完整构建、外部成品校验及实际镜像内核/launcher/ADT/初始化链与顺序通过；本镜像GIC驱动已在启动前与前两轮逐字节核对一致。
-镜像[LOCAL_PATH]，SHA2561eaaf68656fa0ab99935c2c81a97cdd3c54050785b51f34b4e1a535f235277da。
-2026-12-02T21:30:04+08:00对REDACTED_DEVICE_ID临时fastboot boot，发送/启动OKAY，未刷写分区。
+镜像[LOCAL_PATH]
+2026-12-02T21:30:04+08:00对[REDACTED_DEVICE_ID]临时fastboot boot，发送/启动OKAY，未刷写分区。
 当前等待ret/reason/lastcp151；CP req97只表示请求。151命中也只是挂载之前，不能据此报告根卷已挂载。
 root_mount/formal_ios_userspace仍false；rd=md0为既有mockfs测试路径，完整目标未缩小。
 主状态work/gic-enable-order/state.json；413历史probe413-observed-state.json及输出睡眠返回-413-211629-真机结果.json。
@@ -5902,7 +5902,7 @@ root_mount/formal_ios_userspace仍false；rd=md0为既有mockfs测试路径，�
 ## 根输入候选已完成构建和成品验证（2026-12-02，尚未启动）
 
 独立分支codex/meizu15-root-input-handoff，最终提交[prior revision]，run46902237313 completed success；full job和实际日志均验证成功。
-候选镜像[LOCAL_PATH]，SHA25643c8d695603b51dae5a39a0c25b831acd520d25a1d24d77a3ffaf29a046ef40a。内核仍9f4c3f1d，SHA2560a1361bb3b4aa798633a95b8816f61c10b918116b15bb33922ce3c1b188653f9。
+候选镜像[LOCAL_PATH]
 实际launcher反汇编绑定ReadWholeFile的输出缓冲/大小到Request偏移40/48，在Loader->Boot前写入；DeviceTree和Kext字段仍0。
 实际launchd35040字节，SHA2561074281f9d45a8dea9c806b98b92dda8af7c1bb9686d3af0b73420eee8466c86；配套ADT14048字节，SHA25695db9f72a3d97b2db8f6044537a5c60ddc39158674e92122f54c59026f95af09；只新增RAMDisk零16字节槽，其他属性逐值保留。
 实际ArmGicDxe与已拍照版本逐字节一致，SHA256852203e96d35e81cdfc4de596994ced749033296e25b647365c6775f633b92f1。
@@ -5917,10 +5917,10 @@ root_mount/formal_ios_userspace仍false；rd=md0为既有mockfs测试路径，�
 
 旧151 payload59d8b0f0未取得照片，后来ADB回Android；没有把它判为151命中或失败。旧状态保留，不再要求它作为新候选测试的前置条件。
 新独立分支codex/meizu15-root-input-handoff，payload86c2903367de1f81bfe4bb3a8e68c585b9baf793，run46902237313 completed success。完整构建、外部源ADT逐字节比较、实际成品和编译交接ABI校验通过。
-镜像[LOCAL_PATH]，SHA25643c8d695603b51dae5a39a0c25b831acd520d25a1d24d77a3ffaf29a046ef40a。
+镜像[LOCAL_PATH]
 内核仍9f4c3f1d，SHA2560a1361bb3b4aa798633a95b8816f61c10b918116b15bb33922ce3c1b188653f9；GIC驱动与已拍照版本逐字节一致。修改仅根程序交接和配套ADT/CI验证。
 实际launchd.macho35040字节，作为Request.Ramdisk/Size传递，ADT增加RAMDisk零槽供现有loader填实际地址/长度。此程序是mockfs启动验证程序，非正式iOS用户态。
-2026-12-02T22:34:11+08:00 fastboot boot对REDACTED_DEVICE_ID发送/启动OKAY，仅临时启动，无刷写/格式化/分区数据写入。
+2026-12-02T22:34:11+08:00 fastboot boot对[REDACTED_DEVICE_ID]发送/启动OKAY，仅临时启动，无刷写/格式化/分区数据写入。
 当前等待本次全屏照片：ret/reason/lastcp151（req97本身不是命中），或准确错误文字。151是根设备选择之后、vfs_mountroot之前；即使命中也不表示根卷已挂载。
 root_mount/formal_ios_userspace仍false，最后已证硬件仍211629照片413睡眠调用返回。主状态work/root-input-handoff/state.json。
 新照片请对应22:34:11之后。当前测试已不同于旧21:30的151；不要用旧413照片判本次结果，也不要重复启动相同镜像。
@@ -5942,9 +5942,9 @@ root_mount/formal_ios_userspace仍false，最后已证硬件仍211629照片413�
 当前源码[prior revision]，kernel run46906955658编译上传成功（Release失败）。模型run46907328601实际日志PASS已核对；首次模型bcopy命名冲突已修复且不改内核源码。
 新内核SHA256ca068556b5a34fb9a2771abc9f90b9052546cb8a296d5d049279cbc3b920fd43，41根查找/等待探针、151边界、INTID19、CPU初始化链/GIC顺序保持；397新17字段、rawDT调用及非397绕过整段观察分支已反汇编验证。
 最终payload90dec24d7925af4e8d4c2411117d693c131ccef4，run46908388113 completed success，full+外部验证通过。
-镜像[LOCAL_PATH]，SHA256cbf94faeb4b6611188af609b405f71d1d681e00d25e2da5804c45d969e3c14f8。
+镜像[LOCAL_PATH]
 成品loader请求根程序指针/大小、配套ADT/launchd字节和GIC固件身份核验通过。
-2026-12-02T23:02:03+08:00仅对REDACTED_DEVICE_ID临时fastboot boot，发送/启动均OKAY，未刷写/格式化/写分区。
+2026-12-02T23:02:03+08:00仅对[REDACTED_DEVICE_ID]临时fastboot boot，发送/启动均OKAY，未刷写/格式化/写分区。
 当前等待ret/reason/lastcp397(18D)及rw0–rw16照片，不重复启动。
 
 | 字段 | 含义 |
@@ -5986,7 +5986,7 @@ rw0–16=4294967295,0,1,0,0,0,0,0,0,1,1,16,3510079488,36864,0,3171437,4294967295
 ## 设备树导入151照片234247：仅请求，无返回横幅（2026-12-02）
 
 5b813533/46eff232已23:41:58临时fastboot boot，发送/启动OKAY。照片[local photo]显示CP req97及loader handoff，没有ret/reason/lastcp；不能判151或420/421命中，也不能断定挂在哪个函数。
-之后ADBREDACTED_DEVICE_ID已回Android，离开测试启动的原因/时刻未知。照片和原镜像保持，未将无返回描述为导入成功。
+之后ADB[REDACTED_DEVICE_ID]已回Android，离开测试启动的原因/时刻未知。照片和原镜像保持，未将无返回描述为导入成功。
 下一步使用同一已验证内核，仅请求420（原生IODeviceTreeAlloc调用前），先确认导入前边界。无需先修改原生实现或直接注册md0。
 原397已证rawRAMDisk存在、gIODTPlane0、md0=-1；原生导入恢复的硬件效果仍未知。
 完整结果work/iodt-init/probe151-observed-state.json，现场记录outputs/设备树导入151-234247-现场记录.json。
@@ -5997,8 +5997,8 @@ rw0–16=4294967295,0,1,0,0,0,0,0,0,1,1,16,3510079488,36864,0,3171437,4294967295
 上一照片234247对应5b813533请求151，只有CP req97、无ret/reason/lastcp；后ADB回Android，未判定151或导入阶段命中。
 新payload314a49ca4d16c578a2baa5952d15eb33b2a4f0bd，run46919038997，full job和实际成品检查通过。请求420，十六进制1A4；只有实际ret/reason/lastcp才证明命中。
 内核仍[prior revision]，SHA2568640bf2f92ed34a8db40626805ac15cd6d47f599b3e3b577a4707fbb7a2c6803；原生导入调用在OSlibkernInit之后、ml_set_max_cpus之前。420/421位于IODeviceTreeAlloc调用前后。
-镜像[LOCAL_PATH]，SHA256c713e15de275c58382351b54119afb4da557b67119ef16e8eed0bef692e1c81e；实际根程序/配套ADT/launcher ABI/GIC身份核验通过。
-2026-12-02T23:58:07+08:00对REDACTED_DEVICE_ID仅fastboot boot，发送/启动OKAY，无刷写、格式化或分区写入。
+镜像[LOCAL_PATH] ABI/GIC身份核验通过。
+2026-12-02T23:58:07+08:00对[REDACTED_DEVICE_ID]仅fastboot boot，发送/启动OKAY，无刷写、格式化或分区写入。
 当前等待本轮整屏顶部返回横幅/错误文字。原397字段仍保留，但本请求不会输出rw0–rw16，不必强求这些行。
 root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；不将候选构建或CP req当作成功。
 主状态work/iodt-init/state.json；照片历史probe151-observed-state.json，原397硬件结果work/mdev-readback/probe397-observed-state.json。
@@ -6018,8 +6018,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 更早234247对应5b813533请求151，只有CP req97、无ret/reason/lastcp；没有把该请求当作命中。
 新payloadf6a9b675cce7c5a8da62d0718f5b95dce640b9c3，run46930264022，full job和实际成品检查通过。请求421，十六进制1A5；只有实际ret/reason/lastcp才证明命中。
 内核仍[prior revision]，SHA2568640bf2f92ed34a8db40626805ac15cd6d47f599b3e3b577a4707fbb7a2c6803；原生导入调用在OSlibkernInit之后、ml_set_max_cpus之前。420/421位于IODeviceTreeAlloc调用前后。
-镜像[LOCAL_PATH]，SHA256b9d2ef6248aed0c2ee0166fbeeb21ed30b689abbc941ec9309489d0476be8595；实际根程序/配套ADT/launcher ABI/GIC身份核验通过。
-2026-12-03T01:11:25+08:00对REDACTED_DEVICE_ID仅fastboot boot，发送/启动OKAY，无刷写、格式化或分区写入。
+镜像[LOCAL_PATH] ABI/GIC身份核验通过。
+2026-12-03T01:11:25+08:00对[REDACTED_DEVICE_ID]仅fastboot boot，发送/启动OKAY，无刷写、格式化或分区写入。
 当前等待本轮整屏顶部返回横幅/错误文字。原397字段仍保留，但本请求不会输出rw0–rw16，不必强求这些行。
 root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；不将候选构建或CP req当作成功。
 主状态work/iodt-init/state.json；照片历史probe151-observed-state.json，原397硬件结果work/mdev-readback/probe397-observed-state.json。
@@ -6030,8 +6030,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 源码[prior revision]，内核run46934176428编译/上传成功，Release发布失败；实际内核SHA2566f13284ff966de46d3ae66b2a0d5276a8d99143ba338efaca0ef27e8e278420c。
 阶段422–439均已成品核验，426/427包围根MakeReferenceTable，427位于子节点遍历之前。移除新增标记/声明后原生源码逐字一致；GIC和根选择逻辑保持。
 最终payloadbff19348a44b63d31e4382a72d43edcb3cc290f2，run47113132615，完整镜像任务和外部校验通过。其他CI任务未结束时不提前记整体成功。
-镜像[LOCAL_PATH]，SHA2568946768aabe0855fd1c4d0279820c3d2998a599116af3dafc209f9f6242d14cb。根程序、配套ADT、启动器ABI及GIC驱动身份验证通过。
-2026-12-03T21:18:56+08:00对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
+镜像[LOCAL_PATH]
+2026-12-03T21:18:56+08:00对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
 等待本次ret/reason/lastcp427（请求1AB）或错误文字。请求本身不算命中，本请求不会输出397专属rw0–rw16。
 原420照片235945实际命中；421照片011426仅req1A5无返回，不能认定421已经执行。具体原生内部停点未证，427是新定位测试。
 上轮工具中断后复核原进程句柄失效，但磁盘内核已验证，因此没有重复内核构建。
@@ -6051,8 +6051,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 源码[prior revision]，内核run46934176428编译/上传成功，Release发布失败；实际内核SHA2566f13284ff966de46d3ae66b2a0d5276a8d99143ba338efaca0ef27e8e278420c。
 阶段422–439均已成品核验，426/427包围根MakeReferenceTable，427位于子节点遍历之前。移除新增标记/声明后原生源码逐字一致；GIC和根选择逻辑保持。
 最终payload03d953f10cf1699a701b66f6c51039c2806f1001，run47118448303，完整镜像任务和外部校验通过。其他CI任务未结束时不提前记整体成功。
-镜像[LOCAL_PATH]，SHA256123635cfda4631cdb7e1b032b76cc3875de59bbfa9d9b30a2b90e49096239a58。根程序、配套ADT、启动器ABI及GIC驱动身份验证通过。
-2026-12-03T21:54:32+08:00对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
+镜像[LOCAL_PATH]
+2026-12-03T21:54:32+08:00对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
 等待本次ret/reason/lastcp433（请求1B1）或错误文字。请求本身不算命中，本请求不会输出397专属rw0–rw16。
 照片[local photo]已确认前轮427实际命中。当前433只改启动器请求427→433，内核哈希保持不变。
 原420照片235945实际命中；421照片011426仅req1A5无返回，不能认定421已经执行。具体原生内部停点未证，427是新定位测试。
@@ -6073,8 +6073,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 源码[prior revision]，内核run46934176428编译/上传成功，Release发布失败；实际内核SHA2566f13284ff966de46d3ae66b2a0d5276a8d99143ba338efaca0ef27e8e278420c。
 阶段422–439均已成品核验，426/427包围根MakeReferenceTable，427位于子节点遍历之前。移除新增标记/声明后原生源码逐字一致；GIC和根选择逻辑保持。
 最终payload6aabc38e9886033cb40844e590fab543fdbdb9f7，run47121965846，完整镜像任务和外部校验通过。其他CI任务未结束时不提前记整体成功。
-镜像[LOCAL_PATH]，SHA256f46f5b848de77d67978d995d9217db54cd88f1f7cccfb350f75b98186835eadb。根程序、配套ADT、启动器ABI及GIC驱动身份验证通过。
-2026-12-03T22:19:15+08:00对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
+镜像[LOCAL_PATH]
+2026-12-03T22:19:15+08:00对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
 等待本次ret/reason/lastcp439（请求1B7）或错误文字。请求本身不算命中，本请求不会输出397专属rw0–rw16。
 照片[local photo]和[local photo]已分别确认427、433实际命中。本轮439只改启动器请求433→439，内核哈希保持不变。
 原420照片235945实际命中；421照片011426仅req1A5无返回，不能认定421已经执行。具体原生内部停点未证，427是新定位测试。
@@ -6095,8 +6095,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 源码[prior revision]，内核run46934176428编译/上传成功，Release发布失败；实际内核SHA2566f13284ff966de46d3ae66b2a0d5276a8d99143ba338efaca0ef27e8e278420c。
 阶段422–439均已成品核验，426/427包围根MakeReferenceTable，427位于子节点遍历之前。移除新增标记/声明后原生源码逐字一致；GIC和根选择逻辑保持。
 最终payload6196fc24ab6de87ca2d04320e77498782012fe33，run47127495281，完整镜像任务和外部校验通过。其他CI任务未结束时不提前记整体成功。
-镜像[LOCAL_PATH]，SHA256a1a804384a19ef822bb8dda46e66f4335c9397dfecdf2da3c18f08ae73164116。根程序、配套ADT、启动器ABI及GIC驱动身份验证通过。
-2026-12-03T22:45:32+08:00对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
+镜像[LOCAL_PATH]
+2026-12-03T22:45:32+08:00对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
 等待本次ret/reason/lastcp436（请求1B4）或错误文字。请求本身不算命中，本请求不会输出397专属rw0–rw16。
 照片[local photo]和[local photo]已分别确认427、433实际命中。439照片222159没有返回横幅；本轮仅将请求改为436定位，内核哈希保持不变。
 原420照片235945实际命中；421照片011426仅req1A5无返回，不能认定421已经执行。具体原生内部停点未证，427是新定位测试。
@@ -6118,8 +6118,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 源码[prior revision]，内核run46934176428编译/上传成功，Release发布失败；实际内核SHA2566f13284ff966de46d3ae66b2a0d5276a8d99143ba338efaca0ef27e8e278420c。
 阶段422–439均已成品核验，426/427包围根MakeReferenceTable，427位于子节点遍历之前。移除新增标记/声明后原生源码逐字一致；GIC和根选择逻辑保持。
 最终payload90b109829cb495bb44412c0879b695a3692be45b，run47133554783，完整镜像任务和外部校验通过。其他CI任务未结束时不提前记整体成功。
-镜像[LOCAL_PATH]，SHA256385b99dd2357adbbc963011cbe64ff3f474d49538d246e8c774545dd8a1e8e22。根程序、配套ADT、启动器ABI及GIC驱动身份验证通过。
-2026-12-03T23:08:41+08:00对REDACTED_DEVICE_ID执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
+镜像[LOCAL_PATH]
+2026-12-03T23:08:41+08:00对[REDACTED_DEVICE_ID]执行fastboot boot，发送/启动均OKAY；仅临时启动，未刷写、格式化或写分区。
 等待本次ret/reason/lastcp437（请求1B5）或错误文字。请求本身不算命中，本请求不会输出397专属rw0–rw16。
 照片213122、215816和225842已分别确认427、433、436实际命中。439照片222159没有返回横幅；本轮仅将请求改为437定位，内核哈希保持不变。437在首次迭代主动返回，不能证明全部中断映射通过。
 原420照片235945实际命中；421照片011426仅req1A5无返回，不能认定421已经执行。具体原生内部停点未证，427是新定位测试。
@@ -6143,8 +6143,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 模型首次失败只是测试替身C/C++链接声明冲突；修正提交[prior revision]，任务47146132140成功，实际日志已确认PASS及ASan/UBSan运行。模型修正不改变内核源码。
 快照被编译器内联；本地校验已绑定真实机器码，确认17字段、请求槽位、非440分支绕过、397/412/440位图输出条件。原生422–439、根输入和GIC既有修正保留。
 打包提交[prior revision]，任务47147458017。仅改变已校验内核和请求437→440。
-镜像[LOCAL_PATH]，SHA256af08c6040893caa5f043bf4a21f5ee4dda403687a281077baf1fea336010cbb7；完整镜像任务及外部检查通过。启动器根输入ABI和已拍照GIC驱动逐字节一致。
-2026-12-04T00:17:00+08:00对REDACTED_DEVICE_ID执行一次fastboot boot；发送/启动均OKAY，仅临时启动。
+镜像[LOCAL_PATH]
+2026-12-04T00:17:00+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot；发送/启动均OKAY，仅临时启动。
 等待本次整屏ret/reason/lastcp440及rw0–rw16。请求1B8不代表命中，构建和模型成功不代表硬件成功；不重复发送启动。
 440在发现实际中断属性后、原生映射前读取节点及父节点输入；静态发现的父节点循环风险尚未获得硬件证实，不直接修改或删除CPU中断描述。
 根设备注册、根卷挂载和正式iOS用户态仍未验证。字段说明见outputs/检查点440-中断节点输入说明.md。
@@ -6163,8 +6163,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 440照片实际命中，cpu0 → cpus，中断属性[0,0,4]共12字节；无interrupt-parent，父节点无控制器/映射表/单元数。440停在调用前，输入与原生循环无法推进的条件一致。
 修正仅两处：首个父节点为空时返回0；父节点无控制器和映射表时退出，返回映射失败。原生调用方现有代码会报告error mapping interrupt且不发布本次失败映射的属性。未删除CPU中断描述、未伪造控制器、未将失败转换为成功；CPU中断路由仍未实现/验证。
 内核源码[prior revision]，任务47151365737；模型任务47151366964成功，真实日志确认旧函数在照片输入下重复父节点，修正后失败返回，合法直接/桥接/掩码映射保持，ASan/UBSan通过。
-内核SHA25623ca3c3f5370da1cfbce721f56feed2709db087089fb13b16d50029a6632f5cf；payload1ceb5f0abb3fe87627b517904ed683ae449007ae，任务47152894431。镜像[LOCAL_PATH]，SHA2564d4e628e49cf815787d70f37abe49c7109592dc091cf897018fc70673c5360f1。
-2026-12-04T00:47:20+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送和启动均OKAY；完整镜像、启动器ABI及GIC固件身份校验通过。
+内核SHA25623ca3c3f5370da1cfbce721f56feed2709db087089fb13b16d50029a6632f5cf；payload1ceb5f0abb3fe87627b517904ed683ae449007ae，任务47152894431。镜像[LOCAL_PATH]
+2026-12-04T00:47:20+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送和启动均OKAY；完整镜像、启动器ABI及GIC固件身份校验通过。
 等待本次ret/reason/lastcp421；请求1A5不能算命中。本次421不输出440的rw字段；421在导入返回之后、返回值非空检查之前。
 保留440快照及原生422–439诊断、根输入、既有GIC修正。下一硬件点421位于原生导入调用之后。根卷和正式iOS用户态仍未验证。
 
@@ -6182,8 +6182,8 @@ root_mount/formal_ios_userspace仍false，原生导入硬件效果未验证；�
 [local photo]已确认ret1 reason2 lastcp421；原生IODeviceTreeAlloc调用返回，但421在返回值非空检查之前。CPU中断路由仍未完成。
 同内核[prior revision]，SHA25623ca3c3f5370da1cfbce721f56feed2709db087089fb13b16d50029a6632f5cf；仅修改启动器checkpoint421→397，提交[prior revision]，任务47157339643。已确认提交只改变启动器一行，远程内核Git blob与已测成品一致。未重新编译内核。
 397观察原生md0查找两次结果、/chosen和/chosen/memory-map路径、RAMDisk属性及原始树对应范围；输出17项十进制字段。didRam1不能单独证明注册成功。字段说明见outputs/导入后397-根设备字段说明.md。
-镜像[LOCAL_PATH]，SHA2561e238184a4139620243a3474a78ed408fb96a4353bad2753492d684ac10197e6。完整镜像任务及外部校验通过，启动器根输入ABI和已拍照GIC固件逐字节身份检查通过。
-2026-12-04T01:33:16+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送和启动均OKAY；未刷写分区。等待本次ret/reason/lastcp397及rw0–rw16；请求18D不是命中。
+镜像[LOCAL_PATH]
+2026-12-04T01:33:16+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送和启动均OKAY；未刷写分区。等待本次ret/reason/lastcp397及rw0–rw16；请求18D不是命中。
 根设备注册、根卷挂载及正式iOS用户态仍待实测。旧397缺平面和md0结论属于旧候选，不能代替本轮结果。
 
 
@@ -6201,8 +6201,8 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 [local photo]已确认ret1 reason2 lastcp397；两次md0查找均16777216，chosen/memory-map路径存在，RAMDisk属性16字节，注册表与rawDT范围均0xd1379000、36864字节。原生导入可访问且md0已注册，但根设备选择返回和根卷尚未验证。
 同内核[prior revision]，SHA25623ca3c3f5370da1cfbce721f56feed2709db087089fb13b16d50029a6632f5cf；仅修改启动器checkpoint397→151，提交[prior revision]，任务47167603063。已确认提交只改变启动器一行，远程内核Git blob与已测成品一致。未重新编译内核。
 成品中151位于IOFindBSDRoot调用后、vfs_mountroot之前；下一次若151实际命中，证明根选择路径返回至根挂载前，不证明根卷挂载或用户态成功。此请求无397专属rw输出。CPU中断路由仍未完成。
-镜像[LOCAL_PATH]，SHA256460e1626be7b405c6451c99f45766bf6d11309a85821233d787adffb919ba58e。完整镜像任务及外部校验通过，启动器根输入ABI和已拍照GIC固件身份检查通过。
-2026-12-04T01:58:46+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送和启动均OKAY；未刷写分区。等待用户方便时回传本次ret/reason/lastcp151或错误，req97只是请求。
+镜像[LOCAL_PATH]
+2026-12-04T01:58:46+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送和启动均OKAY；未刷写分区。等待用户方便时回传本次ret/reason/lastcp151或错误，req97只是请求。
 用户已明确需要操作和拍照时间；等待回传按正常人工操作节奏，不重复催促，也不因短时间未回复自动标记受阻。保留完整目标和当前候选，不盲目重复启动。
 
 
@@ -6219,8 +6219,8 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 151照片[local photo]确认ret1 reason2 lastcp151；根设备选择已返回，md0注册已证，但vfs_mountroot尚未在该照片请求中执行。
 当前441把原来的条件表达式拆为一次原调用及原返回码判断，只有请求441读取err并清零/输出17字段。rw0为返回码低32位，0表示挂载调用成功；rw1–16为保留零值。441发生在后续安全检查、devfs和HakiOS板级钩子之前，不进入未经本机验证的其他平台硬件初始化。
 源码[prior revision]，内核任务47335716356；模型任务47335716591成功，日志确认单次调用、返回值和成功失败分支保持，只有441快照，397/412/440/441十七字段序列化，以及原中断修正和快照模型均通过ASan/UBSan。
-内核SHA2566d6edfe67c23db3307bd41a1bb7356694f1b2aff110d7017c109d69b94ec35f3；payload894aeda9bfd156daeefdd70a3bd44139cebc9ec4，任务47337034101。镜像[LOCAL_PATH]，SHA25691c09d5536c53e719580c0509bed1dddfd841063078ee29538be3c6b41c5519e，成品及启动器ABI/GIC固件身份校验通过。
-2026-12-04T20:52:08+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动均OKAY；未刷写分区。等待方便时回传本次整屏ret/reason/lastcp441及rw0；req1B9只是请求。
+内核SHA2566d6edfe67c23db3307bd41a1bb7356694f1b2aff110d7017c109d69b94ec35f3；payload894aeda9bfd156daeefdd70a3bd44139cebc9ec4，任务47337034101。镜像[LOCAL_PATH]
+2026-12-04T20:52:08+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动均OKAY；未刷写分区。等待方便时回传本次整屏ret/reason/lastcp441及rw0；req1B9只是请求。
 根挂载返回值、正式iOS用户态、CPU中断路由均未完成实测。等待人工操作回传按用户节奏，不反复催促，不因短时间未回复自动标记受阻。
 
 
@@ -6237,8 +6237,8 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 441照片[local photo]确认ret1 reason2 lastcp441、rw0=0，当前md0测试根挂载函数返回成功；不是正式iOS根卷/用户态已通过。
 本候选只增加442（IOSecureBSDRoot返回）、443（根vnode完成设置并解锁）、444（devfs_kernel_mount返回）三个阶段。移除新增标记后，准备阶段源码逐字一致；最终成品还需核对实际调用顺序。444位于后续HakiOS板级钩子之前。
 源码[prior revision]，内核任务47349343588；原挂载返回、中断快照和无效拓扑处理模型任务47349343199成功。新增标记由源码等价检查及成品调用边界校验覆盖，未把旧模型当作新增阶段的硬件验证。
-内核SHA2561c652d5bdbc14796bec5d00ccfef4c7fbae3438122fbc005237dd3951c805122；payloadf64dfde2475862eef42af7f6d41cbabd4af82e48，任务47350518355。镜像[LOCAL_PATH]，SHA25661b0a8cba10c09e76943fb9459a95639b6ac1186ffc9f6b200e7286bf6872160，完整镜像、启动器ABI及GIC身份校验通过。
-2026-12-04T22:15:40+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动均OKAY；未刷写分区。等待方便时回传整屏ret/reason/lastcp444或错误，req1BC仅为请求，本次不输出441专属rw行。
+内核SHA2561c652d5bdbc14796bec5d00ccfef4c7fbae3438122fbc005237dd3951c805122；payloadf64dfde2475862eef42af7f6d41cbabd4af82e48，任务47350518355。镜像[LOCAL_PATH]
+2026-12-04T22:15:40+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动均OKAY；未刷写分区。等待方便时回传整屏ret/reason/lastcp444或错误，req1BC仅为请求，本次不输出441专属rw行。
 444若命中，只证明devfs_kernel_mount调用已返回；其void返回不单独证明/dev挂载成功，后续需查询验证。正式用户态及CPU中断路由仍未验证。等待人工回传按用户节奏，不反复催促或短时未回复自动标记受阻。
 独立正式目标支线剩24项。新增IOMMU审计利用LC_FUNCTION_STARTS精确边界，避免把内部无名函数误并为导出入口；发现描述符回调和组合返回重试协议，未凭无SMC就仿写或补常量。证据work/target-private-pcrel/iommu-contract-evidence.json。
 
@@ -6259,8 +6259,8 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 本内核增加445入口、446建立bdevvp前、447成功后、448挂载对象分配前、449分配后、450文件系统回调返回后、451 IO属性初始化后、452 VFS_START后、453丢弃根设备iocount前。请求450会停在首个符合条件文件系统回调之后，不能代表全部挂载结束。
 只有请求450读取元数据：rw0回调返回码低32位；rw1文件系统名首8字节小端；rw2 vfc_vfsflags；rw3有无vfc_mountroot回调；rw4 mp；rw5 rootvp；rw6 rootdev低32位；rw7 ctx；rw8–16保留零。字段按十进制显示。
 源码[prior revision]，内核任务47354856557；模型任务47354856780成功，实际生成快照的长度边界、错误码/元数据保持、非450绕过、序列化和既有诊断均通过ASan/UBSan。原挂载源码移除新增标记/快照后逐字一致；成品核对445–453及回调结果保持。
-内核SHA256ba03188011b8282a27acea0041342205841049f6729ce3947de247059d2eeeba；payload60b035ca3ba8d896997a589b2c0062d7a1481a0b，任务47356878341。镜像[LOCAL_PATH]，SHA2563ba3b74c03b66901c5d0186f4a0a0a3ea3dadba68fb90bc4fca8033103fb63cf，完整镜像、启动器ABI及GIC身份校验通过。
-2026-12-04T22:50:59+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动均OKAY，未刷写分区。等待方便时回传整屏ret/reason/lastcp及rw；请求1C2不算命中。
+内核SHA256ba03188011b8282a27acea0041342205841049f6729ce3947de247059d2eeeba；payload60b035ca3ba8d896997a589b2c0062d7a1481a0b，任务47356878341。镜像[LOCAL_PATH]
+2026-12-04T22:50:59+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动均OKAY，未刷写分区。等待方便时回传整屏ret/reason/lastcp及rw；请求1C2不算命中。
 不改变原文件系统选择、回调、失败重试或根输入。正式iOS根卷及用户态仍未验证。devfs函数返回码被原调用方忽略，不能据到达444独立证明/dev挂载成功。用户反馈节奏保持，不反复催促或短时未回复自动标记受阻。
 
 
@@ -6277,7 +6277,7 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 照片[local photo]确认ret1 reason2 lastcp450，首个文件系统apfs回调返回22（EINVAL），flags276（0x114），mountroot回调存在，rootdev16777216。450主动停在失败清理/后续枚举前，不是整个根挂载失败。
 本次保留同一内核，仅请求450→451，让原错误清理与文件系统枚举继续。451位于回调error==0分支内，mount_list及vfs_init_io_attributes后、VFS_START之前。成品控制流检查确认移除回调成功分支后451不可达。到达451证明某文件系统回调成功，但不单独证明整个vfs_mountroot返回、文件系统具体名称或/dev初始化。
 内核[prior revision]，SHA256ba03188011b8282a27acea0041342205841049f6729ce3947de247059d2eeeba。仅启动器单行提交[prior revision]，完整镜像任务47360837734；内核未重编译，远程blob已核对一致。
-镜像[LOCAL_PATH]，SHA256b542226d49c1eec57193a37edcd5f53936d1f5ebad5e13519237a1f5b457a570。完整镜像及根输入ABI/GIC身份校验通过。2026-12-04T23:22:42+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动均OKAY；未刷写分区。
+镜像[LOCAL_PATH] boot，发送/启动均OKAY；未刷写分区。
 等待方便时回传整屏ret/reason/lastcp451或错误；请求1C3仅表示配置。本次非450不填充回调rw快照，不将常规返回v尾部数值当本次回调错误。
 上一441挂载返回0确证保留，但不是每次启动成功的保证。正式iOS根卷和用户态仍未验证；不跳过APFS、不伪造挂载返回值。等待用户操作拍照按其节奏，不反复催促或短时未回复自动标记受阻。
 
@@ -6295,7 +6295,7 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 [local photo]确认ret1 reason2 lastcp451；文件系统回调成功分支及IO属性初始化返回已证。成功文件系统名称、本次完整vfs_mountroot返回、VFS_START及后续根目录/devfs仍未验证。
 保持同内核[prior revision]，SHA256ba03188011b8282a27acea0041342205841049f6729ce3947de247059d2eeeba。仅请求451→444，单行启动器提交[prior revision]，任务47366314787。远程内核blob与已测451字节一致，未重新编译内核。
 本次444位于完整挂载返回、IOSecureBSDRoot、VFS_ROOT、根vnode发布及devfs_kernel_mount调用之后，在HakiOS板级钩子之前停止。先前ac8de2bb的444未命中属于另一内核候选，不可代替本轮结论。若444命中，仅证明devfs调用返回，其错误码被调用方忽略，还须独立核对/dev实际状态。
-镜像[LOCAL_PATH]，SHA256c8be7e1c3d8a988c6832ab1f2227e9ce2be0a27131d57171720251f857db80f2；完整镜像、根输入ABI、GIC身份及阶段成品检查通过。2026-12-04T23:44:27+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动均OKAY，未刷写分区。
+镜像[LOCAL_PATH] boot，发送/启动均OKAY，未刷写分区。
 等待方便时回传本次整屏ret/reason/lastcp444或实际错误，请求1BC不是命中；本次没有450专属rw快照。
 保留441历史返回0、450首个apfs回调EINVAL、451成功路径三组证据，不用跨次启动的结果代替本次实测。正式iOS根卷/用户态及硬件驱动尚未完成。等待拍照按用户节奏，不反复催促或短时未回复自动标记受阻。
 
@@ -6312,8 +6312,8 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 最新[local photo]来自0c93a9cb、5ce9d5a2，请求444未命中，ret1 reason0 lastcp453。已通过VFS_START及vfs_getattr；453在vnode_put(rootvp)之前，后续没有标记不能直接定位未返回调用。旧451成功及更早441返回0确证保留。
 新候选增加454根设备vnode_put后、455挂载标志查询后、456 MAC根节点查询后、457标签处理后、458标签节点引用释放后、459/460成功返回前。原生vnode_put中仅请求444且vp==rootvp时记录461锁前、462锁后、463 hold后、464内部计数处理后、465 drop/unlock后；内部466/467为上下文获取前后，468为快路径drop计数后、469/470为INACTIVE前后、471重新加锁后。早期其他根设备引用也可能触发这些内部标记，需结合整体轨迹判断。
 源码[prior revision]，内核任务47369985236；既有快照及挂载返回模型任务47369985257通过。新增诊断去除后原锁及引用调用逐字保持；vfs_flags仍仅调用一次并保留原判断。新增阶段依赖成品调用顺序验证，不能用旧模型成功当真机结果。
-内核SHA256213a98f0b3d3d09503506777552d04fd14c166e5f82383ee107aac28c4424f73；payloadc54e8dcb8dc99d6e777da995e4938a6b32794397，任务47373928765。镜像[LOCAL_PATH]，SHA25606799c14c1b8c6fb8eb2a142dce662adb9c9ff415171662d569de9d9ab760fb7，完整镜像、根输入ABI和GIC身份检查通过。
-2026-12-05T00:24:48+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动均OKAY；未刷写分区。等待方便时回传整屏ret/reason/lastcp444或内部最后点，req1BC只是请求。
+内核SHA256213a98f0b3d3d09503506777552d04fd14c166e5f82383ee107aac28c4424f73；payloadc54e8dcb8dc99d6e777da995e4938a6b32794397，任务47373928765。镜像[LOCAL_PATH]
+2026-12-05T00:24:48+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动均OKAY；未刷写分区。等待方便时回传整屏ret/reason/lastcp444或内部最后点，req1BC只是请求。
 保留所有原释放、锁、错误和重试逻辑，不伪造挂载成功。正式iOS根卷/用户态及后续驱动仍未通过。等待回传按用户节奏。
 
 
@@ -6332,9 +6332,9 @@ ADB在线transport_id9。旧照片缺失审计解除归零。
 
 最新002601照片对应4b0bd58b/c54e8dcb，ret1 reason0 lastcp459；444未命中。459位于无需MAC标签分支成功返回点前，不能代替直接观察本次挂载返回。原441只在请求441执行，本轮没有441标记不能用于判断挂载没返回。
 新增472为err=vfs_mountroot()后；473安全检查入口，474 SecureRootName符号创建后，475 IOPlatformExpert匹配字典创建后，476/477真实30秒服务等待前后，478字典释放后断言前，479平台服务断言后回调前，480安全回调后，481对象引用释放后，482仅NotPrivileged分支mdevremoveall后，483安全检查出口。保留断言、等待、回调、拒绝和引用逻辑；去掉新增标记后原生函数逐字一致。尚未证明当前缺少平台服务或确实停在其中。
-源码[prior revision]，任务47387321726。前次9a4ed8cd编译完成，但来源记录自动发现多个同名内核，未完成打包；5292dfee仅修正工作流，明确记录打包实际选择的$TMPDIR/kernel.macho。同脚本模型复用47386207385，两个提交实际补丁脚本字节已核对，不将模型当新增阶段真机通过。
-内核SHA2569701c663e1733f9dd47a1e4a0a714ed4f0127ca71d2d547a9ed4d63c59e252ef；payloadee78cdfc91892cc258ff7e09bfde68308777c739，任务47388488575。镜像[LOCAL_PATH]，SHA256ee60813cc493c6bfa5cb1f625e2d554464dc3a252312fd2187625dc9c26a693e。完整镜像、挂载/安全边界、根输入ABI及GIC身份通过静态校验；关键输入来源记录已绑定本次成品。
-2026-12-05T01:41:11+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动OKAY，未刷写分区。screen_result=pending；等待用户方便时回图，不重复启动。
+源码[prior revision]，任务47387321726。前次9a4ed8cd编译完成，但来源记录自动发现多个同名内核，未完成打包；5292dfee仅修正工作流，明确记录打包实际选择的[LOCAL_PATH]
+内核SHA2569701c663e1733f9dd47a1e4a0a714ed4f0127ca71d2d547a9ed4d63c59e252ef；payloadee78cdfc91892cc258ff7e09bfde68308777c739，任务47388488575。镜像[LOCAL_PATH]
+2026-12-05T01:41:11+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动OKAY，未刷写分区。screen_result=pending；等待用户方便时回图，不重复启动。
 当前仍是测试内存根盘，不是正式iOS根卷或用户态；完整目标未完成，无法预先给出剩余启动次数。
 
 
@@ -6411,7 +6411,7 @@ CPU拓扑还不能猜改：当前真实镜像ADT中八个CPU节点均为interrup
 恢复分支codex/meizu15-native-iokit-restore当前内核[prior revision]，任务47398363483。实际cpu_start模型覆盖generic、generic-monitor、other-platform、legacy-baseline四组，ASan/UBSan通过；修正通用PSCI副核PE_cpu_start错误被原cpu_start覆盖为成功的问题，保留主CPU和其他平台行为及线程/缓存准备。成品为恢复栈后尾调用PE_cpu_start，错误码直接返回；保留上层原始断言，未伪造启动成功。
 原生冷初始化统一拥有运行库、DT和根设备创建；匹配仍在machine_lockdown之后，Mini自动启动移除。下轮请求128，在PE_init_iokit返回后、machine_lockdown与匹配/副核启动之前停止；内部484–493用于提前未返回定位。此阶段不验证驱动匹配、CPU运行或正式用户态。关键输入前后来源与本次成品已绑定。
 内核SHA256 46b28620cbbaed07a0b05f0222228a8e3bf257b061e5dce11b53423225705418。payload [prior revision]，任务47475873042。
-镜像[LOCAL_PATH]，SHA256 dd6932b6ee374d62b55dbc1eed7d34075e2019711f13d36038c6e86643be1010；完整镜像、原生恢复边界、根输入ABI及GIC身份校验通过。2026-12-05T12:02:52+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动均OKAY，无分区写入。screen_result=pending，等待用户方便时回图，不重复启动。
+镜像[LOCAL_PATH] dd6932b6ee374d62b55dbc1eed7d34075e2019711f13d36038c6e86643be1010；完整镜像、原生恢复边界、根输入ABI及GIC身份校验通过。2026-12-05T12:02:52+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动均OKAY，无分区写入。screen_result=pending，等待用户方便时回图，不重复启动。
 内核任务整体Release发布步骤失败，源码模型、编译、打包、artifact与来源记录成功；不把整次CI标成绿色或以静态验证代替硬件。完整iOS目标保持进行中。
 
 
@@ -6431,7 +6431,7 @@ CPU拓扑还不能猜改：当前真实镜像ADT中八个CPU节点均为interrup
 源码[prior revision]，内核任务47477411339。新旧补丁升级和幂等检查通过；CI测试实际PE_slide函数和补丁片段，验证两处根/长度一致、boot args保持，复现旧单独解析器重定位缺口。新增来源记录arm_vm_init.c及pe_init.c。
 内核SHA256 d25b333b03d3b40dcf83b5a387fdc6b12c5e8e530cc7aade59b21e35c9efdb33；实际模型、原生恢复与副核错误码模型、编译、关键输入来源及成品核验通过。成品确认PE_slide调用一次、旧直接SecureDTInit移除，PE_slide更新的字段与InitIOKit读取字段相同。整体Release发布失败不代表成品构建失败；未把全CI写成成功。
 payload [prior revision]，任务47478087923，请求仍128；远端提交只替换内核，启动请求与根输入保持。
-完整镜像[LOCAL_PATH]，SHA256 2b7cb3ed36cb43691e45b946962a20f1999e1e4fe02ec449c6c2e330b0944520，原生重定位/初始化边界、根输入ABI及GIC身份已核对。2026-12-05T12:26:45+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动OKAY；未刷写分区。等待用户方便回图，screen_result=pending，不重复启动。
+完整镜像[LOCAL_PATH] 2b7cb3ed36cb43691e45b946962a20f1999e1e4fe02ec449c6c2e330b0944520，原生重定位/初始化边界、根输入ABI及GIC身份已核对。2026-12-05T12:26:45+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动OKAY；未刷写分区。等待用户方便回图，screen_result=pending，不重复启动。
 128仍在PE_init_iokit/ConfigureIOKit返回后、驱动匹配与副核启动前；只有真机命中才能证明本轮冷初始化通过。正式iOS根卷、平台安全服务及用户态仍未完成。目标保持进行中。
 
 
@@ -6498,7 +6498,7 @@ ASan/UBSan实际模型覆盖15种捕获掩码、1至10次成功、首脉冲丢�
 IOKit匹配可能异步，多个CPU的标记也会交错，不能只按编号大小推断运行顺序；137仅表示匹配发起函数返回，不代表平台驱动已启动。去除本轮新标记后匹配/平台/CPU函数逐字恢复原内容，保留计数、延后副核、错误返回和原生CPU策略；Mini自动启动仍移除，不伪造平台安全结果。最终444仍在安全根、根发布和devfs调用之后、板级硬件钩子之前。
 实际源码约束、共同重定位及cpu_start模型、编译/来源记录/成品边界核验通过。内核SHA256 466c8f8dc4d1702e1a1b8888b9e60a62734cc3abd9b91745e6def8437d1e3cae。成品检查loader_return在loader_jump前调用psci_smp_stop_others，静态检查不代替副核真机返回验证。整体Release发布失败，不将整体CI宣称成功。
 payload543bd4e0a66ef9c90a4009be6a498f04994c1b9b，任务47483018711，请求128→444，根输入与设备树字节保持。
-镜像[LOCAL_PATH]，SHA256 24c569998a7343497c0b544ccf710201c669433cd0cd9c9e2f2aacdd25de16d2，完整内容、原生标记、根输入ABI和GIC身份校验通过。2026-12-05T13:24:14+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动OKAY，未刷写分区。screen_result=pending，等待用户方便回图，不重复启动。
+镜像[LOCAL_PATH] 24c569998a7343497c0b544ccf710201c669433cd0cd9c9e2f2aacdd25de16d2，完整内容、原生标记、根输入ABI和GIC身份校验通过。2026-12-05T13:24:14+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动OKAY，未刷写分区。screen_result=pending，等待用户方便回图，不重复启动。
 RPM/GLINK协议支线只获取了固定参考，发现通用smd-rpm与msm_rpm_*实现不同，尚未补协议实现或发送请求。工作优先转回新128回图驱动的主线。正式iOS根卷、用户态和其余硬件仍未验证，目标保持进行中。
 
 
@@ -6517,7 +6517,7 @@ MV[local photo]确认037a30cf/543bd4e0的ret1 reason2 lastcp444，请求444命�
 本轮沿用内核[prior revision]，SHA256 466c8f8dc4d1702e1a1b8888b9e60a62734cc3abd9b91745e6def8437d1e3cae，不重新编译。仅启动器请求444→152，boot参数仍只有-v、loader_return_after=60、checkpoint、rd=md0；不增加可选硬件参数。固定HakiOS源码63fc2b46共44份驱动文件已下载并核对blob/SHA256，实际成品_bsd_init确认444之后版本、input/audio、virtio_blk、sparse及APFS检查六个入口，再siginit、bsd_utaskbootstrap、machine_timeout_bsd_init；bsdinit_task经过UX/MAC/VM/POST后到152。152在load_init_program调用前8字节，命中也不代表程序已加载或执行。
 挂载后硬件门控审计见work/post444-audit/gates-and-next152.json：当前未启用cpuload/cpufreq，ddr默认2也受cpufreq_wanted约束；touch/buttons/battery/UFS共享与写入、GPU/无线/DSP/基带、录音/播放/振动/闪光/相机、virtio及APFS附加卷等开关均未传。输入和音频入口仍会注册字符设备、分配普通计时器对象；这些真实调用保留。源文件与固定上游提交绑定不等于证明完整构建树可复现，后续返回仍需真机验证。
 打包提交[prior revision]，任务47485157802；提交范围只启动器一文件，内核远端/本地/镜像哈希保持。
-镜像[LOCAL_PATH]，SHA256 1aae575f37e8b0281e134a0e1fd86807d6698a817a329b23d3fc4fc05da61055，内容、152边界、根输入ABI及GIC身份通过。2026-12-05T13:49:22+08:00对REDACTED_DEVICE_ID执行一次fastboot boot，发送/启动OKAY，未刷写分区。screen_result=pending，等待用户方便回图，不重复启动。
+镜像[LOCAL_PATH] 1aae575f37e8b0281e134a0e1fd86807d6698a817a329b23d3fc4fc05da61055，内容、152边界、根输入ABI及GIC身份通过。2026-12-05T13:49:22+08:00对[REDACTED_DEVICE_ID]执行一次fastboot boot，发送/启动OKAY，未刷写分区。screen_result=pending，等待用户方便回图，不重复启动。
 正式iOS根卷、用户态、显示与其余设备仍未完成。目标保持进行中。
 
 
@@ -6527,7 +6527,7 @@ MV[local photo]确认037a30cf/543bd4e0的ret1 reason2 lastcp444，请求444命�
 
 独立分支codex/meizu15-user-entry-probe提交[prior revision]、CI 47486960123整体成功：源代码将指令按p2align2放在__text，字符串移到__const，使用ADRP+ADD定位标记。Linux缓存工具链编译/ld64静态链接并生成ad-hoc签名；独立解析LC_UNIXTHREAD、段/节、CodeDirectory，对所有代码页重新哈希，旧未对齐输入被拒绝，新体修改代码后签名页校验明确拒绝。没有改变内核签名策略或伪造Apple平台身份。
 
-新候选[LOCAL_PATH]，SHA256 ba5d32f033c69f1e554d4726422724c0eabf4ee6401ac2d6224116cf8970fe52，入口0x100003fd4，16768字节；__text36字节共9条4字节指令。独立Capstone反汇编核对全部指令和M15OK地址，保持write(fd1,5字节)/exit(0)测试语义。原otool能读load commands，但反汇编报告can't create arm64 llvm disassembler，未将其误当成功反汇编；使用Capstone补齐证据。
+新候选[LOCAL_PATH] ba5d32f033c69f1e554d4726422724c0eabf4ee6401ac2d6224116cf8970fe52，入口0x100003fd4，16768字节；__text36字节共9条4字节指令。独立Capstone反汇编核对全部指令和M15OK地址，保持write(fd1,5字节)/exit(0)测试语义。原otool能读load commands，但反汇编报告can't create arm64 llvm disassembler，未将其误当成功反汇编；使用Capstone补齐证据。
 
 首个macOS CI 47486530471在启动前被取消，注释明确macos-14-arm64-us-default不受环境支持，未编译。改用Linux缓存工具链后的本轮才完成构建。签名由ld64 -adhoc_codesign生成，未运行Apple codesign；验证签名内容自洽不证明内核信任、exec接受或用户态执行。
 
@@ -6600,7 +6600,7 @@ work/exec-user-stages/state.json中的旧3ed36d23候选已标记deployment_ready
 
 独立执行诊断分支codex/meizu15-exec-user-stages打包提交[prior revision]、任务47494727384，组合日志边界修正内核[prior revision]（SHA256 a96d5c7d1f0b2cf05af1f33e302b4d17e1c639e08f4b0cf7b9096a38ab031a9a）和已对齐的16768字节测试Mach-O（SHA256 ba5d32f033c69f1e554d4726422724c0eabf4ee6401ac2d6224116cf8970fe52）。只在该分支修改kernel.macho、launchd.macho与启动器请求152→536；当前手机分支与现场不变，没有重新编译内核。
 日志函数42字节容量、exec返回码保持和530–539只读PID1观察边界已有真实源码模型/成品证据；Mach-O入口0x100003fd4按4字节对齐，无dyld/dylib依赖，链接器ad-hoc CodeDirectory页哈希由独立校验器重算。没有修改内核签名/权限策略或伪造平台身份。
-完整镜像[LOCAL_PATH]，SHA256 d20aad12d8e854c443b66e493710f230ee70605fe6f0bc2b6b2e9da15ce21d51；完整固件任务成功，提取镜像内部内核与根输入后核对字节/哈希、536边界、原生重定位/匹配、日志容量、签名页、GIC ADT/驱动身份和启动器Ramdisk/Size真实文件读取ABI。新文件长度16768，若按现有4KiB页分配会舍入20480；本次未运行，实际地址/长度未观察，不能抄旧盘0x9000。
+完整镜像[LOCAL_PATH] d20aad12d8e854c443b66e493710f230ee70605fe6f0bc2b6b2e9da15ce21d51；完整固件任务成功，提取镜像内部内核与根输入后核对字节/哈希、536边界、原生重定位/匹配、日志容量、签名页、GIC ADT/驱动身份和启动器Ramdisk/Size真实文件读取ABI。新文件长度16768，若按现有4KiB页分配会舍入20480；本次未运行，实际地址/长度未观察，不能抄旧盘0x9000。
 536只针对请求530–539期间的PID1、64位write/exit，记录用户PC及x0–x2，然后在真实sysent调用前停止。对新测试程序，无加载滑动时首次write的保存PC应为0x100003fec，fd=1、bytes=5；如果首次捕获exit则另行解释。PC需结合实际映射，不能只按静态数值判断。即使命中536也不证明write成功、标准输出有效、PID1稳定运行或正式launchd服务完成。
 当前152结果仍待提供，配对候选尚未启动，未创建可误触发的boot脚本；部署前先看当前152实际结果，再核对候选SHA256与一次临时启动计划。手机继续保留13:49:22启动的037a30cf/4d0931ad，旧根输入哈希不变。
 上一目标轮复现修正日志越界并核验成品，属于进展；本轮把修正内核与对齐根输入组合为可复核的完整镜像候选，不以离线校验代替用户态或正式iOS目标完成。目标保持进行中。
@@ -6676,7 +6676,7 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 同步到 main 的提交 `e1946065` 后，`build-meizu15-fix` run `48832925589`、`build-meizu15-edk2msm` run `48832925280`、`build-meizu15-uefi-payload` run `48832925195` 均 success。full payload job 用时 4:04；对应 artifact `16548677548` 为 5,320,950 B，本机下载 141.997 秒，ZIP CRC 通过。把 payload build 与下载相加为 6:26，仍不含 GitHub 排队/派发时间，也不是与本地相同内核字节的严格基准。本地已缓存暖迭代 53 秒。
 
-本轮只运行 USB/ADB 枚举，没有 fastboot、重启或分区写入。首次看到 Meizu 15 USB 序列号 `REDACTED_DEVICE_ID` 时 ADB 为 `unauthorized`；2026-12-12 01:38（Asia/Shanghai）再次只读检查时已授权并列为 `device`，`sys.boot_completed=1`，前台是 Flyme Launcher，屏幕电源 `OFF`、wakefulness `Dozing`，Android uptime 约 47 小时。fastboot 未列出设备。上述 USB/Android 状态不包含新镜像启动结果；当前老项目记录中的 checkpoint 152/536 待测状态不因本地生成镜像而改变。
+本轮只运行 USB/ADB 枚举，没有 fastboot、重启或分区写入。首次看到 Meizu 15 USB 序列号 `[REDACTED_SERIAL]` 时 ADB 为 `unauthorized`；2026-12-12 01:38（Asia/Shanghai）再次只读检查时已授权并列为 `device`，`sys.boot_completed=1`，前台是 Flyme Launcher，屏幕电源 `OFF`、wakefulness `Dozing`，Android uptime 约 47 小时。fastboot 未列出设备。上述 USB/Android 状态不包含新镜像启动结果；当前老项目记录中的 checkpoint 152/536 待测状态不因本地生成镜像而改变。
 
 本轮修正了本地构建脚本里的路径推导及 `unixnu.toml.template` 选择；在 macOS EDK2 wrapper 中增加 AArch64 ld 选择，并避免纯编译命令收到链接器参数；修复 FDF 注释触发递归 include，以及 `simpleinit.diff` 遗漏新增 `simpleinit-uefi.h` 的问题。相关改动已同步 GitHub；最终速度记录另在 `docs/BUILD-SPEED-CHECK-20261211.md`。
 
@@ -6692,6 +6692,11 @@ ASan/UBSan测试联合GLINK帧与RPM应答解析，覆盖本地/远端起握、A
 
 ## 2026-12-12：CMD577 候选已临时启动，等待实机诊断页
 
-用户明确授权一次从 Flyme 重启到 bootloader 并临时启动。执行前重新确认 ADB serial `REDACTED_DEVICE_ID`、型号 `15`、Flyme `7.0.2.2A`，候选镜像 SHA-256 为 `0847036253549d9cfcac51d2acf99ced14f5db421962a8cd462dcdd6eb712fe3`。`adb reboot bootloader` 后 fastboot 枚举到同一 serial；对 `outputs/meizu15-emmc-cmd577h-probe-20261212.img` 执行一次 `fastboot boot`，host 返回 Sending 与 Booting `OKAY`，总计 0.141 秒。没有执行 flash/erase/update，也没有写 eMMC 用户数据区的命令。
+用户明确授权一次从 Flyme 重启到 bootloader 并临时启动。执行前重新确认 ADB serial `[REDACTED_SERIAL]`、型号 `15`、Flyme `7.0.2.2A`，候选镜像 SHA-256 为 `0847036253549d9cfcac51d2acf99ced14f5db421962a8cd462dcdd6eb712fe3`。`adb reboot bootloader` 后 fastboot 枚举到同一 serial；对 `outputs/meizu15-emmc-cmd577h-probe-20261212.img` 执行一次 `fastboot boot`，host 返回 Sending 与 Booting `OKAY`，总计 0.141 秒。没有执行 flash/erase/update，也没有写 eMMC 用户数据区的命令。
 
 启动后 ADB 与 fastboot 暂时均未枚举到设备，尚未收到屏幕读数。**目前只能确认 bootloader 接收并启动了内存镜像，不能确认 DarwinBoot、XNU 或 checkpoint 577 已运行。** 镜像的 CMD577 代码会在启动中请求 RPM 打开 eMMC LDO4，写 SDCC1 pinmux、设置 400 kHz RCG 时钟、设置 HC_MODE、复位 SDHCI command/data lines，并发送 CMD0/CMD1；它不发块数据读写命令。当前等待用户回报屏幕 `ret/reason`、`checkpoint` 及 `pin/core/reset/clock/sd` 数值。不要重复启动该候选；故障恢复可由用户长按电源键回到 Flyme。
+## 2026-12-16 — 第 651 轮照片确认
+
+第 651 轮临时启动参数为 `checkpoint=413 rd=md0 mz_boot_gic=1`，没有附加 `mz_md0_poll`。照片回传 `ret 1 reason 2 cp 413`，确认检查点 413 返回。该结果不证明根卷挂载或 iOS 用户态启动。
+
+保留镜像大小为 8,753,152 字节，SHA-256 为 `a61365183de51599da6e8efb7fe0fda7867fa5f3447d8786757322248eceba21`。脱敏后的内核构建日志 SHA-256 为 `37a41ac244b1c7aa5cbcfb581dd4c64d1292f893c770215a2de4a462a7ae2000`。第 646 轮保留镜像 SHA-256 为 `677c51fe30187905b5fb6307cb3414951ba2b01f321a7e4063ae6962367dd4d6`，其脱敏后的内核构建日志 SHA-256 为 `767f2513f33dd7a942717cfe5eb651e02810f2c9ff2c9970ca915349da8612be`。本次没有上传手机原照片。

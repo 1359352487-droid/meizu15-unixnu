@@ -1,8 +1,8 @@
 # meizu15 — UniXNU port workspace for the Meizu 15 (M8810, SDM660)
 
-A from-scratch device port of [UniXNU](https://github.com/UniXNU/UniXNU) to the
+A from-scratch device port of [UniXNU](http[LOCAL_PATH] to the
 Meizu 15. Derived in structure from
-[UniXNU-Lavender](https://github.com/Chromitsune/UniXNU-Lavender) — the only
+[UniXNU-Lavender](http[LOCAL_PATH] — the only
 SDM660 XNU board definition in existence — with every phone-specific value
 re-pinned from this device.
 

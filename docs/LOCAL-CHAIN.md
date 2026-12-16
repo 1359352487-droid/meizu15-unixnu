@@ -29,7 +29,7 @@
 | clang / SDK / mig | macOS 15 Command Line Tools + HakiOS `xnu-deps/setup.sh` | 系统和 HakiOS `xnu-deps/` |
 
 ```bash
-export PATH="$PWD/../toolchains/bin:/Library/Developer/CommandLineTools/bin:$PWD/../toolchains/src/acpica/generate/unix/bin:$PATH"
+export PATH="$PWD/../toolchains/bi[LOCAL_PATH]"
 ```
 
 ## 3. 内核
@@ -110,7 +110,7 @@ GenFw 的 `relative relocations require identical offsets` 检查也过了。
 ```bash
 cd edk2-msm
 TOOL_ROOT=$(cd ../toolchains && pwd)
-export PATH="$TOOL_ROOT/bin:/Library/Developer/CommandLineTools/bin:$TOOL_ROOT/src/acpica/generate/unix/bin:$PATH"
+export PATH="$TOOL_ROOT/bi[LOCAL_PATH]"
 export CLANG38_BIN="$TOOL_ROOT/bin/"
 export WORKSPACE=$PWD PACKAGES_PATH=$PWD/Common/edk2:$PWD/Common/edk2-platforms \
        EDK_TOOLS_PATH=$PWD/Common/edk2/BaseTools CONF_PATH=$PWD/Common/edk2/Conf

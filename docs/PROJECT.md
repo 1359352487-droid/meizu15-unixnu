@@ -31,7 +31,7 @@
 | 内存 | 4 GB；运行窗口 `ADFA0000 @ D0000000`（屏幕条码） |
 | 屏幕 | 1080×1920 AMOLED |
 | 存储 | eMMC |
-| 设备序列号 | `REDACTED_DEVICE_ID` |
+| 设备序列号 | `[REDACTED_DEVICE_ID]` |
 | 引导 | 已解锁，可 `fastboot boot`（不必刷分区） |
 
 **关键判断**：ARMv8.0 是这台机器与 Apple 硬件最大的结构性差异。

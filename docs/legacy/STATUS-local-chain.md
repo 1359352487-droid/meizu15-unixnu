@@ -203,7 +203,7 @@ Homebrew 也不给 macOS 12（Tier 3）提供 llvm 的 bottle；LLVM 官方 macO
 ## 补记 4（11-25 凌晨 2:25）：edk2 本地构建卡在链接器
 
 代理开了之后下载不再是问题：LLVM 15.0.7（694 MB，含 `ld.lld`/`llvm-ar`）3 分钟下完，
-GNU binutils 2.41（26 MB）编译出 `aarch64-linux-gnu-ld`，两者都装进了 `$TMPDIR/tools/bin`。
+GNU binutils 2.41（26 MB）编译出 `aarch64-linux-gnu-ld`，两者都装进了 `[LOCAL_PATH]
 
 edk2 一路推进到 **295 MB 产物、几千个模块编译通过**，最后卡在链接器这一层，试了三种组合：
 
@@ -284,8 +284,8 @@ out/boot-meizu15-payload-local.img   8,359,936 B   kernel=8,355,041  page=4096  
 
 ```bash
 cd [LOCAL_PATH]
-./tools/platform-tools/adb -s REDACTED_DEVICE_ID reboot bootloader
-./tools/platform-tools/fastboot -s REDACTED_DEVICE_ID boot out/boot-meizu15-payload-local.img
+./tools/platform-tools/adb -s [REDACTED_DEVICE_ID] reboot bootloader
+./tools/platform-tools/fastboot -s [REDACTED_DEVICE_ID] boot out/boot-meizu15-payload-local.img
 ```
 
 `fastboot boot` 只写内存，不碰分区。刷完屏幕应当停在 `last cp N`（或 panic 屏），
@@ -359,7 +359,7 @@ _apfs_mount / _ramfs_create / _vfs_mountroot / _bsd_init / _loader_checkpoint
 `launchd.macho` 是一个 **16,472 字节的静态 arm64 Mach-O**：往 stdout 写 `M15OK` 然后 `exit(0)`，
 用 `clang --target=arm64-apple-ios16.5 -nostdlib -static` 编的，`codesign --sign - --pagesize 16384`
 签过（CDHash `ed060819…`，ad-hoc）。它是 mockfs legacy 模式下的整个设备内容，也就是 `/sbin/launchd`。
-签名的 trust cache 也生成了（`$TMPDIR/m15root/trustcache.bundle`，57 字节），但当前 payload 链路没有
+签名的 trust cache 也生成了（`[LOCAL_PATH] 字节），但当前 payload 链路没有
 传 trust cache 的字段，先留着。
 
 验证过 B 版镜像：解出 FVMAIN 后能看到 `rd=md0`、`launchd`、`M15OK` 三个字符串都在。
@@ -450,7 +450,7 @@ loader_checkpoint(143);                        /* 挂载失败 */
 ### 探针写回了 `apply_nonapple_guards.py`
 
 新增 `BSD_INIT_PROBES` 表 + `add_bsd_init_probes()`，在 `main()` 里 `find(root, "bsd/kern/bsd_init.c")`
-之后调用。做了单测（`$TMPDIR/bsdtest/`）：第一次插入四条、第二次全部 "already present"，幂等；
+之后调用。做了单测（`[LOCAL_PATH] "already present"，幂等；
 插入的缩进跟随 needle 自身的缩进。这样 `xnu/apply.sh` 重跑时探针不会丢。
 
 ### 一键构建
@@ -478,8 +478,8 @@ Mac 睡过），手动两条：
 
 ```bash
 cd [LOCAL_PATH]
-./tools/platform-tools/adb -s REDACTED_DEVICE_ID reboot bootloader
-./tools/platform-tools/fastboot -s REDACTED_DEVICE_ID boot out/boot-meizu15-payload-probes2.img
+./tools/platform-tools/adb -s [REDACTED_DEVICE_ID] reboot bootloader
+./tools/platform-tools/fastboot -s [REDACTED_DEVICE_ID] boot out/boot-meizu15-payload-probes2.img
 ```
 
 ### 决策树
@@ -618,8 +618,8 @@ $ llvm-nm -u out/kernel-nodev.macho | wc -l
 
 ```bash
 cd [LOCAL_PATH]
-./tools/platform-tools/adb -s REDACTED_DEVICE_ID reboot bootloader
-./tools/platform-tools/fastboot -s REDACTED_DEVICE_ID boot out/boot-meizu15-payload-probes3.img
+./tools/platform-tools/adb -s [REDACTED_DEVICE_ID] reboot bootloader
+./tools/platform-tools/fastboot -s [REDACTED_DEVICE_ID] boot out/boot-meizu15-payload-probes3.img
 ```
 
 ## 补记 16（11-25 凌晨 4:20）：16 MB 的限制被拆掉了 —— 25 驱动版也做出来了

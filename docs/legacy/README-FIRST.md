@@ -7,8 +7,8 @@
 
 ```bash
 cd [LOCAL_PATH]
-./tools/platform-tools/adb -s REDACTED_DEVICE_ID reboot bootloader
-./tools/platform-tools/fastboot -s REDACTED_DEVICE_ID boot out/boot-meizu15-payload-full25.img
+./tools/platform-tools/adb -s [REDACTED_DEVICE_ID] reboot bootloader
+./tools/platform-tools/fastboot -s [REDACTED_DEVICE_ID] boot out/boot-meizu15-payload-full25.img
 ```
 
 `fastboot boot` 只写内存，不碰任何分区。
