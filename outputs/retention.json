@@ -86,6 +86,51 @@
       "validation_scope": "execve returned zero for the mockfs test program at /sbin/launchd. Execution of user instructions and startup of iOS services remain unverified.",
       "validation_state": "passed_by_user_photo_execve_return",
       "xnu_target": "build"
+    },
+    "654": {
+      "attempt_number": 1,
+      "boot_args": "checkpoint=536 rd=md0 mz_boot_gic=1 launchdsuffix=release",
+      "boot_method": "fastboot boot",
+      "checkpoint": 536,
+      "displayed_build": "MEIZU15 BUILD 654.1",
+      "elapsed_seconds": 155.5,
+      "entry_pc": "0x100003fd4",
+      "free_space_delta_bytes": -86073344,
+      "image_sha256": "ed1c61eef90aeccdcdff596b136f965fb43f1b262f1af1a7de03cc750c4eb5ee",
+      "image_size_bytes": 8757248,
+      "payload_inputs_sha256": {
+        "launchd.macho": "3b9e37e1ddbc34c2a1fc7a6a7895d28e8bb5eef5d66354a379372b69edf0b0ff",
+        "meizu15-8plus.adt": "95db9f72a3d97b2db8f6044537a5c60ddc39158674e92122f54c59026f95af09"
+      },
+      "payload_validated": true,
+      "photo_checkpoints_083_to_093": [
+        442,
+        443,
+        444,
+        152,
+        530,
+        531,
+        532,
+        533,
+        534,
+        535,
+        536
+      ],
+      "photo_confirmed_checkpoint": 536,
+      "photo_markers": {
+        "A0": "01",
+        "A1": "04",
+        "A2": "01",
+        "A3": "05",
+        "B0": "0000000100003FEC",
+        "B1": "0000000100003FF8",
+        "F0": "00"
+      },
+      "photo_result": "ret 1 reason 2 cp 536",
+      "recovery_verified": true,
+      "validation_scope": "PID 1 executed the test program and reached SYS_write(1, buf, 5) before dispatch. No write result observed.",
+      "validation_state": "passed_by_user_photo_pid1_write_entry",
+      "xnu_target": "build"
     }
   },
   "history_cleaned": true,
@@ -146,13 +191,15 @@
     "boot-meizu15-payload-650-snapshot.img": "005c9a714a8be21ad35d8fe10182e4aff63bf74929bb556239044b819c752421",
     "boot-meizu15-payload-651-snapshot.img": "a61365183de51599da6e8efb7fe0fda7867fa5f3447d8786757322248eceba21",
     "boot-meizu15-payload-652-snapshot.img": "669e03eca0b67d5e435582cb8f711f1dc70dc92a496c8783c784419e33805b5c",
-    "boot-meizu15-payload-653-snapshot.img": "846b79175943d16884c0f9d3733ccef79731de941be16ca94ead65f18af476a8"
+    "boot-meizu15-payload-653-snapshot.img": "846b79175943d16884c0f9d3733ccef79731de941be16ca94ead65f18af476a8",
+    "boot-meizu15-payload-654-snapshot.img": "ed1c61eef90aeccdcdff596b136f965fb43f1b262f1af1a7de03cc750c4eb5ee"
   },
   "logs": {
     "kernel-646-snapshot.log": "767f2513f33dd7a942717cfe5eb651e02810f2c9ff2c9970ca915349da8612be",
     "kernel-651-snapshot.log": "37a41ac244b1c7aa5cbcfb581dd4c64d1292f893c770215a2de4a462a7ae2000",
     "kernel-652-snapshot.log": "9040db552ab1abcca1fd354e5e6ff203394a5e2f0db93bfce3882d4f33c8f68c",
-    "kernel-653-snapshot.log": "8aa51cb3315f52215ff0a2cf3fae2407618a3405922b3e2b1e2ea3446d4c2d1d"
+    "kernel-653-snapshot.log": "8aa51cb3315f52215ff0a2cf3fae2407618a3405922b3e2b1e2ea3446d4c2d1d",
+    "kernel-654-snapshot.log": "a50dcc0d708d7734147064829898d5ba40c65aec23f2356b81f8a81da3daad7d"
   },
   "passed": [
     619,
@@ -182,10 +229,11 @@
     646,
     651,
     652,
-    653
+    653,
+    654
   ],
   "retained_images": [
-    "boot-meizu15-payload-652-snapshot.img",
-    "boot-meizu15-payload-653-snapshot.img"
+    "boot-meizu15-payload-653-snapshot.img",
+    "boot-meizu15-payload-654-snapshot.img"
   ]
 }

@@ -143,12 +143,14 @@ def build(n,state):
         checkpoint = 413
     if n == 653:
         checkpoint = 535
+    if n == 654:
+        checkpoint = 536
     root_args = 'checkpoint=%d rd=md0' % checkpoint
     if n == 650:
         root_args += ' mz_md0_poll=1'
-    if n in (651, 652, 653):
+    if n in (651, 652, 653, 654):
         root_args += ' mz_boot_gic=1'
-    if n == 653:
+    if n in (653, 654):
         root_args += ' launchdsuffix=release'
     tag = str(n)+'-snapshot'
     image = OUT/('boot-meizu15-payload-'+tag+'.img')
@@ -199,6 +201,7 @@ def build(n,state):
     recovery = {'ok': False, 'edk_files': {}, 'edk_files_expected_sha256': {}, 'esp_sha256_expected': None}
     archived_logs={}
     xnu_files = [
+        (Path('bsd/dev/arm/systemcalls.c'), XNU/'bsd/dev/arm/systemcalls.c'),
         (Path('bsd/kern/kern_exec.c'), XNU/'bsd/kern/kern_exec.c'),
         (Path('bsd/kern/bsd_init.c'), XNU/'bsd/kern/bsd_init.c'),
         (Path('osfmk/arm64/loader_return.c'), XNU/'osfmk/arm64/loader_return.c'),
@@ -225,7 +228,7 @@ def build(n,state):
                 str(rel): sha(path) if path.is_file() else None for rel, path in xnu_files
             }
             save(state)
-            if n == 653:
+            if n in (653, 654):
                 run('python3','-I','tools/user-entry-probe/verify_user_probe.py','inputs/launchd.macho')
                 run('/usr/bin/codesign','--verify','--strict','inputs/launchd.macho')
             run('python3','scripts/local/install-emmc-pio.py',str(XNU))
@@ -251,7 +254,8 @@ def build(n,state):
                      HAKIOS_ROOT=str(XNU.parents[1]),MEIZU_PREBUILT_KERNEL='')
             (d/'start').touch()
             with (d/('build-'+tag+'-runner.log')).open('wb') as runner_log:
-                run('bash','scripts/local/build-round.sh',tag,env=env,
+                run('/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny network-outbound (remote ip "*:*"))',
+                    '/bin/bash','scripts/local/build-round.sh',tag,env=env,
                     stdout=runner_log,stderr=subprocess.STDOUT)
             check(KERNEL.stat().st_mtime_ns>(d/'start').stat().st_mtime_ns and
                   b' _meizu_emmc_inherited_snapshot' in run('nm',str(KERNEL),stdout=subprocess.PIPE).stdout,KERNEL)

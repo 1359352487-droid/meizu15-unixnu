@@ -28,7 +28,7 @@ PACKED_KERNEL=$MEIZU_OUT_DIR/kernel-$NAME.macho.lzma
 PAYLOAD=$EDK_ROOT/Platform/Meizu/sdm660/payload/unixnu-esp.img
 IMAGE=$MEIZU_OUT_DIR/boot-meizu15-payload-$NAME.img
 
-for path in "$HAKIOS_ROOT/xnu-build.sh" "$EDK_ROOT/build.sh" \
+for path in "$EDK_ROOT/Common/edk2/edksetup.sh" "$HAKIOS_ROOT/xnu-build.sh" "$EDK_ROOT/build.sh" \
             "$PROJECT_ROOT/inputs/meizu15-8plus.adt" "$INITRD_FILE" \
             "$EDK_ROOT/Platform/Meizu/sdm660/meizu15-local-payload.fdf.inc" \
             "$PROJECT_ROOT/edk2-msm-overlay/boot-header-1632.bin"; do
@@ -60,7 +60,8 @@ cp "$PAYLOAD" "$ROUND/original-esp.img"
 
 export PATH="$TOOLS_ROOT/bin:$LLVM_ROOT/bin:$ACPICA_ROOT/generate/unix/bin:$PATH"
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Library/Developer/CommandLineTools}
-export GIT_CONFIG_GLOBAL=${GIT_CONFIG_GLOBAL:-$WORK_ROOT/gitconfig-proxy}
+# Keep the compiler and its child processes on local sources only.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL=file GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1
 export THEOS=${THEOS:-$HAKIOS_ROOT/xnu-deps/theos-mac}
 export CLANG38_BIN="$TOOLS_ROOT/bin/"
 

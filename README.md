@@ -1,9 +1,9 @@
 # 魅族 15 UniXNU 移植
 
-目标设备为魅族 15（M8810，SDM660）。真机照片确认第 653 轮 `BUILD 653.1` 已挂载内存盘根卷，内核对 `/sbin/launchd` 测试程序的 `execve` 返回 0。用户态指令执行及正式 iOS 服务仍待验证。
+目标设备为魅族 15（M8810，SDM660）。第 654 轮真机照片确认，PID 1 已执行内存盘中的用户态测试程序并发起 `write(1, buf, 5)`。写入结果及正式 iOS 服务仍待验证。
 
 - [轮次交接](HANDOVER.md) 记录最近一次通过的目标及下一步。
-- [本地构建与验收](docs/ROUND-WORKFLOW.md) 说明构建入口、临时启动、验收和同步条件。
+- [本地构建与验收](docs/ROUND-WORKFLOW.md) 说明构建入口、临时启动、验收和本地记录。
 - [测试记录](TESTLOG.md) 保留历次观察。旧记录里的构建和启动命令只作追溯。
 - [硬件资料](docs/hardware.md) 和 [eMMC 源码](kernel/storage/emmc/) 用于驱动开发。
 

@@ -223,10 +223,32 @@ meizu_root_progress(uint64_t n)
     if (!screen || n > 999) return;
     if (n == 515 || n == 516 || n == 526 || n == 527) return;
     unsigned seq = __atomic_fetch_add(&sequence, 1U, __ATOMIC_RELAXED);
-    unsigned pos = seq % 24;
+    unsigned pos = seq % (loader_stub_slot[2] == 536 ? 16U : 24U);
     unsigned x = 16 + (pos % 4) * 264, y = 16 + (pos / 4) * 56;
     meizu_hex_field(screen, x + 110, y, mz_decimal((unsigned)n), 3, 0xffffffffU);
     meizu_hex_field(screen, x, y, mz_decimal(seq + 1), 3, 0xff70e070U);
+    /* Checkpoint 536: PID, syscall, x0 and x2, then the full saved PC and x1.
+     * Flag any high bits outside the short fields instead of silently truncating. */
+    if (n == 536 && loader_stub_slot[2] == 536 && loader_probe_values[16] == 536) {
+        const uint64_t *v = loader_probe_values;
+        const uint32_t green = 0xff70e070U, white = 0xffffffffU;
+        unsigned overflow = (v[10] > 255 || v[11] > 255 || v[13] > 255 || v[15] > 255);
+        for (unsigned i = 0; i < 4; i++) {
+            unsigned left = 16 + 264 * i;
+            unsigned slot = i < 2 ? i + 10 : (i == 2 ? 13 : 15);
+            meizu_hex_field(screen, left, 240, 0xA0 + i, 2, green);
+            meizu_hex_field(screen, left + 110, 240, (uint32_t)v[slot], 2, white);
+        }
+        for (unsigned i = 0; i < 2; i++) {
+            unsigned top = 288 + 48 * i;
+            uint64_t value = v[12 + 2 * i];
+            meizu_hex_field(screen, 16, top, 0xB0 + i, 2, green);
+            meizu_hex_field(screen, 126, top, (uint32_t)(value >> 32), 8, white);
+            meizu_hex_field(screen, 366, top, (uint32_t)value, 8, white);
+        }
+        meizu_hex_field(screen, 808, 288, 0xF0, 2, green);
+        meizu_hex_field(screen, 918, 288, overflow, 2, white);
+    }
     /* Final row for the init execve return. A1 01 means /sbin/launchd.
      * E0 is followed by all 32 bits of errno in hex, including zero. */
     if (n == 535 && loader_stub_slot[2] == 535 && loader_probe_values[16] == 535) {

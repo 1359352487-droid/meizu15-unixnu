@@ -47,6 +47,23 @@ def main():
     # 535 needs both the selected path and the actual return value in the photo.
     loader_text = edit(loader_text, "\tif (loader_stub_slot[2] == 534) meizu_root_progress(n);\n",
                        "\tif (loader_stub_slot[2] == 535) meizu_root_progress(n);\n")
+    loader_text = edit(loader_text, "\tif (loader_stub_slot[2] == 535) meizu_root_progress(n);\n",
+                       "\tif (loader_stub_slot[2] == 536) meizu_root_progress(n);\n")
+    calls = args.xnu / "bsd/dev/arm/systemcalls.c"
+    calls_text = edit(calls.read_text(), "extern uint64_t loader_stub_slot[4];\n",
+                      "extern uint64_t loader_probe_values[17];\n")
+    calls_text = edit(calls_text, '\t\tloader_log_number("user x2 ", saved_state64(state)->x[2]);\n',
+                      '\t\tif (loader_stub_slot[2] == 536) {\n'
+                      '\t\t\tloader_probe_values[10] = (uint32_t)pid;\n'
+                      '\t\t\tloader_probe_values[11] = syscode;\n'
+                      '\t\t\tloader_probe_values[12] = saved_state64(state)->pc;\n'
+                      '\t\t\tloader_probe_values[13] = saved_state64(state)->x[0];\n'
+                      '\t\t\tloader_probe_values[14] = saved_state64(state)->x[1];\n'
+                      '\t\t\tloader_probe_values[15] = saved_state64(state)->x[2];\n'
+                      '\t\t\tloader_probe_values[16] = 536;\n'
+                      '\t\t}\n')
+    if calls_text != calls.read_text():
+        calls.write_text(calls_text)
     kern_exec = args.xnu / "bsd/kern/kern_exec.c"
     exec_text = edit(kern_exec.read_text(), "extern uint64_t loader_stub_slot[4];\n",
                      "extern uint64_t loader_probe_values[17];\n")
