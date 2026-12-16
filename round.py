@@ -34,6 +34,10 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def sanitize_text(text):
+    for user in {Path.home().name, os.environ.get('USER'), os.environ.get('LOGNAME')}:
+        if user:
+            text=re.sub(r'(?<![A-Za-z0-9_])'+re.escape(user)+r'(?![A-Za-z0-9_])',
+                        '[LOCAL_USER]', text, flags=re.IGNORECASE)
     text=re.sub(r'(?<![A-Za-z0-9])(?:[A-Za-z0-9]{12}|[A-Z0-9]{13})(?![A-Za-z0-9])','[REDACTED_DEVICE_ID]',text)
     text=re.sub(r'/(?:Users|Volumes|(?:private/)?var/folders|tmp)/[^\s"\'<>)]*','[LOCAL_PATH]',text)
     text=re.sub(r'(?i)(?<![A-Za-z0-9])[A-Z]:\\[^\s"<>]+','[LOCAL_PATH]',text)
@@ -137,11 +141,15 @@ def build(n,state):
     checkpoint = 534 if n in (647, 648, 649, 650, 652) else 596
     if n == 651:
         checkpoint = 413
+    if n == 653:
+        checkpoint = 535
     root_args = 'checkpoint=%d rd=md0' % checkpoint
     if n == 650:
         root_args += ' mz_md0_poll=1'
-    if n in (651, 652):
+    if n in (651, 652, 653):
         root_args += ' mz_boot_gic=1'
+    if n == 653:
+        root_args += ' launchdsuffix=release'
     tag = str(n)+'-snapshot'
     image = OUT/('boot-meizu15-payload-'+tag+'.img')
     image_name=image.name
@@ -191,6 +199,7 @@ def build(n,state):
     recovery = {'ok': False, 'edk_files': {}, 'edk_files_expected_sha256': {}, 'esp_sha256_expected': None}
     archived_logs={}
     xnu_files = [
+        (Path('bsd/kern/kern_exec.c'), XNU/'bsd/kern/kern_exec.c'),
         (Path('bsd/kern/bsd_init.c'), XNU/'bsd/kern/bsd_init.c'),
         (Path('osfmk/arm64/loader_return.c'), XNU/'osfmk/arm64/loader_return.c'),
         (Path('osfmk/arm64/meizu_emmc_inherited.inc'), XNU/'osfmk/arm64/meizu_emmc_inherited.inc'),
@@ -216,6 +225,9 @@ def build(n,state):
                 str(rel): sha(path) if path.is_file() else None for rel, path in xnu_files
             }
             save(state)
+            if n == 653:
+                run('python3','-I','tools/user-entry-probe/verify_user_probe.py','inputs/launchd.macho')
+                run('/usr/bin/codesign','--verify','--strict','inputs/launchd.macho')
             run('python3','scripts/local/install-emmc-pio.py',str(XNU))
             build_state['xnu_build_inputs_sha256'] = {
                 str(rel): sha(path) for rel, path in xnu_files if path.is_file()
@@ -234,7 +246,7 @@ def build(n,state):
             data=data.replace(mark,mark+(SRC/'scripts/local/round622-uefi.inc').read_text()+'\n')
             check(not re.search(r'\(UINTN\).*0x(399A000|C0C4000|8FF00000)',data+(EDK/FILES[1]).read_text()),'unexpected MMIO')
             (EDK/FILES[0]).write_text(data)
-            env=dict(os.environ,MEIZU_OUT_DIR=str(d),MEIZU_EMMC_PROBE='0',EDK_ROOT=str(EDK),
+            env=dict(os.environ,MEIZU_OUT_DIR=str(d),INITRD_FILE=str(SRC/'inputs/launchd.macho'),MEIZU_EMMC_PROBE='0',EDK_ROOT=str(EDK),
                      MEIZU_REUSE_OBJECTS='1',
                      HAKIOS_ROOT=str(XNU.parents[1]),MEIZU_PREBUILT_KERNEL='')
             (d/'start').touch()

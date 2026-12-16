@@ -227,6 +227,14 @@ meizu_root_progress(uint64_t n)
     unsigned x = 16 + (pos % 4) * 264, y = 16 + (pos / 4) * 56;
     meizu_hex_field(screen, x + 110, y, mz_decimal((unsigned)n), 3, 0xffffffffU);
     meizu_hex_field(screen, x, y, mz_decimal(seq + 1), 3, 0xff70e070U);
+    /* Final row for the init execve return. A1 01 means /sbin/launchd.
+     * E0 is followed by all 32 bits of errno in hex, including zero. */
+    if (n == 535 && loader_stub_slot[2] == 535 && loader_probe_values[16] == 535) {
+        meizu_hex_field(screen, 16, 336, 0xA1, 2, 0xff70e070U);
+        meizu_hex_field(screen, 126, 336, (uint32_t)loader_probe_values[14], 2, 0xffffffffU);
+        meizu_hex_field(screen, 280, 336, 0xE0, 2, 0xff70e070U);
+        meizu_hex_field(screen, 390, 336, (uint32_t)loader_probe_values[15], 8, 0xffffffffU);
+    }
     __asm__ volatile ("dsb sy" ::: "memory");
 }
 

@@ -44,6 +44,20 @@ def main():
                        "static void meizu_root_progress(uint64_t n);\n")
     loader_text = edit(loader_text, "\tloader_last_checkpoint = n;\n",
                        "\tif (loader_stub_slot[2] == 534) meizu_root_progress(n);\n")
+    # 535 needs both the selected path and the actual return value in the photo.
+    loader_text = edit(loader_text, "\tif (loader_stub_slot[2] == 534) meizu_root_progress(n);\n",
+                       "\tif (loader_stub_slot[2] == 535) meizu_root_progress(n);\n")
+    kern_exec = args.xnu / "bsd/kern/kern_exec.c"
+    exec_text = edit(kern_exec.read_text(), "extern uint64_t loader_stub_slot[4];\n",
+                     "extern uint64_t loader_probe_values[17];\n")
+    exec_text = edit(exec_text, '\t\tloader_log_number("init exec errno ", (uint32_t)error);\n',
+                     '\t\tif (loader_stub_slot[2] == 535) {\n'
+                     '\t\t\tloader_probe_values[14] = strcmp(path, "/sbin/launchd") == 0 ? 1 : 2;\n'
+                     '\t\t\tloader_probe_values[15] = (uint32_t)error;\n'
+                     '\t\t\tloader_probe_values[16] = 535;\n'
+                     '\t\t}\n')
+    if exec_text != kern_exec.read_text():
+        kern_exec.write_text(exec_text)
     include = '\n#include "meizu_emmc_inherited.inc"\n'
     if include not in loader_text:
         loader_text += include
