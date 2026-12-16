@@ -57,7 +57,7 @@ REQUIRED = {
     "/efi/boot/bootaa64.efi": None,
     "/efi/unixnu/unixnu.toml": None,
     "/efi/unixnu/payloads/kernel.macho": None,
-    "/efi/unixnu/payloads/kernel.macho.adt": 13996,
+    "/efi/unixnu/payloads/kernel.macho.adt": None,
 }
 
 # Anything smaller than this cannot be a usable UEFI application. Only the PE
@@ -191,7 +191,7 @@ def main():
 
     fs = Fat(fat_bytes)
     entries = tree(fs)
-    print(f"volume     : {'FAT32' if fs.fat32 else 'FAT16'}, "
+    print(f"volume     : FAT{fs.bits}, "
           f"{fs.bps} B/sector, {fs.spc} sectors/cluster, {len(entries)} entries")
     print()
     for path in sorted(entries):
@@ -215,10 +215,27 @@ def main():
     # SimpleInit probes, the EFI/BOOT copy is what other firmware looks for.
     if "/bootaa64.efi" in entries and "/efi/boot/bootaa64.efi" in entries:
         size = entries["/bootaa64.efi"][0]
-        a = fat_bytes[fs.cluster_offset(entries["/bootaa64.efi"][1]):
-                      fs.cluster_offset(entries["/bootaa64.efi"][1]) + size]
-        b = fat_bytes[fs.cluster_offset(entries["/efi/boot/bootaa64.efi"][1]):
-                      fs.cluster_offset(entries["/efi/boot/bootaa64.efi"][1]) + size]
+        def read_file(path):
+            length, cluster, _ = entries[path]
+            return fs.read_file(cluster, length)
+
+        a = read_file("/bootaa64.efi")
+        b = read_file("/efi/boot/bootaa64.efi")
+        base = "/efi/unixnu/payloads/"
+        needs_md0 = "launchd.macho".encode("utf-16le") in a
+        if base + "kernel.macho.adt" in entries:
+            adt = read_file(base + "kernel.macho.adt")
+            if needs_md0:
+                slot = b"RAMDisk".ljust(32, b"\0") + struct.pack("<I", 16) + bytes(16)
+                if len(adt) != 14048 or adt.count(slot) != 1:
+                    problems.append("expected one empty RAMDisk slot in md0 ADT")
+            elif len(adt) != 13996:
+                problems.append("unexpected legacy ADT size")
+        if needs_md0:
+            root = read_file(base + "launchd.macho") if base + "launchd.macho" in entries else b""
+            if (len(root) < 32 or root[:8] != struct.pack("<II", 0xfeedfacf, 0x0100000c)
+                    or struct.unpack_from("<I", root, 12)[0] != 2):
+                problems.append("missing or invalid arm64 md0 executable")
         if a != b:
             problems.append("/bootaa64.efi and /EFI/BOOT/BOOTAA64.EFI differ")
         if a[:2] != b"MZ":
@@ -230,7 +247,7 @@ def main():
     # picking the UEFI Shell, it is the only path that reaches DarwinBoot.
     if "/startup.nsh" in entries:
         size, cluster, _ = entries["/startup.nsh"]
-        nsh = fat_bytes[fs.cluster_offset(cluster):fs.cluster_offset(cluster) + size]
+        nsh = fs.read_file(cluster, size)
         text = nsh.decode("latin-1").strip()
         print(f"startup.nsh: {text!r}")
         if "bootaa64.efi" not in text.lower():

@@ -1,4 +1,4 @@
-"""List a FAT16/FAT32 volume without any external tools.
+"""List a FAT12/FAT16/FAT32 volume without any external tools.
 
 Used to prove what actually landed in the firmware's payload volume: the volume
 lives inside a COMPRESSED firmware section, so it can only be checked after
@@ -34,10 +34,15 @@ class Fat:
 
         # FAT32 with zero root entries keeps the root in a cluster chain.
         self.fat32 = self.root_entries == 0 and self.fatsz32 != 0
+        self.cluster_count = (self.total - self.first_data) // self.spc
+        self.bits = 32 if self.fat32 else (12 if self.cluster_count < 4085 else 16)
         self.root_cluster = struct.unpack_from("<I", data, 44)[0] if self.fat32 else None
 
     def fat_entry(self, cluster):
         off = self.reserved * self.bps
+        if self.bits == 12:
+            pair = struct.unpack_from("<H", self.d, off + cluster * 3 // 2)[0]
+            return (pair >> (4 * (cluster % 2))) & 0xfff
         if self.fat32:
             return struct.unpack_from("<I", self.d, off + cluster * 4)[0] & 0x0FFFFFFF
         return struct.unpack_from("<H", self.d, off + cluster * 2)[0]
@@ -47,13 +52,24 @@ class Fat:
 
     def chain(self, cluster, limit=200000):
         out = []
-        while 2 <= cluster < 0x0FFFFFF8 and len(out) < limit:
+        seen = set()
+        end = {12: 0xff8, 16: 0xfff8, 32: 0x0ffffff8}[self.bits]
+        while 2 <= cluster < end:
+            if cluster in seen or cluster >= self.cluster_count + 2 or len(out) >= limit:
+                raise ValueError("invalid FAT cluster chain")
+            seen.add(cluster)
             out.append(cluster)
-            nxt = self.fat_entry(cluster)
-            if nxt == cluster:
-                break
-            cluster = nxt
+            cluster = self.fat_entry(cluster)
+        if out and cluster < 2:
+            raise ValueError("unterminated FAT cluster chain")
         return out
+
+    def read_file(self, cluster, size):
+        data = b"".join(self.d[self.cluster_offset(c):self.cluster_offset(c) + self.cluster_bytes]
+                        for c in self.chain(cluster))
+        if len(data) < size:
+            raise ValueError("short FAT file")
+        return data[:size]
 
     def read_dir(self, raw):
         ents = []
@@ -128,7 +144,7 @@ def main(path, start="/"):
     data = open(path, "rb").read()
     fs = Fat(data)
     print(f"volume     : {len(data):,} bytes, {fs.bps} B/sector, {fs.spc} sectors/cluster")
-    print(f"layout     : {'FAT32' if fs.fat32 else 'FAT16'}, {fs.nfats} FATs, "
+    print(f"layout     : FAT{fs.bits}, {fs.nfats} FATs, "
           f"{fs.fatsz} sectors/FAT, root entries {fs.root_entries}, first data sector {fs.first_data}")
     print(f"clusters   : {max(0,(fs.total - fs.first_data) // fs.spc):,}")
 

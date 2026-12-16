@@ -34,8 +34,8 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def sanitize_text(text):
-    text=re.sub(r'(?<![A-Za-z0-9])[A-Za-z0-9]{12}(?![A-Za-z0-9])','[REDACTED_DEVICE_ID]',text)
-    text=re.sub(r'/(?:Users|Volumes|private/var/folders|tmp)/[^\s"\'<>)]*','[LOCAL_PATH]',text)
+    text=re.sub(r'(?<![A-Za-z0-9])(?:[A-Za-z0-9]{12}|[A-Z0-9]{13})(?![A-Za-z0-9])','[REDACTED_DEVICE_ID]',text)
+    text=re.sub(r'/(?:Users|Volumes|(?:private/)?var/folders|tmp)/[^\s"\'<>)]*','[LOCAL_PATH]',text)
     text=re.sub(r'(?i)(?<![A-Za-z0-9])[A-Z]:\\[^\s"<>]+','[LOCAL_PATH]',text)
     return text
 
@@ -147,7 +147,7 @@ def build(n,state):
     image_name=image.name
     old_build=state.get('builds',{}).get(str(n),{})
     old_status=old_build.get('validation_state','')
-    retryable=old_status in ('build_failed','postbuild_failed','recovery_check_failed')
+    retryable=old_status in ('build_failed','postbuild_failed','recovery_check_failed','device_checkpoint_missed')
     image_numbers=[int(k.split('-')[3]) for k in state['images'] if k != image_name]
     latest_other=max(image_numbers) if image_numbers else 0
     if image.exists():
@@ -178,6 +178,11 @@ def build(n,state):
         'preserved_temp_dir_name': d.name,
         'edk_files_before_sha256': {},
         'attempts': attempts
+    }
+    label = 'MEIZU15 BUILD %d.%d' % (n, attempt_number)
+    build_state['displayed_build'] = label
+    build_state['payload_inputs_sha256'] = {
+        name: sha(SRC/'inputs'/name) for name in ('launchd.macho','meizu15-8plus.adt')
     }
     state['builds'][str(n)] = build_state
     save(state)
@@ -219,14 +224,14 @@ def build(n,state):
                 data=(SRC/'edk2-msm-overlay'/r).read_text()
                 if r.suffix=='.c':
                     data=data.replace('checkpoint=577 rd=md0',root_args).replace(
-                        'Meizu15Launcher: looking for','MEIZU15 BUILD %d: looking for'%n)
-                    check(root_args in data and 'MEIZU15 BUILD %d:'%n in data,r)
+                        'Meizu15Launcher: looking for',label+': looking for')
+                    check(root_args in data and label+':' in data,r)
                 (EDK/r).write_text(data)
             data=(d/'DarwinBoot.c').read_text()
             data,count=re.subn(r'  //\n  // 578: SDCC1 .*?(?=  Print \(L"DARWINBOOT: inputs validated;)', '',data,flags=re.S)
             mark='  // Hand the kernel a way to come back.\n'
             check(count==1 and data.count(mark)==1,'DarwinBoot layout')
-            data=data.replace(mark,mark+(WORK/'round622-uefi.inc').read_text()+'\n')
+            data=data.replace(mark,mark+(SRC/'scripts/local/round622-uefi.inc').read_text()+'\n')
             check(not re.search(r'\(UINTN\).*0x(399A000|C0C4000|8FF00000)',data+(EDK/FILES[1]).read_text()),'unexpected MMIO')
             (EDK/FILES[0]).write_text(data)
             env=dict(os.environ,MEIZU_OUT_DIR=str(d),MEIZU_EMMC_PROBE='0',EDK_ROOT=str(EDK),

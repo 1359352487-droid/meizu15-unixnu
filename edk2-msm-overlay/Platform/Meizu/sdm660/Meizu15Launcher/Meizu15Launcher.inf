@@ -27,6 +27,7 @@
   UefiApplicationEntryPoint
   UefiBootServicesTableLib
   UefiLib
+  BaseLib
   BaseMemoryLib
   MemoryAllocationLib
   PrintLib

@@ -17,6 +17,7 @@
 
 #include <Uefi.h>
 #include <Guid/FileInfo.h>
+#include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DevicePathLib.h>
 #include <Library/MemoryAllocationLib.h>
@@ -31,6 +32,7 @@
 
 #define KERNEL_PATH  L"\\EFI\\UniXNU\\Payloads\\kernel.macho"
 #define ADT_PATH     L"\\EFI\\UniXNU\\Payloads\\kernel.macho.adt"
+#define ROOT_IMAGE_PATH  L"\\EFI\\UniXNU\\Payloads\\launchd.macho"
 #define EMMC_PROBE_PATH  L"\\EFI\\UniXNU\\Payloads\\probe-emmc"
 #define EMMC_SECTORS     244277248ULL
 #define EMMC_SECTOR_SIZE 512U
@@ -86,6 +88,11 @@ ReadWholeFile (
     return Status;
   }
 
+  if ((Info->FileSize == 0) || (Info->FileSize > 64ULL * 1024 * 1024)) {
+    FreePool (Info);
+    File->Close (File);
+    return EFI_BAD_BUFFER_SIZE;
+  }
   *Size   = (UINTN)Info->FileSize;
   *Buffer = AllocatePool (*Size);
   FreePool (Info);
@@ -346,6 +353,10 @@ Meizu15LauncherEntry (
   UINTN                       DeviceTreeSize;
   UNIXNU_LOADER_PROTOCOL      *Loader;
   UNIXNU_LOADER_BOOT_REQUEST  Request;
+  EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *RootFs;
+  EFI_FILE_PROTOCOL           *RootDirectory;
+  VOID                        *RootImage;
+  UINTN                       RootImageSize;
 
   Print (L"\r\nMeizu15Launcher: looking for %s\r\n", KERNEL_PATH);
 
@@ -358,10 +369,10 @@ Meizu15LauncherEntry (
 
   Print (L"Meizu15Launcher: payload volume found, ADT %u bytes\r\n", (UINT32)DeviceTreeSize);
 
+  if (DeviceTree != NULL) {
+    FreePool (DeviceTree);
+  }
   if (EmmcProbeRequested (Volume)) {
-    if (DeviceTree != NULL) {
-      FreePool (DeviceTree);
-    }
     Status = ProbeEmmc (Volume);
     Print (L"EMMC: result %r, XNU not started\r\n", Status);
     gBS->Stall (240000000);
@@ -377,55 +388,45 @@ Meizu15LauncherEntry (
 
   Print (L"Meizu15Launcher: loader revision 0x%x, booting\r\n", Loader->Revision);
 
+  // DarwinBoot fills the RAMDisk slot in the ADT from this same volume.
+  Status = gBS->HandleProtocol (Volume, &gEfiSimpleFileSystemProtocolGuid, (VOID **)&RootFs);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+  Status = RootFs->OpenVolume (RootFs, &RootDirectory);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+  Status = ReadWholeFile (RootDirectory, ROOT_IMAGE_PATH, &RootImage, &RootImageSize);
+  RootDirectory->Close (RootDirectory);
+  if (EFI_ERROR (Status)) {
+    Print (L"Meizu15Launcher: cannot read md0 image (%r)\r\n", Status);
+    return Status;
+  }
+  // The mockfs root contains a single arm64 Mach-O test executable.
+  if ((RootImageSize < 32) ||
+      (ReadUnaligned32 ((CONST UINT32 *)RootImage) != 0xfeedfacf) ||
+      (ReadUnaligned32 ((CONST UINT32 *)((UINT8 *)RootImage + 4)) != 0x0100000c) ||
+      (ReadUnaligned32 ((CONST UINT32 *)((UINT8 *)RootImage + 12)) != 2)) {
+    Print (L"Meizu15Launcher: invalid md0 Mach-O header\r\n");
+    FreePool (RootImage);
+    return EFI_UNSUPPORTED;
+  }
+  Print (L"Meizu15Launcher: md0 input %u bytes\r\n", (UINT32)RootImageSize);
   ZeroMem (&Request, sizeof (Request));
   Request.Volume         = Volume;
   Request.KernelPath     = KERNEL_PATH;
-  // checkpoint=165 -- probe 139: did bsd_init() get reached? The last image never returned to the stub -- no
-  //
-  // banner, no last cp, just DarwinBoot's handoff output -- so either the kernel now lives past
-  // the 48.9 s mark and hangs inside bsd_init, or it died before kprintf. Ask for checkpoint 139
-  // and the answer separates the two.
-  //
-  // checkpoint tells the kernel's loader stub which probe to stop at; the stub
-  // then hands the log back to DarwinBoot and paints it. 139 was the last stop
-  // with a meaning of its own (bsd_init() entry), 150 is the first of the P2
-  // probes inside bsd_init(). Ask for 150: a "reason 2" means it arrived there,
-  // "reason 0" means the kernel died between 139 and 150.
-  //
-  // rd=md0 selects the mock filesystem (CONFIG_XNU_SOURCE_MOCKFS=y) as the root
-  // volume, which is the only mountable root until an eMMC driver exists.
-  //
   Request.BootArgs       = L"-v loader_return_after=900 checkpoint=577 rd=md0";
-  //
-  // DeviceTree must stay NULL here.
-  //
-  // DarwinBoot rejects a request that carries one:
-  //
-  //   if ((Request->KextCount != 0) || (Request->DeviceTree != NULL) ||
-  //       (Request->DeviceTreeSize != 0) || (DarwinCurrentEl () != 4))
-  //   {
-  //     Print (L"DARWINBOOT: unsupported inputs or exception level; ...");
-  //     return EFI_UNSUPPORTED;
-  //   }
-  //
-  // That is not a bug on its side: it opens KernelPath + ".adt" from the same
-  // volume itself and parses it there. Passing our own copy both duplicated the
-  // work and tripped the guard, which is exactly the failure seen on the panel:
-  //
-  //   DARWINBOOT: unsupported kernel for os explained. firmware retained
-  //   Meizu15Launcher: the loader returned Unsupported
-  //
-  // The read above stays, because "ADT 13996 bytes" is worth printing: it proves
-  // the file the loader is about to open is present and readable.
-  //
+  // DarwinBoot reads KernelPath + ".adt" from Request.Volume.
   Request.DeviceTree     = NULL;
   Request.DeviceTreeSize = 0;
-  Request.Ramdisk        = NULL;
-  Request.RamdiskSize    = 0;
+  Request.Ramdisk        = RootImage;
+  Request.RamdiskSize    = RootImageSize;
   Request.Kexts          = NULL;
   Request.KextCount      = 0;
 
   Status = Loader->Boot (Loader, &Request);
+  FreePool (RootImage);
 
   //
   // Boot only returns on failure.

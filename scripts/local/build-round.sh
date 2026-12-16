@@ -79,18 +79,12 @@ else
 
   KERNEL_LOG="$MEIZU_OUT_DIR/kernel-$NAME.log"
   touch "$ROUND/kernel-build-start"
-  KERNEL_RC=0
-  (cd "$HAKIOS_ROOT" && ./xnu-build.sh -j"$JOBS" -k) >"$KERNEL_LOG" 2>&1 || KERNEL_RC=$?
-
-  if [ ! -s "$KERNEL" ] || { [ "$KERNEL_RC" -ne 0 ] &&
-      { [ ! "$KERNEL" -nt "$ROUND/kernel-build-start" ] ||
-        ! grep -Eq '^built kernel at .*/mach\.development\.bcm2837$' "$KERNEL_LOG"; }; }; then
-    echo "build-round: no usable kernel from this build (make exit $KERNEL_RC)" >&2
+  # Package the kernel only. The separate config target builds KEXT symbol sets.
+  if ! (cd "$HAKIOS_ROOT" && ./xnu-build.sh -j"$JOBS" build) >"$KERNEL_LOG" 2>&1 ||
+     [ ! -s "$KERNEL" ] || [ ! "$KERNEL" -nt "$ROUND/kernel-build-start" ]; then
+    echo "build-round: kernel build failed or stale output" >&2
     tail -n 80 "$KERNEL_LOG" >&2
     exit 1
-  fi
-  if [ "$KERNEL_RC" -ne 0 ]; then
-    echo "Warning: XNU build exited $KERNEL_RC after producing a new kernel. See $KERNEL_LOG." >&2
   fi
 fi
 
@@ -147,6 +141,7 @@ trap 'hdiutil detach "$MOUNT" >/dev/null; cleanup' EXIT
 for path in bootaa64.efi EFI/BOOT/BOOTAA64.EFI EFI/UniXNU/launcher.efi; do
   cmp "$LAUNCHER" "$MOUNT/$path"
 done
+cmp "$INITRD_FILE" "$MOUNT/EFI/UniXNU/Payloads/launchd.macho"
 cmp "$PACKED_KERNEL" "$MOUNT/EFI/UniXNU/Payloads/kernel.macho"
 cmp "$PROJECT_ROOT/inputs/meizu15-8plus.adt" "$MOUNT/EFI/UniXNU/Payloads/kernel.macho.adt"
 hdiutil detach "$MOUNT" >/dev/null

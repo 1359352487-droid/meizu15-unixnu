@@ -14,6 +14,39 @@
       "photo_result": "ret 1 reason 2 cp 413",
       "scope_note": "Confirms checkpoint return only. Does not confirm root mount or iOS userspace.",
       "validation_state": "passed_by_user_photo_checkpoint_only"
+    },
+    "652": {
+      "attempt_number": 3,
+      "boot_args": "checkpoint=534 rd=md0 mz_boot_gic=1",
+      "boot_method": "fastboot boot",
+      "checkpoint": 534,
+      "displayed_build": "MEIZU15 BUILD 652.3",
+      "elapsed_seconds": 160.5,
+      "free_space_delta_bytes": -198311936,
+      "image_sha256": "669e03eca0b67d5e435582cb8f711f1dc70dc92a496c8783c784419e33805b5c",
+      "image_size_bytes": 8753152,
+      "payload_inputs_sha256": {
+        "launchd.macho": "1074281f9d45a8dea9c806b98b92dda8af7c1bb9686d3af0b73420eee8466c86",
+        "meizu15-8plus.adt": "95db9f72a3d97b2db8f6044537a5c60ddc39158674e92122f54c59026f95af09"
+      },
+      "payload_validated": true,
+      "photo_checkpoints_092_to_100": [
+        442,
+        443,
+        444,
+        152,
+        530,
+        531,
+        532,
+        533,
+        534
+      ],
+      "photo_confirmed_checkpoint": 534,
+      "photo_result": "ret 1 reason 2 cp 534",
+      "recovery_verified": true,
+      "validation_scope": "Checkpoint 534 after set_security_token and before execve. The 442 and 443 markers show that the mount loop completed and the root vnode was set. No user process execution verified.",
+      "validation_state": "passed_by_user_photo_checkpoint_only",
+      "xnu_target": "build"
     }
   },
   "history_cleaned": true,
@@ -72,13 +105,13 @@
     "boot-meizu15-payload-648-snapshot.img": "ef3fae8d5f82931e887ad9b203d8e603e75a5b6f1d5982db72a04cfb046656e8",
     "boot-meizu15-payload-649-snapshot.img": "9a3eb5d243146b2c095d2538ea4ad19b2116881d85136eb72f7c2f08c69bdf40",
     "boot-meizu15-payload-650-snapshot.img": "005c9a714a8be21ad35d8fe10182e4aff63bf74929bb556239044b819c752421",
-    "boot-meizu15-payload-651-snapshot.img": "a61365183de51599da6e8efb7fe0fda7867fa5f3447d8786757322248eceba21"
+    "boot-meizu15-payload-651-snapshot.img": "a61365183de51599da6e8efb7fe0fda7867fa5f3447d8786757322248eceba21",
+    "boot-meizu15-payload-652-snapshot.img": "669e03eca0b67d5e435582cb8f711f1dc70dc92a496c8783c784419e33805b5c"
   },
   "logs": {
     "kernel-646-snapshot.log": "767f2513f33dd7a942717cfe5eb651e02810f2c9ff2c9970ca915349da8612be",
     "kernel-651-snapshot.log": "37a41ac244b1c7aa5cbcfb581dd4c64d1292f893c770215a2de4a462a7ae2000",
-    "round652-attempt-01-failure.txt": "54a178c5677e66c5c6bd716822332c1a64d2a1353e46ab7b88bf3f7ece775b7c",
-    "round652-attempt-01-recovery-check.json": "211f2cd8477487e2388e317065e162d805670e072411def4d7ec6c3bfb217c06"
+    "kernel-652-snapshot.log": "9040db552ab1abcca1fd354e5e6ff203394a5e2f0db93bfce3882d4f33c8f68c"
   },
   "passed": [
     619,
@@ -106,10 +139,11 @@
     644,
     645,
     646,
-    651
+    651,
+    652
   ],
   "retained_images": [
-    "boot-meizu15-payload-646-snapshot.img",
-    "boot-meizu15-payload-651-snapshot.img"
+    "boot-meizu15-payload-651-snapshot.img",
+    "boot-meizu15-payload-652-snapshot.img"
   ]
 }
